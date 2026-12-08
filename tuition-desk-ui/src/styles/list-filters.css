@@ -1,38 +1,8 @@
-/* Shared list filters + infinite-scroll footer */
+/* Shared list filter field layout + infinite-scroll footer.
+   List filters open in app-floating-filter-panel (mid-right FAB). */
 
 .list-filters-bar {
   display: none;
-}
-
-.list-filters-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.list-filters-toggle.is-open,
-.list-filters-toggle[aria-expanded='true'] {
-  color: var(--et-accent);
-  border-color: color-mix(in srgb, var(--et-accent) 45%, var(--et-line));
-}
-
-.list-filters-toggle.has-active-filters:not(.is-open) {
-  color: var(--et-accent);
-}
-
-.list-filters {
-  display: grid;
-  gap: 0.55rem;
-  margin-bottom: 0.85rem;
-  padding: 0.7rem 0.8rem;
-  border: 1px solid var(--et-glass-border, var(--et-line));
-  border-radius: var(--et-radius-lg);
-  background:
-    var(--et-glass-highlight, none),
-    var(--et-glass-bg-soft, var(--et-surface-2));
-  box-shadow: var(--et-shadow-soft, none);
-  backdrop-filter: blur(var(--et-blur));
-  -webkit-backdrop-filter: blur(var(--et-blur));
 }
 
 .list-filters__grid {
@@ -127,7 +97,6 @@
 .list-meta__actions .btn-primary,
 .list-meta__actions .btn-secondary,
 .list-meta__actions .btn-sm,
-.list-meta__actions .list-filters-toggle,
 .list-meta__actions .et-grid__columns-btn,
 .list-meta__start .btn-primary,
 .list-meta__start .btn-secondary,
@@ -293,38 +262,18 @@
   .list-meta__actions .btn-primary,
   .list-meta__actions .btn-secondary,
   .list-meta__actions .btn-sm,
-  .list-meta__actions .list-filters-toggle,
   .list-meta__actions .et-grid__columns-btn,
   .list-meta__actions .et-check,
   .list-meta__actions .select-all,
   .list-meta__actions .page-size-select {
     flex: 1 1 auto;
   }
-
-  .list-filters {
-    margin-bottom: 0.65rem;
-    padding: 0.6rem 0.65rem;
-  }
-
-  .list-filters__grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 0.5rem;
-  }
-
-  .list-filters__actions {
-    gap: 0.45rem;
-  }
 }
 
 @media (max-width: 480px) {
-  .list-filters__grid {
-    grid-template-columns: 1fr;
-  }
-
   .list-meta__actions .btn-primary,
   .list-meta__actions .btn-secondary,
   .list-meta__actions .btn-sm,
-  .list-meta__actions .list-filters-toggle,
   .list-meta__actions .et-grid__columns-btn,
   .list-meta__actions .et-check,
   .list-meta__actions .select-all,
