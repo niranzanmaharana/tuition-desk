@@ -1,0 +1,163 @@
+<div class="et-form-page">
+  <div class="et-form-page__frame">
+    <header class="et-form-page__hero">
+      <div>
+        <a routerLink="/tenants" class="et-form-page__back">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Institutes
+        </a>
+        <h2>{{ isEdit ? 'Edit institute' : 'Add institute' }}</h2>
+        <p class="et-form-page__lede" *ngIf="!isEdit">
+          Create a tuition center. A tenant code is generated automatically after save.
+        </p>
+        <p class="et-form-page__lede" *ngIf="isEdit && tenant">
+          Update branding, contact details, and tenant admin access for
+          <strong>{{ tenant.name }}</strong>.
+        </p>
+      </div>
+      <div class="et-form-page__meta" *ngIf="isEdit && tenant">
+        <code class="code-pill">{{ tenant.code }}</code>
+        <span class="status-badge" [class.active]="tenant.status === 'ACTIVE'" [class.inactive]="tenant.status !== 'ACTIVE'">
+          {{ tenant.status === 'ACTIVE' ? 'Active' : 'Inactive' }}
+        </span>
+      </div>
+    </header>
+
+    <div *ngIf="errorMessage" class="error banner">{{ errorMessage }}</div>
+    <div *ngIf="successMessage" class="success banner">{{ successMessage }}</div>
+    <div *ngIf="loading && isEdit && !tenant" class="muted banner">Loading institute…</div>
+
+    <form class="et-form-shell" *ngIf="!loading || tenant || !isEdit" [formGroup]="tenantForm" (ngSubmit)="onSubmit()">
+      <section class="et-form-section" *ngIf="isEdit">
+        <div class="et-form-section__head">
+          <h3>Branding</h3>
+          <p>Logo appears in the tenant sidebar and on fee receipts.</p>
+        </div>
+        <div class="logo-card">
+          <div class="logo-preview">
+            <img *ngIf="previewUrl" [src]="previewUrl" alt="Institute logo" />
+            <i *ngIf="!previewUrl" class="fa-solid fa-image" aria-hidden="true"></i>
+          </div>
+          <div class="logo-copy">
+            <div class="logo-buttons">
+              <label class="btn-secondary file-btn" [class.disabled]="uploadingLogo">
+                <i class="fa-solid fa-upload" aria-hidden="true"></i>
+                {{ tenant?.hasLogo ? 'Replace logo' : 'Upload logo' }}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/jpg,image/webp,image/gif"
+                  (change)="onLogoSelected($event)"
+                  [disabled]="uploadingLogo"
+                  hidden
+                />
+              </label>
+              <button
+                type="button"
+                class="btn-secondary"
+                *ngIf="tenant?.hasLogo"
+                (click)="removeLogo()"
+                [disabled]="uploadingLogo"
+              >
+                Remove
+              </button>
+            </div>
+            <span class="field-note">PNG, JPEG, WEBP or GIF · max 2 MB</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Institute details</h3>
+          <p>Core identity and contact information for this center.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="name">Institute name *</label>
+          <input
+            id="name"
+            type="text"
+            formControlName="name"
+            class="form-control"
+            autocomplete="organization"
+            placeholder="e.g. Ameya Tuition Centre"
+          />
+          <div *ngIf="submitted && tenantForm.get('name')?.errors?.['required']" class="error">
+            Institute name is required
+          </div>
+        </div>
+
+        <div class="form-row" *ngIf="isEdit">
+          <div class="form-group">
+            <label for="code">Tenant code</label>
+            <input id="code" type="text" formControlName="code" class="form-control" readonly />
+            <span class="field-note">Assigned automatically when the institute is created.</span>
+          </div>
+          <div class="form-group">
+            <label for="status">Status</label>
+            <select id="status" formControlName="status" class="form-control">
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="address">Address</label>
+          <input id="address" type="text" formControlName="address" class="form-control" autocomplete="street-address" placeholder="Street, area" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="city">City</label>
+            <input id="city" type="text" formControlName="city" class="form-control" autocomplete="address-level2" />
+          </div>
+          <div class="form-group">
+            <label for="contactNumber">Contact number</label>
+            <input id="contactNumber" type="tel" formControlName="contactNumber" class="form-control" autocomplete="tel" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input id="email" type="email" formControlName="email" class="form-control" autocomplete="email" />
+            <div *ngIf="submitted && tenantForm.get('email')?.errors?.['email']" class="error">
+              Invalid email format
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="website">Website</label>
+            <input id="website" type="text" formControlName="website" class="form-control" placeholder="https://" autocomplete="url" />
+          </div>
+        </div>
+
+        <p class="form-hint" *ngIf="!isEdit">
+          After create you can upload a logo here, then add a tenant admin from the institutes list.
+        </p>
+        <p class="form-hint" *ngIf="isEdit">
+          Manage tenant admins from the institutes list → Admins.
+        </p>
+      </section>
+
+      <div class="et-form-footer">
+        <button type="submit" class="btn-primary" [disabled]="loading">
+          <i class="fa-solid" [class.fa-spinner]="loading" [class.fa-spin]="loading" [class.fa-floppy-disk]="!loading" aria-hidden="true"></i>
+          {{ loading ? 'Saving...' : (isEdit ? 'Save changes' : 'Create institute') }}
+        </button>
+        <a routerLink="/tenants" class="btn-cancel">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          Cancel
+        </a>
+        <a
+          *ngIf="isEdit && tenantId"
+          [routerLink]="['/tenants', tenantId, 'admins']"
+          class="btn-secondary"
+        >
+          <i class="fa-solid fa-user-gear" aria-hidden="true"></i>
+          View admins
+        </a>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,215 @@
+<div class="student-list-container">
+  <div class="header">
+    <div>
+      <h2>Students</h2>
+      <p class="lede">Register students, upload in bulk, and enroll them into batches.</p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/students/new" class="btn-primary">
+        <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+        Register student
+      </a>
+      <a *ngIf="auth.canManageOps()" routerLink="/students/bulk-upload" class="btn-primary">
+        <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>
+        Bulk upload
+      </a>
+      <a *ngIf="auth.canManageOps()" routerLink="/enrollments/new" class="btn-secondary">
+        <i class="fa-solid fa-user-check" aria-hidden="true"></i>
+        Enroll student
+      </a>
+    </div>
+  </div>
+
+  <div *ngIf="loading && students.length === 0" class="loading">Loading students...</div>
+
+  <ng-container *ngIf="!loading || students.length">
+  <div class="list-meta">
+    <div class="list-meta__actions">
+      <button
+        type="button"
+        class="btn-secondary btn-sm list-filters-toggle"
+        [class.is-open]="filtersVisible"
+        [class.has-active-filters]="hasActiveListFilters()"
+        [attr.aria-expanded]="filtersVisible"
+        (click)="toggleFilters()"
+      >
+        <i class="fa-solid fa-filter" aria-hidden="true"></i>
+        {{ filtersVisible ? 'Hide filters' : 'Show filters' }}
+      </button>
+      <label class="et-check select-all" *ngIf="auth.canManageOps() && selectableLoaded().length">
+        <input
+          class="et-check__input"
+          type="checkbox"
+          [checked]="allSelectableSelected()"
+          (change)="toggleSelectAllLoaded(($any($event.target)).checked)"
+        />
+        <span class="et-check__box" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+        <span>Select registered</span>
+      </label>
+      <button
+        *ngIf="auth.canManageOps()"
+        type="button"
+        class="btn-primary btn-sm"
+        [disabled]="selectedCount() === 0"
+        (click)="enrollSelected()"
+      >
+        <i class="fa-solid fa-user-check" aria-hidden="true"></i>
+        Enroll selected{{ selectedCount() ? ' (' + selectedCount() + ')' : '' }}
+      </button>
+      <app-page-size-select id="studentPageSize" [value]="pageSize" (valueChange)="onPageSizeChange($event)"></app-page-size-select>
+      <ng-container *ngIf="grid?.columnPickerTpl as columnsTpl" [ngTemplateOutlet]="columnsTpl"></ng-container>
+    </div>
+  </div>
+
+  <form
+    *ngIf="filtersVisible"
+    class="list-filters"
+    [formGroup]="filterForm"
+    (ngSubmit)="applyFilters()"
+  >
+    <div class="list-filters__grid">
+      <div class="list-filters__field">
+        <label for="studentName">Name</label>
+        <input id="studentName" type="text" class="form-control form-control--sm" formControlName="name" placeholder="Search name">
+      </div>
+      <div class="list-filters__field">
+        <label for="rollNumber">Roll no.</label>
+        <input id="rollNumber" type="number" class="form-control form-control--sm" formControlName="rollNumber" placeholder="e.g. 12">
+      </div>
+      <div class="list-filters__field">
+        <label for="joinedFrom">Joined from</label>
+        <app-date-input id="joinedFrom" formControlName="joinedFrom" size="sm"></app-date-input>
+      </div>
+      <div class="list-filters__field">
+        <label for="joinedTo">Joined to</label>
+        <app-date-input id="joinedTo" formControlName="joinedTo" size="sm"></app-date-input>
+      </div>
+      <div class="list-filters__field">
+        <label for="enrollmentStatus">Enrollment</label>
+        <select id="enrollmentStatus" class="form-control form-control--sm" formControlName="enrollmentStatus">
+          <option value="ALL">All</option>
+          <option value="ENROLLED">Enrolled</option>
+          <option value="REGISTERED">Registered</option>
+        </select>
+      </div>
+    </div>
+    <div class="list-filters__actions">
+      <label class="list-filters__check et-check">
+        <input class="et-check__input" type="checkbox" formControlName="includeInactive" />
+        <span class="et-check__box" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+        <span>Include deactivated</span>
+      </label>
+      <button type="submit" class="btn-primary btn-sm">
+        <i class="fa-solid fa-filter" aria-hidden="true"></i>
+        Apply
+      </button>
+      <button type="button" class="btn-secondary btn-sm" (click)="clearFilters()">
+        Clear
+      </button>
+    </div>
+  </form>
+
+  <app-data-grid
+    #grid
+    [rows]="students"
+    [columns]="columns"
+    [hasMore]="hasMore"
+    [loadingMore]="loadingMore"
+    [loading]="loading"
+    [showingLabel]="
+      'Showing ' +
+      (columnFiltered ? visibleCount : students.length) +
+      ' of ' +
+      totalElements +
+      ' total' +
+      (columnFiltered ? ' (column filtered)' : '')
+    "
+    emptyMessage="No students match the current filters."
+    (loadMore)="loadMore()"
+    (viewChange)="onGridViewChange($event)"
+  >
+    <ng-template etGridCell="select" let-row>
+      <label class="et-check row-select" *ngIf="canSelect(row)" (click)="$event.stopPropagation()">
+        <input
+          class="et-check__input"
+          type="checkbox"
+          [checked]="isSelected(row.id)"
+          (change)="toggleRow(row, ($any($event.target)).checked)"
+        />
+        <span class="et-check__box" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+        <span class="visually-hidden">Select {{ row.fullName }}</span>
+      </label>
+      <span *ngIf="!canSelect(row)" class="row-select-placeholder" aria-hidden="true"></span>
+    </ng-template>
+
+    <ng-template etGridCell="fullName" let-row>
+      <a class="student-name-cell" [routerLink]="['/students', row.id]">
+        <app-student-avatar
+          [photoUrl]="row.photoUrl"
+          [name]="row.fullName"
+          size="sm"
+        ></app-student-avatar>
+        <span class="student-name">{{ row.fullName }}</span>
+      </a>
+    </ng-template>
+
+    <ng-template etGridCell="courseName" let-row>
+      <span *ngIf="row.courseName">
+        {{ row.courseName }}
+        <span class="muted-code" *ngIf="row.courseCode"> ({{ row.courseCode }})</span>
+      </span>
+      <span *ngIf="!row.courseName">—</span>
+    </ng-template>
+
+    <ng-template etGridCell="enrollment" let-row>
+      <span class="status-badge" [class.active]="row.enrolled" [class.inactive]="!row.enrolled">
+        {{ row.enrolled ? 'Enrolled' : 'Registered' }}
+      </span>
+    </ng-template>
+
+    <ng-template etGridCell="status" let-row>
+      <span [class]="'status-badge ' + (row.status === 'ACTIVE' ? 'active' : 'inactive')">
+        {{ row.status }}
+      </span>
+    </ng-template>
+
+    <ng-template etGridContextMenu let-row>
+      <a class="et-grid__ctx-item" role="menuitem" [routerLink]="['/students', row.id]">
+        <i class="fa-solid fa-eye" aria-hidden="true"></i>
+        <span>View</span>
+      </a>
+      <a
+        *ngIf="auth.canManageOps() && !row.enrolled && row.status === 'ACTIVE'"
+        class="et-grid__ctx-item"
+        role="menuitem"
+        [routerLink]="['/enrollments/new']"
+        [queryParams]="{ studentId: row.id }"
+      >
+        <i class="fa-solid fa-user-check" aria-hidden="true"></i>
+        <span>Enroll</span>
+      </a>
+      <a
+        *ngIf="auth.canManageOps()"
+        class="et-grid__ctx-item"
+        role="menuitem"
+        [routerLink]="['/students', row.id, 'edit']"
+      >
+        <i class="fa-solid fa-pen" aria-hidden="true"></i>
+        <span>Edit</span>
+      </a>
+      <button
+        *ngIf="auth.canManageOps()"
+        type="button"
+        class="et-grid__ctx-item et-grid__ctx-item--danger"
+        role="menuitem"
+        (click)="deleteStudent(row.id!)"
+      >
+        <i class="fa-solid fa-trash" aria-hidden="true"></i>
+        <span>Deactivate</span>
+      </button>
+    </ng-template>
+
+    <a etGridEmpty routerLink="/students/new" class="btn-primary">Register student</a>
+  </app-data-grid>
+  </ng-container>
+</div>

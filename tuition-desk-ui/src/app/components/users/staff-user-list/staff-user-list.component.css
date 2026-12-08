@@ -1,0 +1,63 @@
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--et-line);
+  border-radius: var(--et-radius-lg);
+}
+
+.staff-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 520px;
+}
+
+.staff-table th,
+.staff-table td {
+  padding: 0.75rem 0.9rem;
+  text-align: left;
+  border-bottom: 1px solid var(--et-line);
+  font-size: var(--et-table-font-size);
+  vertical-align: middle;
+}
+
+.staff-table th {
+  background: var(--et-surface-2);
+  color: var(--et-muted);
+  font-size: var(--et-text-xs);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.staff-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.username {
+  font-weight: 600;
+}
+
+.role-select {
+  min-width: 9rem;
+}
+
+.role-label {
+  font-weight: 600;
+}
+
+.actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.create-form .form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 720px) {
+  .create-form .form-row {
+    grid-template-columns: 1fr;
+  }
+}

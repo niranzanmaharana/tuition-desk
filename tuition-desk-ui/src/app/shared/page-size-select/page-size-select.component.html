@@ -1,0 +1,11 @@
+<label class="page-size-select" [attr.for]="id">
+  <span>{{ label }}</span>
+  <select
+    class="form-control form-control--sm page-size-select__control"
+    [id]="id"
+    [ngModel]="value"
+    (ngModelChange)="onModelChange($event)"
+  >
+    <option *ngFor="let size of options" [ngValue]="size">{{ size }}</option>
+  </select>
+</label>

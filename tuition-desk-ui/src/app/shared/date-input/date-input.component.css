@@ -1,0 +1,5 @@
+/* Layout/styles live in styles/form-controls.css (.et-picker) */
+:host {
+  display: block;
+  width: 100%;
+}

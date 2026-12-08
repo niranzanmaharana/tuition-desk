@@ -1,0 +1,104 @@
+<div class="et-form-page">
+  <div class="et-form-page__frame">
+    <header class="et-form-page__hero">
+      <div>
+        <p class="eyebrow">Organization</p>
+        <h2>Institute settings</h2>
+        <p class="et-form-page__lede">
+          Update institute details and branding. These appear in the sidebar and on receipts.
+        </p>
+      </div>
+    </header>
+
+    <p class="error banner" *ngIf="error">{{ error }}</p>
+    <p class="success banner" *ngIf="success">{{ success }}</p>
+    <p class="muted banner" *ngIf="loading">Loading…</p>
+
+    <form class="et-form-shell" *ngIf="!loading" [formGroup]="form" (ngSubmit)="save()">
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Branding</h3>
+          <p>Logo appears in the sidebar and on fee receipts.</p>
+        </div>
+        <div class="logo-card">
+          <div class="logo-preview" [class.empty]="!previewUrl">
+            <img *ngIf="previewUrl" [src]="previewUrl" alt="Institute logo" />
+            <i *ngIf="!previewUrl" class="fa-solid fa-image" aria-hidden="true"></i>
+          </div>
+          <div class="logo-copy">
+            <div class="logo-buttons">
+              <label class="btn-secondary file-btn" [class.disabled]="uploading">
+                <i class="fa-solid" [class.fa-spinner]="uploading" [class.fa-spin]="uploading" [class.fa-upload]="!uploading" aria-hidden="true"></i>
+                {{ uploading ? 'Uploading…' : (hasLogo ? 'Replace logo' : 'Upload logo') }}
+                <input type="file" accept="image/png,image/jpeg,image/jpg,image/webp,image/gif" (change)="onLogoSelected($event)" [disabled]="uploading" hidden />
+              </label>
+              <button type="button" class="btn-secondary" *ngIf="hasLogo" (click)="removeLogo()" [disabled]="uploading">
+                <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                Remove
+              </button>
+            </div>
+            <span class="field-note">PNG, JPEG, WEBP or GIF · max 2 MB</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Institute details</h3>
+          <p>Name and contact information for this center.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="instName">Institute name *</label>
+          <input id="instName" class="form-control" formControlName="name" autocomplete="organization" />
+          <span class="error" *ngIf="form.controls.name.touched && form.controls.name.invalid">
+            Institute name is required
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label for="instCode">Tenant code</label>
+          <input id="instCode" class="form-control" [value]="code" disabled />
+          <span class="field-note">Read only</span>
+        </div>
+
+        <div class="form-group">
+          <label for="instAddress">Address</label>
+          <input id="instAddress" class="form-control" formControlName="address" autocomplete="street-address" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="instCity">City</label>
+            <input id="instCity" class="form-control" formControlName="city" autocomplete="address-level2" />
+          </div>
+          <div class="form-group">
+            <label for="instPhone">Contact number</label>
+            <input id="instPhone" class="form-control" formControlName="contactNumber" autocomplete="tel" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="instEmail">Email</label>
+            <input id="instEmail" class="form-control" type="email" formControlName="email" autocomplete="email" />
+            <span class="error" *ngIf="form.controls.email.touched && form.controls.email.invalid">
+              Enter a valid email
+            </span>
+          </div>
+          <div class="form-group">
+            <label for="instWebsite">Website</label>
+            <input id="instWebsite" class="form-control" formControlName="website" placeholder="https://" autocomplete="url" />
+          </div>
+        </div>
+      </section>
+
+      <div class="et-form-footer">
+        <button type="submit" class="btn-primary" [disabled]="saving">
+          <i class="fa-solid" [class.fa-spinner]="saving" [class.fa-spin]="saving" [class.fa-floppy-disk]="!saving" aria-hidden="true"></i>
+          {{ saving ? 'Saving…' : 'Save changes' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

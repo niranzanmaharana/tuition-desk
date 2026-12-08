@@ -1,0 +1,73 @@
+<div class="schedule-view">
+  <button
+    type="button"
+    class="schedule-view__trigger btn-secondary btn-icon"
+    [class.is-empty]="!hasSchedule"
+    [disabled]="!hasSchedule"
+    [attr.title]="hasSchedule ? ('View schedule: ' + summary) : 'No schedule'"
+    [attr.aria-label]="hasSchedule ? ('View schedule: ' + summary) : 'No schedule'"
+    [attr.aria-expanded]="open"
+    aria-haspopup="dialog"
+    (click)="toggle($event)"
+  >
+    <i class="fa-regular fa-calendar-days" aria-hidden="true"></i>
+  </button>
+
+  <div class="schedule-view__overlay" *ngIf="open && hasSchedule" (click)="close()">
+    <div
+      class="schedule-view__panel"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="schedule-view__header">
+        <div>
+          <strong>{{ title }}</strong>
+          <span class="schedule-view__sub">{{ summary }}</span>
+        </div>
+        <button
+          type="button"
+          class="schedule-view__close"
+          aria-label="Close schedule"
+          (click)="close()"
+        >
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <ng-container *ngIf="isStructured; else legacySchedule">
+        <div class="schedule-view__days" aria-label="Active days">
+          <span
+            *ngFor="let day of days"
+            class="schedule-view__day"
+            [class.is-active]="isActive(day.key)"
+            [attr.title]="day.label"
+          >
+            {{ day.short }}
+          </span>
+        </div>
+
+        <div class="schedule-view__times" *ngIf="parsed.startTime || parsed.endTime">
+          <div class="schedule-view__time" *ngIf="parsed.startTime">
+            <span class="schedule-view__time-label">Start</span>
+            <strong>{{ parsed.startTime }}</strong>
+          </div>
+          <div class="schedule-view__time" *ngIf="parsed.endTime">
+            <span class="schedule-view__time-label">End</span>
+            <strong>{{ parsed.endTime }}</strong>
+          </div>
+          <span class="schedule-view__format">{{ timeFormat }} · 24-hour</span>
+        </div>
+
+        <ul class="schedule-view__day-list" *ngIf="parsed.days.length">
+          <li *ngFor="let day of days" [hidden]="!isActive(day.key)">{{ day.label }}</li>
+        </ul>
+      </ng-container>
+
+      <ng-template #legacySchedule>
+        <p class="schedule-view__legacy">{{ summary }}</p>
+      </ng-template>
+    </div>
+  </div>
+</div>

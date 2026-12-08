@@ -1,0 +1,144 @@
+<div class="et-form-page">
+  <div class="et-form-page__frame et-form-page__frame--wide">
+    <header class="et-form-page__hero">
+      <div>
+        <h2>Staff users</h2>
+        <p class="et-form-page__lede">
+          Create managers and registrars for this institute. Roles and permissions are fixed —
+          Org Admin, Manager, and Registrar.
+        </p>
+      </div>
+    </header>
+
+    <div *ngIf="errorMessage" class="error banner">{{ errorMessage }}</div>
+    <div *ngIf="successMessage" class="success banner">{{ successMessage }}</div>
+    <div *ngIf="loading" class="muted banner">Loading…</div>
+
+    <section class="et-form-shell" *ngIf="!loading">
+      <div class="et-form-section__head">
+        <h3>Current staff</h3>
+        <p>You cannot change your own role or deactivate yourself.</p>
+      </div>
+
+      <div class="table-wrap" *ngIf="staff.length; else emptyStaff">
+        <table class="staff-table">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Full name</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let user of staff">
+              <td><span class="username">{{ user.username }}</span></td>
+              <td>{{ user.fullName || '—' }}</td>
+              <td>
+                <span *ngIf="isSelf(user)" class="role-label">{{ labelFor(user.role) }}</span>
+                <select
+                  *ngIf="!isSelf(user)"
+                  class="form-control form-control--sm role-select"
+                  [disabled]="user.status !== 'ACTIVE'"
+                  [ngModel]="user.role"
+                  (ngModelChange)="onRoleChange(user, $event)"
+                >
+                  <option *ngFor="let role of roles" [value]="role">{{ roleLabels[role] }}</option>
+                </select>
+              </td>
+              <td>
+                <span
+                  class="status-badge"
+                  [class.active]="user.status === 'ACTIVE'"
+                  [class.inactive]="user.status !== 'ACTIVE'"
+                >
+                  {{ user.status === 'ACTIVE' ? 'Active' : (user.status || '—') }}
+                </span>
+              </td>
+              <td class="actions">
+                <button
+                  type="button"
+                  class="btn-secondary btn-sm"
+                  *ngIf="user.status === 'ACTIVE'"
+                  [disabled]="user.id === auth.getSession()?.userId"
+                  (click)="deactivate(user)"
+                >
+                  Deactivate
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #emptyStaff>
+        <p class="muted">No staff users yet. Create the first one below.</p>
+      </ng-template>
+    </section>
+
+    <section class="et-form-shell">
+      <div class="et-form-section__head">
+        <h3>Add staff user</h3>
+        <p>New accounts can sign in immediately with the password you set.</p>
+      </div>
+
+      <form class="create-form" [formGroup]="createForm" (ngSubmit)="onCreate()">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="staffUsername">Username *</label>
+            <input
+              id="staffUsername"
+              type="text"
+              class="form-control"
+              formControlName="username"
+              autocomplete="off"
+            />
+            <div *ngIf="submitted && createForm.get('username')?.errors?.['required']" class="error">
+              Username is required
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="staffPassword">Password *</label>
+            <app-password-input
+              id="staffPassword"
+              formControlName="password"
+              autocomplete="new-password"
+            />
+            <div *ngIf="submitted && createForm.get('password')?.errors?.['required']" class="error">
+              Password is required
+            </div>
+            <div *ngIf="submitted && createForm.get('password')?.errors?.['minlength']" class="error">
+              Password must be at least 6 characters
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="staffFullName">Full name</label>
+            <input id="staffFullName" type="text" class="form-control" formControlName="fullName" />
+          </div>
+          <div class="form-group">
+            <label for="staffRole">Role *</label>
+            <select id="staffRole" class="form-control" formControlName="role">
+              <option *ngFor="let role of roles" [value]="role">{{ roleLabels[role] }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="et-form-footer">
+          <button type="submit" class="btn-primary" [disabled]="saving">
+            <i
+              class="fa-solid"
+              [class.fa-spinner]="saving"
+              [class.fa-spin]="saving"
+              [class.fa-user-plus]="!saving"
+              aria-hidden="true"
+            ></i>
+            {{ saving ? 'Creating…' : 'Create user' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>

@@ -1,0 +1,148 @@
+<div class="et-form-page bulk-upload-page">
+  <div class="et-form-page__frame et-form-page__frame--wide">
+    <header class="et-form-page__hero">
+      <div>
+        <a routerLink="/students" class="et-form-page__back">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Students
+        </a>
+        <h2>Bulk upload students</h2>
+        <p class="et-form-page__lede">
+          Download the template, fill student rows, then upload. Results show success/failure per row.
+        </p>
+      </div>
+    </header>
+
+  <section class="et-form-shell upload-panel">
+    <div class="steps">
+      <div class="step">
+        <span class="step-num">1</span>
+        <div>
+          <strong>Download template</strong>
+          <p>Includes headers, a sample row, and an Instructions sheet.</p>
+          <button type="button" class="btn-secondary" (click)="downloadTemplate()" [disabled]="downloadingTemplate">
+            <i class="fa-solid" [class.fa-spinner]="downloadingTemplate" [class.fa-spin]="downloadingTemplate" [class.fa-download]="!downloadingTemplate" aria-hidden="true"></i>
+            {{ downloadingTemplate ? 'Downloading…' : 'Download Excel template' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="step">
+        <span class="step-num">2</span>
+        <div>
+          <strong>Upload filled file</strong>
+          <p>Only .xlsx files. Full Name is required on each data row.</p>
+
+          <input
+            #fileInput
+            class="file-input-hidden"
+            type="file"
+            accept=".xlsx,.xls"
+            (change)="onFileSelected($event)"
+          />
+
+          <div
+            class="dropzone"
+            [class.is-dragover]="dragOver"
+            [class.has-file]="!!selectedFile"
+            role="button"
+            tabindex="0"
+            (click)="openFilePicker()"
+            (keydown.enter)="openFilePicker()"
+            (keydown.space)="$event.preventDefault(); openFilePicker()"
+            (dragover)="onDragOver($event)"
+            (dragleave)="onDragLeave($event)"
+            (drop)="onDrop($event)"
+          >
+            <ng-container *ngIf="!selectedFile; else selectedFileCard">
+              <div class="dropzone-icon" aria-hidden="true">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+              </div>
+              <div class="dropzone-copy">
+                <strong>Drag & drop your Excel file here</strong>
+                <span>or click to browse · .xlsx up to 10MB</span>
+              </div>
+            </ng-container>
+            <ng-template #selectedFileCard>
+              <div class="dropzone-icon selected" aria-hidden="true">
+                <i class="fa-solid fa-file-excel"></i>
+              </div>
+              <div class="dropzone-copy">
+                <strong>{{ selectedFile?.name }}</strong>
+                <span>{{ fileSizeLabel() }} · ready to upload</span>
+              </div>
+              <button type="button" class="dropzone-clear" (click)="clearFile($event)" title="Remove file" aria-label="Remove file">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+              </button>
+            </ng-template>
+          </div>
+
+          <div class="upload-actions">
+            <button type="button" class="btn-secondary" (click)="openFilePicker()" [disabled]="uploading">
+              <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
+              {{ selectedFile ? 'Change file' : 'Browse files' }}
+            </button>
+            <button type="button" class="btn-primary" (click)="upload()" [disabled]="uploading || !selectedFile">
+              <i class="fa-solid" [class.fa-spinner]="uploading" [class.fa-spin]="uploading" [class.fa-cloud-arrow-up]="!uploading" aria-hidden="true"></i>
+              {{ uploading ? 'Uploading…' : 'Upload & register' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="errorMessage" class="error banner">{{ errorMessage }}</div>
+  </section>
+
+  <section class="results-panel" *ngIf="result">
+    <div class="results-header">
+      <div>
+        <h3>Upload results</h3>
+        <p class="summary">
+          Total {{ result.totalRows }} ·
+          <span class="ok">{{ result.successCount }} success</span> ·
+          <span class="bad">{{ result.failedCount }} failed</span>
+        </p>
+      </div>
+      <button type="button" class="btn-secondary" (click)="downloadResults()" [disabled]="downloadingResults">
+        <i class="fa-solid" [class.fa-spinner]="downloadingResults" [class.fa-spin]="downloadingResults" [class.fa-file-arrow-down]="!downloadingResults" aria-hidden="true"></i>
+        {{ downloadingResults ? 'Preparing…' : 'Download results Excel' }}
+      </button>
+    </div>
+
+    <table class="results-table">
+      <thead>
+        <tr>
+          <th>Row</th>
+          <th>Full Name</th>
+          <th>Contact</th>
+          <th>Email</th>
+          <th>Class</th>
+          <th>Status</th>
+          <th>Exception</th>
+          <th>Student ID</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let row of result.rows" [class.failed]="row.status !== 'SUCCESS'">
+          <td>{{ row.rowNumber }}</td>
+          <td>{{ row.fullName || '—' }}</td>
+          <td>{{ row.contactNumber || '—' }}</td>
+          <td>{{ row.email || '—' }}</td>
+          <td>{{ row.classGrade || '—' }}</td>
+          <td>
+            <span class="status-badge" [class.active]="row.status === 'SUCCESS'" [class.inactive]="row.status !== 'SUCCESS'">
+              {{ row.status }}
+            </span>
+          </td>
+          <td class="exception">{{ row.exception || '—' }}</td>
+          <td>
+            <a *ngIf="row.studentId" [routerLink]="['/students', row.studentId]">{{ row.studentId }}</a>
+            <span *ngIf="!row.studentId">—</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+  </div>
+</div>

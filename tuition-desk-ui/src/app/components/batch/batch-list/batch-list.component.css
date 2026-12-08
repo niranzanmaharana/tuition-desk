@@ -1,0 +1,115 @@
+.panel-container {
+  background: var(--et-surface);
+  border: 1px solid var(--et-line);
+  border-radius: var(--et-radius);
+  padding: clamp(1.15rem, 3vw, 1.85rem);
+  box-shadow: var(--et-shadow);
+  backdrop-filter: blur(14px);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.header h2 {
+  margin: 0;
+  font-family: var(--et-font-display);
+  font-size: var(--et-page-title-size);
+  font-weight: var(--et-page-title-weight);
+  letter-spacing: -0.02em;
+  color: var(--et-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.filters {
+  display: grid;
+  gap: 0.4rem;
+  max-width: 320px;
+  margin-bottom: 1.25rem;
+}
+
+.filters label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--et-ink);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border-radius: var(--et-radius);
+  border: 1px solid var(--et-line);
+  background: var(--et-surface);
+}
+
+.data-table th,
+.data-table td {
+  padding: var(--et-table-cell-pad-y) var(--et-table-cell-pad-x);
+  text-align: left;
+  border-bottom: 1px solid var(--et-line);
+  vertical-align: middle;
+}
+
+.data-table th {
+  background: var(--et-surface-2);
+  font-size: 0.75rem;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  color: var(--et-muted);
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.data-table tbody tr:hover {
+  background: var(--et-table-hover);
+}
+
+.schedule-cell {
+  width: 4.5rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.btn-sm {
+  min-height: 34px;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.84rem;
+}
+
+.loading,
+.empty-state {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--et-muted);
+}
+
+.empty-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .data-table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}

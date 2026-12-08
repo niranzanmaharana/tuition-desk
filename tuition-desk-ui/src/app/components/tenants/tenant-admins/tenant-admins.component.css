@@ -1,0 +1,47 @@
+.et-form-page__lede .code-pill {
+  margin-left: 0.45rem;
+  vertical-align: middle;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--et-line);
+  border-radius: var(--et-radius-lg);
+}
+
+.admins-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 420px;
+}
+
+.admins-table th,
+.admins-table td {
+  padding: 0.75rem 0.9rem;
+  text-align: left;
+  border-bottom: 1px solid var(--et-line);
+  font-size: var(--et-table-font-size);
+}
+
+.admins-table th {
+  background: var(--et-surface-2);
+  color: var(--et-muted);
+  font-size: var(--et-text-xs);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.admins-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.username {
+  font-weight: 650;
+  color: var(--et-ink);
+}
+
+.muted {
+  color: var(--et-muted);
+}

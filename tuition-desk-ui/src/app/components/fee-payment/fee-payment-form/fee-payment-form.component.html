@@ -1,0 +1,107 @@
+<div class="et-form-page">
+  <div class="et-form-page__frame">
+    <header class="et-form-page__hero">
+      <div>
+        <a routerLink="/fees" class="et-form-page__back">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Fees
+        </a>
+        <h2>Record fee payment</h2>
+        <p class="et-form-page__lede">
+          Record a payment for a student. Amounts allocate to open months automatically.
+        </p>
+      </div>
+    </header>
+
+    <form class="et-form-shell" [formGroup]="paymentForm" (ngSubmit)="onSubmit()">
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Payment details</h3>
+          <p>Choose the student and enter the amount received.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="studentId">Student *</label>
+          <select id="studentId" formControlName="studentId" class="form-control">
+            <option value="">Select Student</option>
+            <option *ngFor="let student of students" [value]="student.id">
+              {{ student.fullName }}
+              <ng-container *ngIf="student.courseName"> — {{ student.courseName }}</ng-container>
+              <ng-container *ngIf="student.classGrade"> ({{ student.classGrade }})</ng-container>
+            </option>
+          </select>
+          <div *ngIf="submitted && paymentForm.get('studentId')?.errors?.['required']" class="error">
+            Student is required
+          </div>
+        </div>
+
+        <div class="allocation-panel" *ngIf="allocation">
+          <div class="allocation-row">
+            <span class="label">Monthly fee</span>
+            <span class="value">{{ allocation.monthlyFee | number:'1.2-2' }}</span>
+          </div>
+          <div class="allocation-row">
+            <span class="label">Last fully paid</span>
+            <span class="value">{{ allocation.lastPaidMonth ? formatMonthLabel(allocation.lastPaidMonth) : 'None' }}</span>
+          </div>
+          <div class="allocation-row">
+            <span class="label">Open month</span>
+            <span class="value">{{ formatMonthLabel(allocation.nextPaymentMonth) }}</span>
+          </div>
+          <div class="allocation-row" *ngIf="allocation.openMonthRemaining != null && allocation.openMonthRemaining > 0">
+            <span class="label">Still due this month</span>
+            <span class="value">{{ allocation.openMonthRemaining | number:'1.2-2' }}</span>
+          </div>
+          <div class="allocation-row" *ngIf="allocation.previewMonths?.length">
+            <span class="label">Will apply to</span>
+            <span class="value months">
+              <span class="month-chip" *ngFor="let month of allocation.previewMonths">
+                {{ formatMonthLabel(month) }}
+              </span>
+            </span>
+          </div>
+          <p class="field-note">
+            Partial amounts top up the open month first. Payment date is set to today for each receipt.
+          </p>
+        </div>
+
+        <div *ngIf="allocationError" class="error banner">{{ allocationError }}</div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="amountPaid">Amount Paid *</label>
+            <input type="number" id="amountPaid" formControlName="amountPaid"
+                   class="form-control" step="0.01" min="0.01">
+            <div *ngIf="submitted && paymentForm.get('amountPaid')?.errors?.['required']" class="error">
+              Amount is required
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="paymentMethod">Payment Method *</label>
+            <select id="paymentMethod" formControlName="paymentMethod" class="form-control">
+              <option value="CASH">Cash</option>
+              <option value="ONLINE">Online</option>
+              <option value="BANK_TRANSFER">Bank Transfer</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="notes">Notes</label>
+          <textarea id="notes" formControlName="notes" class="form-control" rows="3"></textarea>
+        </div>
+      </section>
+
+      <div class="et-form-footer">
+        <button type="submit" [disabled]="loading || !!allocationError" class="btn-primary">
+          <i class="fa-solid" [class.fa-spinner]="loading" [class.fa-spin]="loading" [class.fa-receipt]="!loading" aria-hidden="true"></i>
+          {{ loading ? 'Recording...' : 'Record payment' }}
+        </button>
+        <a routerLink="/fees" class="btn-cancel">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</div>

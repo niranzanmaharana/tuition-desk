@@ -1,0 +1,70 @@
+<div class="et-form-page">
+  <div class="et-form-page__frame">
+    <header class="et-form-page__hero">
+      <div>
+        <p class="eyebrow">Account</p>
+        <h2>Update profile</h2>
+        <p class="et-form-page__lede">View your account details. Only your name can be changed here.</p>
+      </div>
+    </header>
+
+    <div *ngIf="error" class="error banner">{{ error }}</div>
+    <div *ngIf="success" class="success banner">{{ success }}</div>
+
+    <form class="et-form-shell" [formGroup]="form" (ngSubmit)="save()">
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Editable</h3>
+          <p>Update how your name appears across the app.</p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="firstName">First name *</label>
+            <input id="firstName" class="form-control" formControlName="firstName" autocomplete="given-name" />
+          </div>
+          <div class="form-group">
+            <label for="lastName">Last name</label>
+            <input id="lastName" class="form-control" formControlName="lastName" autocomplete="family-name" />
+          </div>
+        </div>
+      </section>
+
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Account</h3>
+          <p>These fields are managed by your administrator.</p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="username">Username</label>
+            <input id="username" class="form-control" formControlName="username" autocomplete="off" readonly />
+          </div>
+          <div class="form-group">
+            <label for="role">Role</label>
+            <input id="role" class="form-control" formControlName="role" readonly />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="tenantName">Tuition center</label>
+            <input id="tenantName" class="form-control" formControlName="tenantName" readonly />
+          </div>
+          <div class="form-group">
+            <label for="tenantCode">Tenant code</label>
+            <input id="tenantCode" class="form-control" formControlName="tenantCode" readonly />
+          </div>
+        </div>
+      </section>
+
+      <div class="et-form-footer">
+        <button type="submit" class="btn-primary" [disabled]="saving">
+          <i class="fa-solid" [class.fa-spinner]="saving" [class.fa-spin]="saving" [class.fa-floppy-disk]="!saving" aria-hidden="true"></i>
+          {{ saving ? 'Saving…' : 'Save changes' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

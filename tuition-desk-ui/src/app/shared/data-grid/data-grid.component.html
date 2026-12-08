@@ -1,0 +1,404 @@
+<ng-template #columnPickerTpl>
+  <span class="et-grid__columns-anchor" cdkOverlayOrigin #columnsOrigin="cdkOverlayOrigin">
+    <button
+      type="button"
+      class="btn-secondary btn-sm et-grid__columns-btn"
+      [class.is-open]="columnsMenuOpen"
+      [attr.aria-expanded]="columnsMenuOpen"
+      aria-haspopup="true"
+      (click)="toggleColumnsMenu($event)"
+    >
+      <i class="fa-solid fa-table-columns" aria-hidden="true"></i>
+      Columns
+      <i class="fa-solid fa-chevron-down et-grid__columns-caret" aria-hidden="true"></i>
+    </button>
+  </span>
+
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="columnsOrigin"
+    [cdkConnectedOverlayOpen]="columnsMenuOpen"
+    [cdkConnectedOverlayPositions]="columnsMenuPositions"
+    [cdkConnectedOverlayPush]="true"
+    [cdkConnectedOverlayViewportMargin]="8"
+    cdkConnectedOverlayPanelClass="et-grid__columns-overlay"
+    (overlayOutsideClick)="closeColumnsMenu()"
+  >
+    <div class="et-grid__columns-panel" role="menu" aria-label="Show or hide columns" (click)="$event.stopPropagation()">
+      <div class="et-grid__columns-panel-head">
+        <span>Visible columns</span>
+        <button type="button" class="btn-secondary btn-sm" (click)="showAllColumns($event)">
+          Show all
+        </button>
+      </div>
+      <label
+        class="et-grid__columns-item et-check"
+        *ngFor="let column of pickableColumns; trackBy: trackColumn"
+      >
+        <input
+          class="et-check__input"
+          type="checkbox"
+          [checked]="isColumnVisible(column)"
+          (change)="toggleColumnVisibility(column, $event)"
+        />
+        <span class="et-check__box" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+        <span class="et-grid__columns-item-label">{{ column.header }}</span>
+      </label>
+    </div>
+  </ng-template>
+</ng-template>
+
+<div class="et-grid" *ngIf="rows.length > 0; else emptyState" [class.is-resizing]="resizing">
+  <div class="et-grid__toolbar" *ngIf="hasActiveFilters() || showColumnPicker">
+    <div class="et-grid__toolbar-start">
+      <button
+        *ngIf="hasActiveFilters()"
+        type="button"
+        class="btn-secondary btn-sm"
+        (click)="clearFilters()"
+      >
+        Clear column filters
+      </button>
+    </div>
+
+    <div class="et-grid__toolbar-end" *ngIf="showColumnPicker">
+      <ng-container *ngTemplateOutlet="columnPickerTpl"></ng-container>
+    </div>
+  </div>
+
+  <div
+    #gridScroller
+    class="et-grid__scroller"
+    (scroll)="closeContextMenu()"
+  >
+    <table class="et-grid__table et-grid__table--fixed" [style.minWidth.px]="preferredTableWidthPx()">
+      <colgroup>
+        <col
+          *ngIf="hasContextMenu"
+          [style.width.px]="rowMenuColumnWidthPx"
+          [style.minWidth.px]="rowMenuColumnWidthPx"
+        />
+        <col
+          *ngIf="showSerialNumber"
+          [style.width.px]="serialColumnWidthPx"
+          [style.minWidth.px]="serialColumnWidthPx"
+        />
+        <col
+          *ngFor="let column of visibleColumns; trackBy: trackColumn"
+          [style.width.px]="columnWidthPx(column)"
+          [style.minWidth.px]="columnWidthPx(column)"
+        />
+      </colgroup>
+      <thead>
+        <tr class="et-grid__head-labels">
+          <th
+            *ngIf="hasContextMenu"
+            class="et-grid__th--menu"
+            [style.width.px]="rowMenuColumnWidthPx"
+            [style.minWidth.px]="rowMenuColumnWidthPx"
+          >
+            <span class="sr-only">Actions</span>
+          </th>
+          <th
+            *ngIf="showSerialNumber"
+            class="et-grid__th--serial"
+            [style.width.px]="serialColumnWidthPx"
+            [style.minWidth.px]="serialColumnWidthPx"
+          >
+            <div class="et-grid__header">
+              <span class="et-grid__header-text">S.No.</span>
+            </div>
+          </th>
+          <th
+            *ngFor="let column of visibleColumns; trackBy: trackColumn"
+            [style.width.px]="columnWidthPx(column)"
+            [style.minWidth.px]="columnWidthPx(column)"
+            [class.et-grid__th--actions]="column.type === 'actions'"
+            [class.et-grid__th--sortable]="isSortable(column)"
+            [class.et-grid__th--resizable]="!compactLayout && isResizable(column)"
+            [class.is-sorted]="sortDirection(column)"
+            [class.has-filter]="hasColumnFilter(column)"
+            [class.filter-open]="isFilterOpen(column)"
+            [attr.aria-sort]="
+              sortDirection(column) === 'asc'
+                ? 'ascending'
+                : sortDirection(column) === 'desc'
+                  ? 'descending'
+                  : 'none'
+            "
+          >
+            <div class="et-grid__header">
+              <span class="et-grid__header-text" [etOverflowTitle]="column.header">{{ column.header }}</span>
+
+              <div class="et-grid__header-actions" *ngIf="column.type !== 'actions' && column.type !== 'serial'">
+                <span
+                  class="et-grid__sort-pill"
+                  *ngIf="sortDirection(column) as dir"
+                  [attr.title]="dir === 'asc' ? 'Sorted ascending' : 'Sorted descending'"
+                  aria-hidden="true"
+                >
+                  <i class="fa-solid" [class.fa-arrow-up]="dir === 'asc'" [class.fa-arrow-down]="dir === 'desc'"></i>
+                </span>
+
+                <ng-container *ngIf="isFilterable(column) || isSortable(column)">
+                  <span class="et-grid__filter-anchor" cdkOverlayOrigin #filterOrigin="cdkOverlayOrigin">
+                    <button
+                      type="button"
+                      class="et-grid__icon-btn et-grid__filter-btn"
+                      [class.is-active]="hasColumnFilter(column) || !!sortDirection(column)"
+                      [class.is-open]="isFilterOpen(column)"
+                      [attr.aria-expanded]="isFilterOpen(column)"
+                      [attr.aria-label]="'Sort and filter ' + column.header"
+                      title="Sort & filter"
+                      (click)="toggleFilterPanel(column, $event)"
+                    >
+                      <i class="fa-solid fa-bars" aria-hidden="true"></i>
+                    </button>
+                  </span>
+
+                  <ng-template
+                    cdkConnectedOverlay
+                    [cdkConnectedOverlayOrigin]="filterOrigin"
+                    [cdkConnectedOverlayOpen]="isFilterOpen(column)"
+                    [cdkConnectedOverlayPositions]="filterPositions"
+                    [cdkConnectedOverlayPush]="true"
+                    [cdkConnectedOverlayViewportMargin]="8"
+                    cdkConnectedOverlayPanelClass="et-grid__filter-overlay"
+                    (overlayOutsideClick)="closeFilterPanel()"
+                  >
+                    <div
+                      class="et-grid__filter-panel"
+                      role="dialog"
+                      [attr.aria-label]="'Filter and sort ' + column.header"
+                      (click)="$event.stopPropagation()"
+                      (keydown.enter)="isFilterable(column) && applyColumnFilter(column, $event)"
+                    >
+                      <div class="et-grid__filter-panel-title">{{ column.header }}</div>
+
+                      <div class="et-grid__filter-panel-sort" *ngIf="isSortable(column)">
+                        <div class="et-grid__filter-panel-label">Sort</div>
+                        <button
+                          type="button"
+                          class="et-grid__filter-panel-item"
+                          [class.is-active]="sortDirection(column) === 'asc'"
+                          (click)="setSort(column, 'asc', $event)"
+                        >
+                          <i
+                            class="fa-solid"
+                            [class.fa-arrow-up-1-9]="column.sortKind === 'number'"
+                            [class.fa-arrow-up-short-wide]="column.sortKind === 'date'"
+                            [class.fa-arrow-up-a-z]="!column.sortKind || column.sortKind === 'text'"
+                            aria-hidden="true"
+                          ></i>
+                          <span>{{ sortMenuLabels(column).asc }}</span>
+                        </button>
+                        <button
+                          type="button"
+                          class="et-grid__filter-panel-item"
+                          [class.is-active]="sortDirection(column) === 'desc'"
+                          (click)="setSort(column, 'desc', $event)"
+                        >
+                          <i
+                            class="fa-solid"
+                            [class.fa-arrow-down-9-1]="column.sortKind === 'number'"
+                            [class.fa-arrow-down-wide-short]="column.sortKind === 'date'"
+                            [class.fa-arrow-down-z-a]="!column.sortKind || column.sortKind === 'text'"
+                            aria-hidden="true"
+                          ></i>
+                          <span>{{ sortMenuLabels(column).desc }}</span>
+                        </button>
+                        <button
+                          type="button"
+                          class="et-grid__filter-panel-item"
+                          [disabled]="!sortDirection(column)"
+                          (click)="clearSort(column, $event)"
+                        >
+                          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                          <span>Clear sort</span>
+                        </button>
+                      </div>
+
+                      <div class="et-grid__filter-panel-body" *ngIf="isFilterable(column)">
+                        <div class="et-grid__filter-panel-label">Filter</div>
+
+                        <select
+                          *ngIf="column.filterType === 'select'; else textFilter"
+                          class="form-control form-control--sm et-grid__filter"
+                          [(ngModel)]="filterDraft"
+                          [attr.aria-label]="'Filter ' + column.header"
+                        >
+                          <option value="">All</option>
+                          <option *ngFor="let option of column.filterOptions || []" [value]="option.value">
+                            {{ option.label }}
+                          </option>
+                        </select>
+
+                        <ng-template #textFilter>
+                          <input
+                            type="search"
+                            class="form-control form-control--sm et-grid__filter"
+                            [(ngModel)]="filterDraft"
+                            [placeholder]="column.filterPlaceholder || 'Type to filter…'"
+                            [attr.aria-label]="'Filter ' + column.header"
+                          />
+                        </ng-template>
+
+                        <div class="et-grid__filter-panel-actions">
+                          <button
+                            *ngIf="hasColumnFilter(column) || filterDraft"
+                            type="button"
+                            class="btn-secondary btn-sm"
+                            (click)="clearColumnFilter(column, $event)"
+                          >
+                            Clear
+                          </button>
+                          <button
+                            type="button"
+                            class="btn-primary btn-sm et-grid__filter-apply"
+                            (click)="applyColumnFilter(column, $event)"
+                          >
+                            Apply
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </ng-template>
+                </ng-container>
+              </div>
+            </div>
+
+            <span
+              *ngIf="!compactLayout && isResizable(column)"
+              class="et-grid__resize-handle"
+              title="Drag to resize"
+              (mousedown)="startResize(column, $event)"
+            ></span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngIf="visibleRows.length > 0; else noVisible">
+          <tr
+            *ngFor="let row of visibleRows; let i = index; trackBy: trackRow"
+            [class.is-context-open]="isContextRow(row)"
+          >
+            <td
+              *ngIf="hasContextMenu"
+              class="et-grid__td--menu"
+              [style.width.px]="rowMenuColumnWidthPx"
+              [style.minWidth.px]="rowMenuColumnWidthPx"
+            >
+              <span cdkOverlayOrigin #rowMenuOrigin="cdkOverlayOrigin">
+                <button
+                  type="button"
+                  class="et-grid__row-menu-btn"
+                  [class.is-open]="isContextRow(row)"
+                  [attr.aria-expanded]="isContextRow(row)"
+                  aria-haspopup="menu"
+                  aria-label="Row actions"
+                  title="Actions"
+                  (click)="toggleRowMenu($event, row, rowMenuOrigin)"
+                >
+                  <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
+                </button>
+              </span>
+            </td>
+            <td
+              *ngIf="showSerialNumber"
+              class="et-grid__td--serial"
+              [style.width.px]="serialColumnWidthPx"
+              [style.minWidth.px]="serialColumnWidthPx"
+            >
+              {{ serialNumber(i) }}
+            </td>
+            <td
+              *ngFor="let column of visibleColumns; trackBy: trackColumn"
+              [class.et-grid__td--actions]="column.type === 'actions'"
+              [class.et-grid__td--select]="column.key === 'select'"
+              [class]="column.cellClass || null"
+              [style.text-align]="column.align || null"
+              [style.minWidth.px]="columnWidthPx(column)"
+            >
+              <div
+                class="et-grid__cell-clip"
+                [class.et-grid__cell-clip--actions]="column.type === 'actions'"
+                [etOverflowTitle]="column.type === 'actions' ? '' : displayValue(row, column)"
+              >
+                <ng-container *ngIf="cellTemplate(column.key) as tpl; else defaultCell">
+                  <ng-container
+                    *ngTemplateOutlet="tpl; context: { $implicit: row, row: row, column: column }"
+                  ></ng-container>
+                </ng-container>
+                <ng-template #defaultCell>
+                  {{ displayValue(row, column) }}
+                </ng-template>
+              </div>
+            </td>
+          </tr>
+        </ng-container>
+        <ng-template #noVisible>
+          <tr>
+            <td [attr.colspan]="colSpan() || 1" class="et-grid__empty-cell">
+              No loaded records match the column filters.
+            </td>
+          </tr>
+        </ng-template>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="et-grid__footer" *ngIf="showFooterStatus">
+    <div class="et-grid__footer-start">
+      <span class="et-grid__showing">{{ resolvedShowingLabel() }}</span>
+    </div>
+    <div class="et-grid__footer-end">
+      <span *ngIf="loadingMore">
+        <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+        Loading more…
+      </span>
+      <button
+        *ngIf="hasMore && !loadingMore && !loading"
+        type="button"
+        class="btn-primary btn-sm"
+        (click)="onLoadMore()"
+      >
+        Load more
+      </button>
+      <span class="et-grid__footer-hint" *ngIf="!loadingMore && !hasMore && rows.length > 0">
+        End of list
+      </span>
+    </div>
+  </div>
+</div>
+
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="rowMenuOrigin!"
+  [cdkConnectedOverlayOpen]="contextMenuOpen && !!rowMenuOrigin && !!contextMenuTpl && !!contextRow"
+  [cdkConnectedOverlayPositions]="rowMenuPositions"
+  [cdkConnectedOverlayPush]="true"
+  [cdkConnectedOverlayViewportMargin]="8"
+  cdkConnectedOverlayPanelClass="et-grid__row-menu-overlay"
+  (overlayOutsideClick)="closeContextMenu()"
+>
+  <div
+    class="et-grid__context-menu"
+    role="menu"
+    aria-label="Row actions"
+    (click)="onContextMenuClick($event)"
+    (contextmenu)="$event.preventDefault()"
+  >
+    <div class="et-grid__context-menu-list">
+      <ng-container
+        *ngTemplateOutlet="contextMenuTpl!; context: { $implicit: contextRow, row: contextRow }"
+      ></ng-container>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #emptyState>
+  <div class="et-grid__empty">
+    <p>{{ emptyMessage }}</p>
+    <ng-content select="[etGridEmpty]"></ng-content>
+  </div>
+</ng-template>

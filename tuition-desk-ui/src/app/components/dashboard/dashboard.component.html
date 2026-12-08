@@ -1,0 +1,278 @@
+<div class="dashboard-page">
+  <header class="header">
+    <div>
+      <h2>Dashboard</h2>
+      <p class="lede">
+        Overview of registrations, collections, and pending fees
+        <span *ngIf="summary?.previousMonth as prev"> · vs {{ prev.monthLabel }}</span>
+      </p>
+    </div>
+    <div class="month-nav" *ngIf="summary || loading">
+      <button type="button" class="btn-secondary btn-icon" (click)="prevMonth()" aria-label="Previous month" [disabled]="loading">
+        <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+      </button>
+      <span class="month-label">{{ summary?.monthLabel || monthKey }}</span>
+      <button type="button" class="btn-secondary btn-icon" (click)="nextMonth()" aria-label="Next month" [disabled]="loading">
+        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+      </button>
+    </div>
+  </header>
+
+  <p class="banner error" *ngIf="error">{{ error }}</p>
+  <p class="banner muted" *ngIf="loading && !summary">Loading dashboard…</p>
+
+  <ng-container *ngIf="summary as s">
+    <section class="kpi-grid" aria-label="Key metrics">
+      <article class="kpi-card accent">
+        <div class="kpi-icon"><i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i></div>
+        <div class="kpi-body">
+          <p class="kpi-label">Collected this month</p>
+          <p class="kpi-value">{{ s.collectionThisMonth | currency:'INR':'symbol':'1.0-0' }}</p>
+          <p class="kpi-meta">of {{ s.expectedFeesThisMonth | currency:'INR':'symbol':'1.0-0' }} expected · {{ collectionRate }}%</p>
+          <p class="trend" [ngClass]="trendClass(s.collectionTrend)" *ngIf="s.collectionTrend">
+            <i class="fa-solid" [ngClass]="trendIcon(s.collectionTrend)" aria-hidden="true"></i>
+            {{ trendPercent(s.collectionTrend) }}
+            <span class="trend-prev">vs {{ s.collectionTrend.previous | currency:'INR':'symbol':'1.0-0' }}</span>
+          </p>
+        </div>
+      </article>
+
+      <article class="kpi-card warn">
+        <div class="kpi-icon"><i class="fa-solid fa-clock" aria-hidden="true"></i></div>
+        <div class="kpi-body">
+          <p class="kpi-label">Pending amount</p>
+          <p class="kpi-value">{{ s.pendingAmountThisMonth | currency:'INR':'symbol':'1.0-0' }}</p>
+          <p class="kpi-meta">{{ s.studentsPending }} unpaid · {{ s.studentsPartial }} partial</p>
+          <p class="trend" [ngClass]="trendClass(s.pendingAmountTrend)" *ngIf="s.pendingAmountTrend">
+            <i class="fa-solid" [ngClass]="trendIcon(s.pendingAmountTrend)" aria-hidden="true"></i>
+            {{ trendPercent(s.pendingAmountTrend) }}
+            <span class="trend-prev">vs {{ s.pendingAmountTrend.previous | currency:'INR':'symbol':'1.0-0' }}</span>
+          </p>
+        </div>
+      </article>
+
+      <article class="kpi-card success">
+        <div class="kpi-icon"><i class="fa-solid fa-user-check" aria-hidden="true"></i></div>
+        <div class="kpi-body">
+          <p class="kpi-label">Students paid</p>
+          <p class="kpi-value">{{ s.studentsPaid }}</p>
+          <p class="kpi-meta">of {{ dueStudents }} due this month</p>
+          <p class="trend" [ngClass]="trendClass(s.studentsPaidTrend)" *ngIf="s.studentsPaidTrend">
+            <i class="fa-solid" [ngClass]="trendIcon(s.studentsPaidTrend)" aria-hidden="true"></i>
+            {{ trendPercent(s.studentsPaidTrend) }}
+            <span class="trend-prev">vs {{ s.studentsPaidTrend.previous | number:'1.0-0' }}</span>
+          </p>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-icon"><i class="fa-solid fa-user-plus" aria-hidden="true"></i></div>
+        <div class="kpi-body">
+          <p class="kpi-label">New registrations</p>
+          <p class="kpi-value">{{ s.newRegistrationsThisMonth }}</p>
+          <p class="kpi-meta">{{ s.newEnrollmentsThisMonth }} enrolled this month</p>
+          <p class="trend" [ngClass]="trendClass(s.registrationsTrend)" *ngIf="s.registrationsTrend">
+            <i class="fa-solid" [ngClass]="trendIcon(s.registrationsTrend)" aria-hidden="true"></i>
+            {{ trendPercent(s.registrationsTrend) }}
+            <span class="trend-prev">vs {{ s.registrationsTrend.previous | number:'1.0-0' }}</span>
+          </p>
+        </div>
+      </article>
+    </section>
+
+    <div class="panels">
+      <section class="panel">
+        <header class="panel-head">
+          <h3>Students</h3>
+          <a routerLink="/students" class="panel-link">View all</a>
+        </header>
+        <ul class="stat-list">
+          <li>
+            <span>Active students</span>
+            <strong>{{ s.activeStudents }}</strong>
+          </li>
+          <li>
+            <span>Enrolled</span>
+            <strong>{{ s.enrolledStudents }}</strong>
+          </li>
+          <li>
+            <span>Registered only</span>
+            <strong>{{ s.registeredOnlyStudents }}</strong>
+          </li>
+          <li>
+            <span>New registrations</span>
+            <strong>{{ s.newRegistrationsThisMonth }}</strong>
+            <span class="inline-trend" [ngClass]="trendClass(s.registrationsTrend)" *ngIf="s.registrationsTrend">
+              <i class="fa-solid" [ngClass]="trendIcon(s.registrationsTrend)" aria-hidden="true"></i>
+              {{ trendPercent(s.registrationsTrend) }}
+            </span>
+          </li>
+          <li>
+            <span>New enrollments</span>
+            <strong>{{ s.newEnrollmentsThisMonth }}</strong>
+            <span class="inline-trend" [ngClass]="trendClass(s.enrollmentsTrend)" *ngIf="s.enrollmentsTrend">
+              <i class="fa-solid" [ngClass]="trendIcon(s.enrollmentsTrend)" aria-hidden="true"></i>
+              {{ trendPercent(s.enrollmentsTrend) }}
+            </span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="panel">
+        <header class="panel-head">
+          <h3>Fee status · {{ s.monthLabel }}</h3>
+          <a routerLink="/reports" class="panel-link">Payment sheet</a>
+        </header>
+        <ul class="stat-list">
+          <li>
+            <span class="dot paid"></span>
+            <span>Paid in full</span>
+            <strong>{{ s.studentsPaid }}</strong>
+            <span class="inline-trend" [ngClass]="trendClass(s.studentsPaidTrend)" *ngIf="s.studentsPaidTrend">
+              <i class="fa-solid" [ngClass]="trendIcon(s.studentsPaidTrend)" aria-hidden="true"></i>
+              {{ trendPercent(s.studentsPaidTrend) }}
+            </span>
+          </li>
+          <li>
+            <span class="dot partial"></span>
+            <span>Partial</span>
+            <strong>{{ s.studentsPartial }}</strong>
+            <span class="inline-trend" [ngClass]="trendClass(s.studentsPartialTrend)" *ngIf="s.studentsPartialTrend">
+              <i class="fa-solid" [ngClass]="trendIcon(s.studentsPartialTrend)" aria-hidden="true"></i>
+              {{ trendPercent(s.studentsPartialTrend) }}
+            </span>
+          </li>
+          <li>
+            <span class="dot pending"></span>
+            <span>Pending</span>
+            <strong>{{ s.studentsPending }}</strong>
+            <span class="inline-trend" [ngClass]="trendClass(s.studentsPendingTrend)" *ngIf="s.studentsPendingTrend">
+              <i class="fa-solid" [ngClass]="trendIcon(s.studentsPendingTrend)" aria-hidden="true"></i>
+              {{ trendPercent(s.studentsPendingTrend) }}
+            </span>
+          </li>
+          <li>
+            <span>Payment receipts</span>
+            <strong>{{ s.paymentTransactions }}</strong>
+            <span class="inline-trend" [ngClass]="trendClass(s.paymentTransactionsTrend)" *ngIf="s.paymentTransactionsTrend">
+              <i class="fa-solid" [ngClass]="trendIcon(s.paymentTransactionsTrend)" aria-hidden="true"></i>
+              {{ trendPercent(s.paymentTransactionsTrend) }}
+            </span>
+          </li>
+        </ul>
+        <div class="progress" *ngIf="dueStudents > 0" aria-hidden="true">
+          <span class="seg paid" [style.flex]="s.studentsPaid || 0.0001"></span>
+          <span class="seg partial" [style.flex]="s.studentsPartial || 0.0001"></span>
+          <span class="seg pending" [style.flex]="s.studentsPending || 0.0001"></span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <header class="panel-head">
+          <h3>Collection mix</h3>
+          <a routerLink="/fees" class="panel-link">Fees</a>
+        </header>
+        <ul class="stat-list">
+          <li>
+            <span>Cash</span>
+            <strong>{{ s.cashAmount | currency:'INR':'symbol':'1.0-0' }}</strong>
+          </li>
+          <li>
+            <span>Online</span>
+            <strong>{{ s.onlineAmount | currency:'INR':'symbol':'1.0-0' }}</strong>
+          </li>
+          <li>
+            <span>Bank transfer</span>
+            <strong>{{ s.bankTransferAmount | currency:'INR':'symbol':'1.0-0' }}</strong>
+          </li>
+          <li>
+            <span>Total collected</span>
+            <strong>{{ s.collectionThisMonth | currency:'INR':'symbol':'1.0-0' }}</strong>
+            <span class="inline-trend" [ngClass]="trendClass(s.collectionTrend)" *ngIf="s.collectionTrend">
+              <i class="fa-solid" [ngClass]="trendIcon(s.collectionTrend)" aria-hidden="true"></i>
+              {{ trendPercent(s.collectionTrend) }}
+            </span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="panel">
+        <header class="panel-head">
+          <h3>Vs previous month</h3>
+          <span class="panel-note" *ngIf="s.previousMonth as prev">{{ prev.monthLabel }}</span>
+        </header>
+        <ul class="stat-list compare" *ngIf="s.previousMonth as prev">
+          <li>
+            <span>Collected</span>
+            <strong>{{ s.collectionThisMonth | currency:'INR':'symbol':'1.0-0' }}</strong>
+            <span class="prev-val">{{ prev.collection | currency:'INR':'symbol':'1.0-0' }}</span>
+            <span class="inline-trend" [ngClass]="trendClass(s.collectionTrend)">
+              <i class="fa-solid" [ngClass]="trendIcon(s.collectionTrend)" aria-hidden="true"></i>
+              {{ trendPercent(s.collectionTrend) }}
+            </span>
+          </li>
+          <li>
+            <span>Pending amount</span>
+            <strong>{{ s.pendingAmountThisMonth | currency:'INR':'symbol':'1.0-0' }}</strong>
+            <span class="prev-val">{{ prev.pendingAmount | currency:'INR':'symbol':'1.0-0' }}</span>
+            <span class="inline-trend" [ngClass]="trendClass(s.pendingAmountTrend)">
+              <i class="fa-solid" [ngClass]="trendIcon(s.pendingAmountTrend)" aria-hidden="true"></i>
+              {{ trendPercent(s.pendingAmountTrend) }}
+            </span>
+          </li>
+          <li>
+            <span>Expected fees</span>
+            <strong>{{ s.expectedFeesThisMonth | currency:'INR':'symbol':'1.0-0' }}</strong>
+            <span class="prev-val">{{ prev.expectedFees | currency:'INR':'symbol':'1.0-0' }}</span>
+            <span class="inline-trend" [ngClass]="trendClass(s.expectedFeesTrend)">
+              <i class="fa-solid" [ngClass]="trendIcon(s.expectedFeesTrend)" aria-hidden="true"></i>
+              {{ trendPercent(s.expectedFeesTrend) }}
+            </span>
+          </li>
+          <li>
+            <span>Registrations</span>
+            <strong>{{ s.newRegistrationsThisMonth }}</strong>
+            <span class="prev-val">{{ prev.newRegistrations }}</span>
+            <span class="inline-trend" [ngClass]="trendClass(s.registrationsTrend)">
+              <i class="fa-solid" [ngClass]="trendIcon(s.registrationsTrend)" aria-hidden="true"></i>
+              {{ trendPercent(s.registrationsTrend) }}
+            </span>
+          </li>
+          <li>
+            <span>Enrollments</span>
+            <strong>{{ s.newEnrollmentsThisMonth }}</strong>
+            <span class="prev-val">{{ prev.newEnrollments }}</span>
+            <span class="inline-trend" [ngClass]="trendClass(s.enrollmentsTrend)">
+              <i class="fa-solid" [ngClass]="trendIcon(s.enrollmentsTrend)" aria-hidden="true"></i>
+              {{ trendPercent(s.enrollmentsTrend) }}
+            </span>
+          </li>
+          <li>
+            <span>Paid / Partial / Pending</span>
+            <strong>{{ s.studentsPaid }}/{{ s.studentsPartial }}/{{ s.studentsPending }}</strong>
+            <span class="prev-val">{{ prev.studentsPaid }}/{{ prev.studentsPartial }}/{{ prev.studentsPending }}</span>
+          </li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="quick-links" aria-label="Shortcuts">
+      <a routerLink="/students/new" class="btn-secondary">
+        <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+        Register student
+      </a>
+      <a routerLink="/fees/new" class="btn-secondary">
+        <i class="fa-solid fa-receipt" aria-hidden="true"></i>
+        Record payment
+      </a>
+      <a routerLink="/reports" class="btn-secondary">
+        <i class="fa-solid fa-table-cells" aria-hidden="true"></i>
+        Payment sheet
+      </a>
+      <a routerLink="/enrollments/bulk" class="btn-secondary">
+        <i class="fa-solid fa-users" aria-hidden="true"></i>
+        Bulk enroll
+      </a>
+    </section>
+  </ng-container>
+</div>

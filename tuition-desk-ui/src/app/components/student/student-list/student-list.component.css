@@ -1,0 +1,133 @@
+.student-list-container {
+  background: var(--et-surface);
+  border: 1px solid var(--et-line);
+  border-radius: var(--et-radius);
+  padding: clamp(1.15rem, 3vw, 1.85rem);
+  box-shadow: var(--et-shadow);
+  backdrop-filter: blur(14px);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.85rem;
+}
+
+/* header-actions alignment lives in styles.css */
+
+.header h2 {
+  margin: 0;
+  font-family: var(--et-font-display);
+  font-size: var(--et-page-title-size);
+  font-weight: var(--et-page-title-weight);
+  letter-spacing: -0.02em;
+  color: var(--et-ink);
+}
+
+.students-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border-radius: var(--et-radius);
+  border: 1px solid var(--et-line);
+  background: var(--et-surface);
+}
+
+.students-table th,
+.students-table td {
+  padding: var(--et-table-cell-pad-y) var(--et-table-cell-pad-x);
+  text-align: left;
+  border-bottom: 1px solid var(--et-line);
+}
+
+.students-table th {
+  background: var(--et-table-head-bg);
+  font-size: var(--et-table-head-size);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  color: var(--et-ink);
+}
+
+.students-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.students-table tbody tr:hover {
+  background: var(--et-table-hover);
+}
+
+.muted-code {
+  color: var(--et-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+/* list-meta toolbar alignment lives in styles/list-filters.css */
+
+.row-select {
+  display: inline-flex;
+  margin: 0;
+}
+
+.row-select-placeholder {
+  display: inline-block;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.student-name-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  color: var(--et-accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.student-name-cell:hover .student-name {
+  text-decoration: underline;
+}
+
+.student-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loading,
+.empty-state {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--et-muted);
+}
+
+.empty-state p {
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 800px) {
+  .students-table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}

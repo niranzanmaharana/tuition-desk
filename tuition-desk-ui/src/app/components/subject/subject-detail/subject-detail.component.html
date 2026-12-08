@@ -1,0 +1,39 @@
+<div class="detail-page">
+  <div *ngIf="loading" class="loading">Loading subject...</div>
+  <div *ngIf="errorMessage" class="error banner">{{ errorMessage }}</div>
+
+  <ng-container *ngIf="!loading && subject">
+    <div class="header">
+      <div>
+        <h2>{{ subject.name }}</h2>
+        <p class="lede">Subject details and usage across courses.</p>
+      </div>
+      <div class="header-actions">
+        <a routerLink="/subjects" class="btn-secondary">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Back
+        </a>
+      </div>
+    </div>
+
+    <section class="detail-section">
+      <h3>Subject details</h3>
+      <div class="info-grid">
+        <div class="info-item">
+          <label>Name</label>
+          <span>{{ subject.name }}</span>
+        </div>
+        <div class="info-item">
+          <label>Status</label>
+          <span [class]="'status-badge ' + (subject.status === 'ACTIVE' ? 'active' : 'inactive')">
+            {{ subject.status }}
+          </span>
+        </div>
+        <div class="info-item" *ngIf="subject.createdAt">
+          <label>Created</label>
+          <span>{{ (subject.createdAt | etDate:'datetime') || '—' }}</span>
+        </div>
+      </div>
+    </section>
+  </ng-container>
+</div>

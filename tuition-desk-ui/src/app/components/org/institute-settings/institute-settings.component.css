@@ -1,0 +1,62 @@
+.eyebrow {
+  margin: 0 0 0.35rem;
+  font-size: var(--et-text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--et-muted);
+  font-weight: 600;
+}
+
+.logo-card {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0.9rem 1rem;
+  border: 1px dashed color-mix(in srgb, var(--et-accent) 28%, var(--et-line));
+  border-radius: var(--et-radius-lg);
+  background: color-mix(in srgb, var(--et-accent) 4%, var(--et-surface-2));
+}
+
+.logo-preview {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--et-line);
+  background: #fff;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--et-muted);
+  flex-shrink: 0;
+}
+
+.logo-preview.empty {
+  background: var(--et-surface-2);
+}
+
+.logo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.logo-copy {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.logo-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.file-btn {
+  cursor: pointer;
+}
+
+.file-btn.disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}

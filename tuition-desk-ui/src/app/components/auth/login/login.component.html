@@ -1,0 +1,83 @@
+<div class="login-page">
+  <div class="login-orb login-orb-a" aria-hidden="true"></div>
+  <div class="login-orb login-orb-b" aria-hidden="true"></div>
+  <div class="login-orb login-orb-c" aria-hidden="true"></div>
+
+  <div class="login-card">
+    <div class="avatar" aria-hidden="true">
+      <i class="fa-solid fa-user"></i>
+    </div>
+
+    <form
+      class="login-form"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      autocomplete="off"
+      novalidate
+    >
+      <div class="autofill-decoy" aria-hidden="true">
+        <input type="text" name="username" tabindex="-1" autocomplete="username" />
+        <input type="password" name="password" tabindex="-1" autocomplete="current-password" />
+      </div>
+
+      <label class="field-row" for="loginId">
+        <span class="field-icon" aria-hidden="true">
+          <i class="fa-solid fa-user"></i>
+        </span>
+        <input
+          id="loginId"
+          class="field-input"
+          name="et_login_id"
+          formControlName="username"
+          placeholder="Username"
+          autocomplete="one-time-code"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          readonly
+          (focus)="unlockField($event)"
+        />
+      </label>
+
+      <label class="field-row" for="loginSecret">
+        <span class="field-icon" aria-hidden="true">
+          <i class="fa-solid fa-lock"></i>
+        </span>
+        <app-password-input
+          id="loginSecret"
+          variant="login"
+          name="et_login_secret"
+          formControlName="password"
+          placeholder="Password"
+          autocomplete="new-password"
+          [antifillUnlock]="true"
+        />
+      </label>
+
+      <div class="options-row">
+        <label class="et-check remember">
+          <input
+            class="et-check__input"
+            type="checkbox"
+            [checked]="rememberMe"
+            (change)="rememberMe = $any($event.target).checked"
+          />
+          <span class="et-check__box remember-box" aria-hidden="true">
+            <i class="fa-solid fa-check"></i>
+          </span>
+          <span>Remember me</span>
+        </label>
+      </div>
+
+      <p class="error" *ngIf="error">
+        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+        {{ error }}
+      </p>
+
+      <button type="submit" class="login-btn" [disabled]="loading">
+        <i class="fa-solid" [class.fa-spinner]="loading" [class.fa-spin]="loading" [class.fa-right-to-bracket]="!loading" aria-hidden="true"></i>
+        <span>{{ loading ? 'SIGNING IN…' : 'LOGIN' }}</span>
+      </button>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,27 @@
+<div class="et-picker" [class.et-picker--sm]="size === 'sm'">
+  <input
+    class="form-control et-picker__input"
+    [class.form-control--sm]="size === 'sm'"
+    [id]="id"
+    [placeholder]="placeholder"
+    [formControl]="monthControl"
+    [matDatepicker]="picker"
+    (blur)="markTouched()"
+    autocomplete="off"
+    readonly
+  />
+  <button
+    type="button"
+    class="et-picker__toggle"
+    (click)="picker.open()"
+    aria-label="Open month picker"
+  >
+    <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+  </button>
+  <mat-datepicker
+    #picker
+    startView="multi-year"
+    (monthSelected)="chosenMonthHandler($event, picker)"
+    panelClass="et-datepicker-panel et-month-picker-panel"
+  ></mat-datepicker>
+</div>

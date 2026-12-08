@@ -1,0 +1,101 @@
+/**
+ * Shared motion / glossy surface helpers.
+ * Visual only — no behavioral changes.
+ */
+
+@keyframes et-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes et-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes et-soft-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .main-content > *:not(router-outlet) {
+    animation: et-fade-up var(--et-duration-slow) var(--et-ease) both;
+  }
+
+  .summary-cards .summary-card:nth-child(1) { animation: et-fade-up 360ms var(--et-ease) 40ms both; }
+  .summary-cards .summary-card:nth-child(2) { animation: et-fade-up 360ms var(--et-ease) 90ms both; }
+  .summary-cards .summary-card:nth-child(3) { animation: et-fade-up 360ms var(--et-ease) 140ms both; }
+  .summary-cards .summary-card:nth-child(4) { animation: et-fade-up 360ms var(--et-ease) 190ms both; }
+  .summary-cards .summary-card:nth-child(5) { animation: et-fade-up 360ms var(--et-ease) 240ms both; }
+  .summary-cards .summary-card:nth-child(6) { animation: et-fade-up 360ms var(--et-ease) 290ms both; }
+
+  .sidebar-nav a,
+  .icon-btn,
+  .btn-primary,
+  .btn-accent,
+  .btn-secondary,
+  .btn-cancel,
+  .btn-delete,
+  .btn-link,
+  .status-badge,
+  .et-grid__icon-btn {
+    transition:
+      background var(--et-duration) var(--et-ease),
+      border-color var(--et-duration) var(--et-ease),
+      color var(--et-duration) var(--et-ease),
+      box-shadow var(--et-duration) var(--et-ease),
+      transform var(--et-duration) var(--et-ease),
+      opacity var(--et-duration) var(--et-ease);
+  }
+
+  .btn-primary:hover:not(:disabled),
+  .btn-accent:hover:not(:disabled),
+  .btn-secondary:hover:not(:disabled),
+  .btn-cancel:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:active:not(:disabled),
+  .btn-accent:active:not(:disabled),
+  .btn-secondary:active:not(:disabled),
+  .btn-cancel:active:not(:disabled),
+  .icon-btn:active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  .sidebar-nav a:hover {
+    transform: translateX(2px);
+  }
+
+  .sidebar-nav a.active:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,226 @@
+/**
+ * TuitionDesk design tokens — glossy light / dark themes.
+ * Components consume these vars; do not hard-code theme colors elsewhere.
+ */
+
+:root {
+  /* Typography */
+  --et-font-sans: "Plus Jakarta Sans", "DM Sans", system-ui, sans-serif;
+  --et-font-display: "Plus Jakarta Sans", "DM Sans", system-ui, sans-serif;
+  --et-font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --et-text-xs: 0.6875rem;
+  --et-text-sm: 0.75rem;
+  --et-text-md: 0.8125rem;
+  --et-text-base: 0.875rem;
+  --et-text-lg: 0.9375rem;
+  --et-text-xl: 1.0625rem;
+  --et-text-2xl: 1.25rem;
+  --et-page-title-size: 1.5rem;
+  --et-page-title-weight: 600;
+  --et-section-title-size: 1rem;
+  --et-section-title-weight: 600;
+  --et-line-height: 1.45;
+  --et-letter-tight: -0.025em;
+
+  /* Shape — softer, more polished */
+  --et-radius-sm: 0.4rem;
+  --et-radius: 0.65rem;
+  --et-radius-lg: 0.9rem;
+  --et-radius-xl: 1.15rem;
+
+  /* Density */
+  --et-shell-header-height: 56px;
+  --et-sidebar-width: 268px;
+  --et-sidebar-collapsed: 76px;
+  --et-table-cell-pad-y: 0.45rem;
+  --et-table-cell-pad-x: 0.8rem;
+  --et-table-font-size: var(--et-text-md);
+  --et-table-head-size: var(--et-text-md);
+  --et-control-height: 36px;
+  --et-control-height-sm: 32px;
+  --et-control-pad-x: 0.8rem;
+  --et-control-radius: var(--et-radius);
+  --et-control-caret-inset: 0.75rem;
+  --et-check-size: 1rem;
+
+  /* Motion */
+  --et-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --et-duration-fast: 120ms;
+  --et-duration: 180ms;
+  --et-duration-slow: 320ms;
+
+  /* Brand — deep royal blue (light UI reference) */
+  --et-brand: #1d3a8a;
+  --et-brand-hover: #162e6e;
+  --et-brand-soft: rgba(29, 58, 138, 0.12);
+
+  /* Glass */
+  --et-blur: 18px;
+  --et-blur-strong: 28px;
+}
+
+/* —— Light mode (lavender / cool blue) —— */
+:root,
+[data-theme='light'] {
+  --et-ink: #1a1630;
+  --et-muted: #6b6a82;
+  --et-line: rgba(40, 35, 70, 0.1);
+  --et-surface: rgba(255, 255, 255, 0.82);
+  --et-surface-solid: #ffffff;
+  --et-surface-2: rgba(245, 244, 252, 0.94);
+  --et-canvas: #f3f2f8;
+  --et-accent: #1d3a8a;
+  --et-accent-2: #22c55e;
+  --et-accent-3: #3b82f6;
+  --et-accent-hover: #162e6e;
+  --et-success: #22c55e;
+  --et-danger: #ef4444;
+  --et-warning: #f59e0b;
+  --et-info: #3b82f6;
+
+  --et-sidebar-bg: linear-gradient(180deg, #14122a 0%, #0e0d1c 100%);
+  --et-sidebar-ink: #eceaf8;
+  --et-sidebar-muted: rgba(196, 192, 220, 0.55);
+  --et-sidebar-active: rgba(255, 255, 255, 0.1);
+  --et-sidebar-hover: rgba(255, 255, 255, 0.06);
+  --et-sidebar-accent: #a5b4fc;
+  --et-sidebar-border: rgba(255, 255, 255, 0.07);
+
+  --et-header-bg: rgba(255, 255, 255, 0.74);
+  --et-header-border: rgba(40, 35, 70, 0.08);
+  --et-footer-bg: rgba(255, 255, 255, 0.58);
+
+  --et-shadow:
+    0 1px 2px rgba(40, 35, 70, 0.04),
+    0 10px 28px rgba(40, 35, 70, 0.06);
+  --et-shadow-soft:
+    0 8px 28px rgba(40, 35, 70, 0.08),
+    0 2px 8px rgba(40, 35, 70, 0.04);
+  --et-shadow-glow: 0 0 0 1px rgba(255, 255, 255, 0.7) inset;
+  --et-overlay: rgba(20, 16, 40, 0.42);
+
+  /* Soft purple + blue ambient glows */
+  --et-canvas-glow-a: rgba(139, 92, 246, 0.14);
+  --et-canvas-glow-b: rgba(59, 130, 246, 0.16);
+  --et-canvas-glow-c: rgba(34, 197, 94, 0.08);
+
+  --et-glass-bg: rgba(255, 255, 255, 0.66);
+  --et-glass-bg-soft: rgba(255, 255, 255, 0.5);
+  --et-glass-border: rgba(255, 255, 255, 0.72);
+  --et-glass-highlight: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.75) 0%,
+    rgba(255, 255, 255, 0.18) 42%,
+    rgba(255, 255, 255, 0) 100%
+  );
+
+  --et-scroll-thumb: rgba(40, 35, 70, 0.2);
+  --et-scroll-thumb-hover: rgba(40, 35, 70, 0.35);
+
+  --et-control-bg: rgba(255, 255, 255, 0.92);
+  --et-control-border: rgba(40, 35, 70, 0.12);
+  --et-control-ink: var(--et-ink);
+  --et-control-muted: var(--et-muted);
+  --et-control-focus: color-mix(in srgb, var(--et-accent) 45%, transparent);
+  --et-control-ring: color-mix(in srgb, var(--et-accent) 16%, transparent);
+  --et-control-hover-border: color-mix(in srgb, var(--et-accent) 40%, var(--et-line));
+
+  --et-table-head-bg: rgba(241, 240, 248, 0.94);
+  --et-table-stripe: rgba(40, 35, 70, 0.015);
+  --et-table-hover: rgba(29, 58, 138, 0.06);
+}
+
+/* —— Dark mode (Raven navy–purple) —— */
+[data-theme='dark'] {
+  --et-ink: #e8e6f2;
+  --et-muted: #9593a8;
+  --et-line: rgba(148, 140, 180, 0.14);
+  --et-surface: rgba(30, 30, 45, 0.78);
+  --et-surface-solid: #1e1e2d;
+  --et-surface-2: rgba(36, 36, 54, 0.9);
+  --et-canvas: #0d0d1a;
+  --et-accent: #3b82f6;
+  --et-accent-2: #22c55e;
+  --et-accent-3: #a78bfa;
+  --et-accent-hover: #60a5fa;
+  --et-success: #22c55e;
+  --et-danger: #f87171;
+  --et-warning: #f59e0b;
+  --et-info: #60a5fa;
+
+  --et-sidebar-bg: linear-gradient(180deg, #0c0c18 0%, #080812 100%);
+  --et-sidebar-ink: #eceaf8;
+  --et-sidebar-muted: rgba(170, 166, 190, 0.55);
+  --et-sidebar-active: rgba(255, 255, 255, 0.08);
+  --et-sidebar-hover: rgba(255, 255, 255, 0.05);
+  --et-sidebar-accent: #c4b5fd;
+  --et-sidebar-border: rgba(148, 140, 180, 0.1);
+
+  --et-header-bg: rgba(16, 16, 28, 0.72);
+  --et-header-border: rgba(148, 140, 180, 0.1);
+  --et-footer-bg: rgba(16, 16, 28, 0.55);
+
+  --et-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 14px 36px rgba(0, 0, 0, 0.4);
+  --et-shadow-soft:
+    0 12px 40px rgba(0, 0, 0, 0.45),
+    0 2px 10px rgba(0, 0, 0, 0.28);
+  --et-shadow-glow: 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+  --et-overlay: rgba(6, 6, 14, 0.65);
+
+  /* Purple mesh + blue/teal wash like Raven */
+  --et-canvas-glow-a: rgba(124, 58, 237, 0.22);
+  --et-canvas-glow-b: rgba(59, 130, 246, 0.16);
+  --et-canvas-glow-c: rgba(45, 212, 191, 0.1);
+
+  --et-glass-bg: rgba(30, 30, 45, 0.62);
+  --et-glass-bg-soft: rgba(30, 30, 45, 0.48);
+  --et-glass-border: rgba(148, 140, 180, 0.14);
+  --et-glass-highlight: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(255, 255, 255, 0.03) 40%,
+    rgba(255, 255, 255, 0) 100%
+  );
+
+  --et-scroll-thumb: rgba(226, 224, 240, 0.2);
+  --et-scroll-thumb-hover: rgba(226, 224, 240, 0.36);
+
+  --et-control-bg: rgba(20, 20, 34, 0.88);
+  --et-control-border: rgba(148, 140, 180, 0.18);
+  --et-control-ink: var(--et-ink);
+  --et-control-muted: var(--et-muted);
+  --et-control-focus: color-mix(in srgb, var(--et-accent) 55%, transparent);
+  --et-control-ring: color-mix(in srgb, var(--et-accent) 18%, transparent);
+  --et-control-hover-border: color-mix(in srgb, var(--et-accent) 45%, var(--et-line));
+
+  --et-table-head-bg: rgba(18, 18, 30, 0.78);
+  --et-table-stripe: rgba(255, 255, 255, 0.015);
+  --et-table-hover: rgba(59, 130, 246, 0.08);
+}
+
+/* Smooth theme switching */
+html {
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+html,
+body,
+.app-shell,
+.sidebar,
+.topbar,
+.main-content,
+.app-footer {
+  transition:
+    background-color var(--et-duration-slow) var(--et-ease),
+    background var(--et-duration-slow) var(--et-ease),
+    color var(--et-duration-slow) var(--et-ease),
+    border-color var(--et-duration-slow) var(--et-ease),
+    box-shadow var(--et-duration-slow) var(--et-ease);
+}

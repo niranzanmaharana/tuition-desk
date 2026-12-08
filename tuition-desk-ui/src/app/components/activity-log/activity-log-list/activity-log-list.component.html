@@ -1,0 +1,160 @@
+<div class="activity-log-container">
+  <div class="header">
+    <div>
+      <h2>Activity logs</h2>
+      <p class="lede">
+        Changes recorded in the last {{ maxLookbackDays }} days.
+        <ng-container *ngIf="isAdmin">Admins can switch between their own activity and the whole organization.</ng-container>
+        <ng-container *ngIf="!isAdmin">You can view your own activity only.</ng-container>
+      </p>
+    </div>
+  </div>
+
+  <div class="list-meta">
+    <div class="list-meta__actions">
+      <button
+        type="button"
+        class="btn-secondary btn-sm list-filters-toggle"
+        [class.is-open]="filtersVisible"
+        [attr.aria-expanded]="filtersVisible"
+        (click)="toggleFilters()"
+      >
+        <i class="fa-solid fa-filter" aria-hidden="true"></i>
+        {{ filtersVisible ? 'Hide filters' : 'Show filters' }}
+      </button>
+      <app-page-size-select
+        id="activityPageSize"
+        [value]="pageSize"
+        (valueChange)="onPageSizeChange($event)"
+      ></app-page-size-select>
+    </div>
+  </div>
+
+  <form
+    *ngIf="filtersVisible"
+    class="list-filters"
+    [formGroup]="filterForm"
+    (ngSubmit)="applyFilters()"
+  >
+    <div class="list-filters__grid">
+      <div class="list-filters__field" *ngIf="isAdmin">
+        <label for="logScope">Scope</label>
+        <select id="logScope" class="form-control form-control--sm" formControlName="scope">
+          <option value="MINE">My activity</option>
+          <option value="ORG">Organization</option>
+        </select>
+      </div>
+      <div class="list-filters__field">
+        <label for="entityName">Entity</label>
+        <input
+          id="entityName"
+          type="text"
+          class="form-control form-control--sm"
+          formControlName="entityName"
+          placeholder="e.g. Student, FeePayment"
+        />
+      </div>
+    </div>
+    <div class="list-filters__actions">
+      <button type="submit" class="btn-primary btn-sm">
+        <i class="fa-solid fa-filter" aria-hidden="true"></i>
+        Apply
+      </button>
+      <button type="button" class="btn-secondary btn-sm" (click)="clearFilters()">Clear</button>
+    </div>
+  </form>
+
+  <div *ngIf="errorMessage" class="error banner">{{ errorMessage }}</div>
+  <div *ngIf="loading && logs.length === 0" class="loading">Loading activity…</div>
+
+  <div class="activity-feed" *ngIf="!loading || logs.length">
+    <p class="activity-feed__count" *ngIf="logs.length">
+      Showing {{ logs.length }} of {{ totalElements }} events
+    </p>
+
+    <div class="activity-empty" *ngIf="!loading && logs.length === 0">
+      <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+      <p>No activity found for the selected filters in the last {{ maxLookbackDays }} days.</p>
+    </div>
+
+    <section class="activity-day" *ngFor="let group of dayGroups">
+      <h3 class="activity-day__label">{{ group.label }}</h3>
+
+      <ol class="activity-timeline">
+        <li
+          class="activity-item"
+          *ngFor="let log of group.items"
+          [attr.data-action]="log.action"
+        >
+          <div class="activity-rail" aria-hidden="true">
+            <span class="activity-avatar" [attr.data-action]="log.action">
+              <i class="fa-solid" [ngClass]="actionIcon(log)"></i>
+            </span>
+          </div>
+
+          <div class="activity-body">
+            <p class="activity-sentence">
+              <strong class="activity-actor">{{ actorName(log) }}</strong>
+              <span>{{ actionVerb(log) }}</span>
+              <strong class="activity-entity">{{ entityLabel(log) }}</strong>
+              <ng-container *ngIf="log.action === 'UPDATE' && log.fieldName">
+                <span>: {{ fieldLabel(log) }} from</span>
+                <span class="activity-old">{{ displayValue(log.oldValue) }}</span>
+                <span>to</span>
+                <span class="activity-new">{{ displayValue(log.newValue) }}</span>
+              </ng-container>
+              <ng-container *ngIf="log.action === 'CREATE' && log.fieldName">
+                <span>with</span>
+                <strong>{{ fieldLabel(log) }}</strong>
+                <span class="activity-new">{{ displayValue(log.newValue) }}</span>
+              </ng-container>
+              <ng-container *ngIf="log.action === 'DELETE' && log.fieldName">
+                <span>(</span>
+                <strong>{{ fieldLabel(log) }}</strong>
+                <span class="activity-old">{{ displayValue(log.oldValue) }}</span>
+                <span>)</span>
+              </ng-container>
+            </p>
+
+            <div class="activity-meta">
+              <time [attr.datetime]="log.createdAt" [title]="formatDateTime(log.createdAt)">
+                {{ formatTime(log.createdAt) }}
+              </time>
+              <span class="action-badge" [attr.data-action]="log.action">{{ log.action }}</span>
+            </div>
+
+            <div
+              class="activity-change"
+              *ngIf="log.fieldName && (log.oldValue || log.newValue) && log.action === 'UPDATE'"
+            >
+              <div class="activity-change__row">
+                <span class="activity-change__label">{{ fieldLabel(log) }}</span>
+                <span class="activity-change__values">
+                  <span class="old" [title]="log.oldValue || ''">{{ displayValue(log.oldValue) }}</span>
+                  <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                  <span class="new" [title]="log.newValue || ''">{{ displayValue(log.newValue) }}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <div class="activity-footer" *ngIf="logs.length">
+      <button
+        *ngIf="hasMore && !loadingMore"
+        type="button"
+        class="btn-primary"
+        (click)="loadMore()"
+      >
+        Load more
+      </button>
+      <span *ngIf="loadingMore" class="activity-loading-more">
+        <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+        Loading more…
+      </span>
+      <span *ngIf="!hasMore && !loadingMore" class="activity-end">End of activity</span>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,152 @@
+<div class="tenant-list-container">
+  <div class="header">
+    <div>
+      <h2>Institutes</h2>
+      <p class="lede">Manage tuition centers, branding, and tenant admins across the platform.</p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/tenants/new" class="btn-primary">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        Add institute
+      </a>
+    </div>
+  </div>
+
+  <div class="stat-strip" *ngIf="!loading && tenants.length">
+    <div class="stat">
+      <span class="stat__value">{{ tenants.length }}</span>
+      <span class="stat__label">Total</span>
+    </div>
+    <div class="stat">
+      <span class="stat__value is-active">{{ activeCount }}</span>
+      <span class="stat__label">Active</span>
+    </div>
+    <div class="stat">
+      <span class="stat__value is-muted">{{ inactiveCount }}</span>
+      <span class="stat__label">Inactive</span>
+    </div>
+  </div>
+
+  <p class="banner error" *ngIf="error">{{ error }}</p>
+  <p class="banner ok" *ngIf="message">{{ message }}</p>
+  <div *ngIf="loading && tenants.length === 0" class="loading">Loading institutes…</div>
+
+  <ng-container *ngIf="!loading || tenants.length">
+    <div class="list-meta">
+      <div class="list-meta__actions">
+        <ng-container *ngIf="grid?.columnPickerTpl as columnsTpl" [ngTemplateOutlet]="columnsTpl"></ng-container>
+      </div>
+    </div>
+
+    <app-data-grid
+      #grid
+      [rows]="tenants"
+      [columns]="columns"
+      [hasMore]="false"
+      [loading]="loading"
+      [showingLabel]="
+        'Showing ' +
+        (columnFiltered ? visibleCount : tenants.length) +
+        ' of ' +
+        tenants.length +
+        (columnFiltered ? ' (column filtered)' : '')
+      "
+      emptyMessage="No institutes yet."
+      (viewChange)="onGridViewChange($event)"
+    >
+      <ng-template etGridCell="name" let-row>
+        <div class="institute-cell">
+          <div class="avatar" [class.has-logo]="!!logoUrl(row)">
+            <img *ngIf="logoUrl(row) as src" [src]="src" [alt]="row.name" />
+            <span *ngIf="!logoUrl(row)">{{ initials(row.name) }}</span>
+          </div>
+          <div class="institute-meta">
+            <a class="entity-link name" [routerLink]="['/tenants', row.id, 'edit']">{{ row.name }}</a>
+            <span class="sub" *ngIf="row.city || row.address">{{ row.city || row.address }}</span>
+            <span class="sub" *ngIf="!row.city && !row.address">No location set</span>
+          </div>
+        </div>
+      </ng-template>
+
+      <ng-template etGridCell="code" let-row>
+        <code class="code-pill">{{ row.code }}</code>
+      </ng-template>
+
+      <ng-template etGridCell="contact" let-row>
+        <div class="contact" *ngIf="row.contactNumber || row.email; else noContact">
+          <span *ngIf="row.contactNumber" [attr.title]="row.contactNumber">
+            <i class="fa-solid fa-phone" aria-hidden="true"></i>
+            <span class="contact-text">{{ row.contactNumber }}</span>
+          </span>
+          <span *ngIf="row.email" [attr.title]="row.email">
+            <i class="fa-regular fa-envelope" aria-hidden="true"></i>
+            <span class="contact-text">{{ row.email }}</span>
+          </span>
+        </div>
+        <ng-template #noContact><span class="sub">—</span></ng-template>
+      </ng-template>
+
+      <ng-template etGridCell="adminCount" let-row>
+        <a
+          class="admin-chip"
+          [class.admin-chip--empty]="!(row.adminCount)"
+          [routerLink]="['/tenants', row.id, 'admins']"
+          [attr.title]="(row.adminCount || 0) ? 'View admins' : 'Create admin'"
+        >
+          <i
+            class="fa-solid"
+            [class.fa-user-gear]="row.adminCount"
+            [class.fa-user-plus]="!row.adminCount"
+            aria-hidden="true"
+          ></i>
+          {{
+            row.adminCount
+              ? row.adminCount + (row.adminCount === 1 ? ' admin' : ' admins')
+              : 'Add admin'
+          }}
+        </a>
+      </ng-template>
+
+      <ng-template etGridCell="status" let-row>
+        <span
+          class="status-badge"
+          [class.active]="row.status === 'ACTIVE'"
+          [class.inactive]="row.status !== 'ACTIVE'"
+        >
+          {{ row.status === 'ACTIVE' ? 'Active' : 'Inactive' }}
+        </span>
+      </ng-template>
+
+      <ng-template etGridContextMenu let-row>
+        <a class="et-grid__ctx-item" role="menuitem" [routerLink]="['/tenants', row.id, 'edit']">
+          <i class="fa-solid fa-pen" aria-hidden="true"></i>
+          <span>Edit institute</span>
+        </a>
+        <a class="et-grid__ctx-item" role="menuitem" [routerLink]="['/tenants', row.id, 'admins']">
+          <i class="fa-solid fa-user-gear" aria-hidden="true"></i>
+          <span>{{ (row.adminCount || 0) ? 'View admins' : 'Create admin' }}</span>
+        </a>
+        <button
+          type="button"
+          class="et-grid__ctx-item"
+          [class.et-grid__ctx-item--danger]="row.status === 'ACTIVE'"
+          role="menuitem"
+          (click)="toggleStatus(row)"
+        >
+          <i
+            class="fa-solid"
+            [class.fa-ban]="row.status === 'ACTIVE'"
+            [class.fa-circle-check]="row.status !== 'ACTIVE'"
+            aria-hidden="true"
+          ></i>
+          <span>{{ row.status === 'ACTIVE' ? 'Deactivate' : 'Activate' }}</span>
+        </button>
+      </ng-template>
+
+      <a etGridEmpty routerLink="/tenants/new" class="btn-primary">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        Add institute
+      </a>
+    </app-data-grid>
+  </ng-container>
+</div>
