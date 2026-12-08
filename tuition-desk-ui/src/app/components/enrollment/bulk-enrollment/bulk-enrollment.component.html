@@ -20,7 +20,6 @@
     </header>
 
   <div *ngIf="bootstrapping" class="muted banner">Loading...</div>
-  <div *ngIf="errorMessage" class="error banner">{{ errorMessage }}</div>
 
   <div class="et-form-shell" *ngIf="!bootstrapping && !result">
     <!-- Batch mode: dual-pane transfer -->
@@ -255,9 +254,6 @@
         <span class="muted" *ngIf="row.rollNumber != null"> · Roll #{{ row.rollNumber }}</span>
       </li>
     </ul>
-    <div *ngIf="result.failures.length" class="error banner">
-      {{ result.failures.length }} could not be enrolled.
-    </div>
     <ul class="result-list failures" *ngIf="result.failures.length">
       <li *ngFor="let fail of result.failures">
         {{ fail.studentName || ('Student #' + fail.studentId) }} — {{ fail.message }}

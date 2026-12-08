@@ -5,6 +5,7 @@ import com.tuitiondesk.view.FeePaymentView;
 import com.tuitiondesk.view.MonthlyCollectionReportResponseView;
 import com.tuitiondesk.view.PaymentSheetView;
 import com.tuitiondesk.view.PaymentStatusReportResponseView;
+import com.tuitiondesk.view.SalarySheetView;
 import com.tuitiondesk.entity.FeePayment;
 import com.tuitiondesk.service.FeePaymentService;
 import com.tuitiondesk.service.ReportService;
@@ -40,6 +41,11 @@ public class ReportController {
             @RequestParam(required = false) Long batchId,
             @RequestParam(required = false, defaultValue = "ALL") String enrollmentStatus) {
         return ResponseEntity.ok(reportService.getPaymentSheet(year, courseId, batchId, enrollmentStatus));
+    }
+
+    @GetMapping("/salary-sheet")
+    public ResponseEntity<SalarySheetView> getSalarySheet(@RequestParam(required = false) Integer year) {
+        return ResponseEntity.ok(reportService.getSalarySheet(year));
     }
 
     @GetMapping("/payment-status")

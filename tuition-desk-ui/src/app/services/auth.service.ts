@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { resolveAssetUrl, API_ORIGIN } from '../core/api-base';
 import { AuthSession, LoginRequest, UserRole } from '../models/auth.model';
+import { FeatureCodes } from '../models/entitlement.model';
 
 const STORAGE_KEY = 'tuitiondesk_auth';
 
@@ -11,6 +12,9 @@ const STORAGE_KEY = 'tuitiondesk_auth';
   providedIn: 'root'
 })
 export class AuthService {
+  /** Feature code constants for templates: `auth.canWriteFeature(auth.features.FEATURE_X)`. */
+  readonly features = FeatureCodes;
+
   private readonly apiUrl = `${API_ORIGIN}/api/auth`;
   private readonly sessionSubject = new BehaviorSubject<AuthSession | null>(this.readSession());
   private readonly logoUrlSubject = new BehaviorSubject<string | null>(null);
@@ -67,17 +71,50 @@ export class AuthService {
     return this.hasRole('PLATFORM_ADMIN');
   }
 
-  /** Org Admin or Manager — academic writes, enrollments, student edits. */
+  /**
+   * Org Admin, or Staff with at least one WRITE grant.
+   * Prefer {@link #canWriteFeature} for feature-specific primary actions.
+   */
   canManageOps(): boolean {
-    return this.hasRole('ORG_ADMIN', 'MANAGER');
+    if (this.hasRole('ORG_ADMIN')) {
+      return true;
+    }
+    if (!this.hasRole('STAFF')) {
+      return false;
+    }
+    const access = this.sessionSubject.value?.featureAccess;
+    return !!access && Object.values(access).includes('WRITE');
   }
 
   isOrgAdmin(): boolean {
     return this.hasRole('ORG_ADMIN');
   }
 
-  isRegistrar(): boolean {
-    return this.hasRole('REGISTRAR');
+  isStaff(): boolean {
+    return this.hasRole('STAFF');
+  }
+
+  hasFeature(code: string): boolean {
+    const session = this.sessionSubject.value;
+    if (!session || session.role === 'PLATFORM_ADMIN') {
+      return false;
+    }
+    return !!session.entitledFeatures?.includes(code);
+  }
+
+  hasAnyFeature(...codes: string[]): boolean {
+    return codes.some((code) => this.hasFeature(code));
+  }
+
+  canWriteFeature(code: string): boolean {
+    const session = this.sessionSubject.value;
+    if (!session) {
+      return false;
+    }
+    if (session.role === 'ORG_ADMIN') {
+      return this.hasFeature(code);
+    }
+    return session.featureAccess?.[code] === 'WRITE';
   }
 
   /** Persist session updates (profile / institute) and refresh logo when needed. */
@@ -88,26 +125,46 @@ export class AuthService {
 
   updateProfile(firstName: string, lastName: string): Observable<AuthSession> {
     return this.http.put<AuthSession>(`${this.apiUrl}/profile`, { firstName, lastName }).pipe(
-      tap(profile => {
-        const current = this.getSession();
-        if (!current) {
-          return;
-        }
-        this.applySession({
-          ...current,
-          fullName: profile.fullName,
-          username: profile.username,
-          role: profile.role,
-          tenantName: profile.tenantName ?? current.tenantName,
-          hasLogo: profile.hasLogo ?? current.hasLogo,
-          logoUrl: profile.logoUrl ?? current.logoUrl
-        });
-      })
+      tap(profile => this.mergeProfileIntoSession(profile))
+    );
+  }
+
+  uploadPhoto(file: File): Observable<AuthSession> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<AuthSession>(`${this.apiUrl}/profile/photo`, formData).pipe(
+      tap(profile => this.mergeProfileIntoSession(profile))
+    );
+  }
+
+  clearPhoto(): Observable<AuthSession> {
+    return this.http.delete<AuthSession>(`${this.apiUrl}/profile/photo`).pipe(
+      tap(profile => this.mergeProfileIntoSession(profile))
     );
   }
 
   changePassword(currentPassword: string, newPassword: string): Observable<void> {
     return this.http.put<void>(`${this.apiUrl}/password`, { currentPassword, newPassword });
+  }
+
+  private mergeProfileIntoSession(profile: AuthSession): void {
+    const current = this.getSession();
+    if (!current) {
+      return;
+    }
+    this.applySession({
+      ...current,
+      fullName: profile.fullName,
+      username: profile.username,
+      role: profile.role,
+      tenantName: profile.tenantName ?? current.tenantName,
+      hasLogo: profile.hasLogo ?? current.hasLogo,
+      logoUrl: profile.logoUrl ?? current.logoUrl,
+      hasPhoto: profile.hasPhoto ?? false,
+      photoUrl: profile.photoUrl ?? null,
+      entitledFeatures: profile.entitledFeatures ?? current.entitledFeatures,
+      featureAccess: profile.featureAccess ?? current.featureAccess
+    });
   }
 
   private syncLogoFromSession(session: AuthSession | null): void {

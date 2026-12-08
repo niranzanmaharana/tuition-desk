@@ -1,10 +1,13 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '../../../services/auth.service';
 import { ReportService } from '../../../services/report.service';
 import { CourseService } from '../../../services/course.service';
 import { BatchService } from '../../../services/batch.service';
 import { FeePaymentService } from '../../../services/fee-payment.service';
+import { ToastService } from '../../../services/toast.service';
 import {
   MonthlyCollectionReport,
   PaymentSheet,
@@ -29,7 +32,7 @@ interface PayDialogContext {
 @Component({
   selector: 'app-reports-dashboard',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
   templateUrl: './reports-dashboard.component.html',
   styleUrl: './reports-dashboard.component.css'
 })
@@ -37,7 +40,6 @@ export class ReportsDashboardComponent implements OnInit {
   paymentSheet: PaymentSheet | null = null;
   monthlyCollectionReport: MonthlyCollectionReport | null = null;
   loading = false;
-  errorMessage = '';
   selectedView: 'sheet' | 'collection' = 'sheet';
   courses: Course[] = [];
   batches: Batch[] = [];
@@ -49,18 +51,23 @@ export class ReportsDashboardComponent implements OnInit {
   payDialog: PayDialogContext | null = null;
   payLoading = false;
   payOpening = false;
-  payError = '';
+  detailRow: PaymentSheetRow | null = null;
 
   constructor(
     private reportService: ReportService,
     private courseService: CourseService,
     private batchService: BatchService,
     private feePaymentService: FeePaymentService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    public auth: AuthService,
+    private toast: ToastService
   ) {
+    const defaultView = this.auth.hasFeature(this.auth.features.FEATURE_FEE_SHEET)
+      ? 'sheet'
+      : 'collection';
     this.filterForm = this.fb.group({
       year: [new Date().getFullYear()],
-      view: ['sheet'],
+      view: [defaultView],
       courseId: [''],
       batchId: [''],
       enrollmentStatus: ['ALL']
@@ -125,7 +132,6 @@ export class ReportsDashboardComponent implements OnInit {
 
   loadPaymentSheet(): void {
     this.loading = true;
-    this.errorMessage = '';
     const year = Number(this.filterForm.get('year')?.value) || new Date().getFullYear();
     const courseRaw = this.filterForm.get('courseId')?.value;
     const batchRaw = this.filterForm.get('batchId')?.value;
@@ -146,7 +152,7 @@ export class ReportsDashboardComponent implements OnInit {
         },
         error: (error) => {
           console.error('Error loading payment sheet:', error);
-          this.errorMessage = error.error?.message || 'Could not load payment sheet';
+          this.toast.error(error.error?.message || 'Could not load payment sheet');
           this.loading = false;
         }
       });
@@ -154,7 +160,6 @@ export class ReportsDashboardComponent implements OnInit {
 
   loadMonthlyCollectionReport(): void {
     this.loading = true;
-    this.errorMessage = '';
     const year = Number(this.filterForm.get('year')?.value) || new Date().getFullYear();
     const month = `${year}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
 
@@ -165,7 +170,7 @@ export class ReportsDashboardComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error loading monthly collection:', error);
-        this.errorMessage = error.error?.message || 'Could not load collection report';
+        this.toast.error(error.error?.message || 'Could not load collection report');
         this.loading = false;
       }
     });
@@ -240,7 +245,24 @@ export class ReportsDashboardComponent implements OnInit {
   }
 
   canPayCell(cell: PaymentSheetCell, row: PaymentSheetRow): boolean {
-    return row.enrolled !== false && (cell.status === 'PENDING' || cell.status === 'PARTIAL');
+    return (
+      this.auth.canWriteFeature(this.auth.features.FEATURE_FEE_RECORD) &&
+      row.enrolled !== false &&
+      (cell.status === 'PENDING' || cell.status === 'PARTIAL')
+    );
+  }
+
+  openStudentDetails(row: PaymentSheetRow, event?: Event): void {
+    event?.stopPropagation();
+    this.detailRow = row;
+  }
+
+  closeStudentDetails(): void {
+    this.detailRow = null;
+  }
+
+  formatDateLabel(date: string | null | undefined): string {
+    return formatEtDate(date) || date || '—';
   }
 
   openPayDialog(row: PaymentSheetRow, cell: PaymentSheetCell, event?: Event): void {
@@ -250,7 +272,6 @@ export class ReportsDashboardComponent implements OnInit {
     }
 
     this.payOpening = true;
-    this.payError = '';
     this.feePaymentService.getAllocationInfo(row.studentId).subscribe({
       next: (allocation) => {
         this.payOpening = false;
@@ -262,28 +283,25 @@ export class ReportsDashboardComponent implements OnInit {
             : monthlyFee;
 
         if (!openMonth || monthlyFee <= 0) {
-          this.payError = 'Could not determine the open fee month for this student.';
+          this.toast.error('Could not determine the open fee month for this student.');
           return;
         }
 
-        if (cell.month < openMonth) {
-          this.payError =
-            `${row.studentName}: ${this.formatMonthLabel(cell.month)} is before the open month ` +
-            `(${this.formatMonthLabel(openMonth)}). Use the open month first.`;
+        if (cell.month !== openMonth) {
+          this.toast.error(
+            `${row.studentName}: record ${this.formatMonthLabel(openMonth)} first` +
+              ` (₹${this.roundMoney(openRemaining).toFixed(2)} still due), then record later months separately.`
+          );
           return;
         }
 
-        const coverMonths = this.listMonthsInclusive(openMonth, cell.month);
-        const suggestedAmount = this.roundMoney(
-          openRemaining + Math.max(0, coverMonths.length - 1) * monthlyFee
-        );
-
+        const suggestedAmount = this.roundMoney(openRemaining);
         this.payDialog = {
           row,
-          targetMonth: cell.month,
-          targetMonthLabel: cell.monthLabel || this.formatMonthLabel(cell.month),
+          targetMonth: openMonth,
+          targetMonthLabel: this.formatMonthLabel(openMonth),
           allocation,
-          coverMonths,
+          coverMonths: [openMonth],
           suggestedAmount
         };
         this.payForm.reset({
@@ -291,10 +309,16 @@ export class ReportsDashboardComponent implements OnInit {
           paymentMethod: 'CASH',
           notes: ''
         });
+        this.payForm.get('amountPaid')?.setValidators([
+          Validators.required,
+          Validators.min(0.01),
+          Validators.max(suggestedAmount)
+        ]);
+        this.payForm.get('amountPaid')?.updateValueAndValidity();
       },
       error: (error) => {
         this.payOpening = false;
-        this.payError = error.error?.message || error.error || 'Could not prepare payment';
+        this.toast.error(error.error?.message || error.error || 'Could not prepare payment');
       }
     });
   }
@@ -304,7 +328,6 @@ export class ReportsDashboardComponent implements OnInit {
       return;
     }
     this.payDialog = null;
-    this.payError = '';
     this.payForm.reset({
       amountPaid: '',
       paymentMethod: 'CASH',
@@ -319,7 +342,6 @@ export class ReportsDashboardComponent implements OnInit {
     }
 
     this.payLoading = true;
-    this.payError = '';
     const amount = Number(this.payForm.value.amountPaid);
     const payload: FeePayment = {
       studentId: this.payDialog.row.studentId,
@@ -345,7 +367,7 @@ export class ReportsDashboardComponent implements OnInit {
         },
         error: (error) => {
           console.error('Error recording payment from sheet:', error);
-          this.payError = error.error?.message || error.error || 'Could not record payment';
+          this.toast.error(error.error?.message || error.error || 'Could not record payment');
           this.payLoading = false;
         }
       });

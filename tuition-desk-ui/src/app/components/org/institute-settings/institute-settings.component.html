@@ -10,12 +10,10 @@
       </div>
     </header>
 
-    <p class="error banner" *ngIf="error">{{ error }}</p>
-    <p class="success banner" *ngIf="success">{{ success }}</p>
     <p class="muted banner" *ngIf="loading">Loading…</p>
 
     <form class="et-form-shell" *ngIf="!loading" [formGroup]="form" (ngSubmit)="save()">
-      <section class="et-form-section">
+      <section class="et-form-section" *ngIf="auth.canWriteFeature(auth.features.FEATURE_INSTITUTE_LOGO) || hasLogo">
         <div class="et-form-section__head">
           <h3>Branding</h3>
           <p>Logo appears in the sidebar and on fee receipts.</p>
@@ -25,7 +23,7 @@
             <img *ngIf="previewUrl" [src]="previewUrl" alt="Institute logo" />
             <i *ngIf="!previewUrl" class="fa-solid fa-image" aria-hidden="true"></i>
           </div>
-          <div class="logo-copy">
+          <div class="logo-copy" *ngIf="auth.canWriteFeature(auth.features.FEATURE_INSTITUTE_LOGO)">
             <div class="logo-buttons">
               <label class="btn-secondary file-btn" [class.disabled]="uploading">
                 <i class="fa-solid" [class.fa-spinner]="uploading" [class.fa-spin]="uploading" [class.fa-upload]="!uploading" aria-hidden="true"></i>
@@ -42,7 +40,7 @@
         </div>
       </section>
 
-      <section class="et-form-section">
+      <section class="et-form-section" *ngIf="auth.canWriteFeature(auth.features.FEATURE_INSTITUTE_PROFILE)">
         <div class="et-form-section__head">
           <h3>Institute details</h3>
           <p>Name and contact information for this center.</p>
@@ -93,7 +91,7 @@
         </div>
       </section>
 
-      <div class="et-form-footer">
+      <div class="et-form-footer" *ngIf="auth.canWriteFeature(auth.features.FEATURE_INSTITUTE_PROFILE)">
         <button type="submit" class="btn-primary" [disabled]="saving">
           <i class="fa-solid" [class.fa-spinner]="saving" [class.fa-spin]="saving" [class.fa-floppy-disk]="!saving" aria-hidden="true"></i>
           {{ saving ? 'Saving…' : 'Save changes' }}

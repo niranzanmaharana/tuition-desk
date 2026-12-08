@@ -6,10 +6,12 @@ import { LIST_PAGE_SIZE } from '../../../models/page.model';
 import { Subject } from '../../../models/subject.model';
 import { AuthService } from '../../../services/auth.service';
 import { SubjectService } from '../../../services/subject.service';
+import { ToastService } from '../../../services/toast.service';
 import { DataGridCellDirective } from '../../../shared/data-grid/data-grid-cell.directive';
 import { DataGridContextMenuDirective } from '../../../shared/data-grid/data-grid-context-menu.directive';
 import { DataGridComponent } from '../../../shared/data-grid/data-grid.component';
 import { DataGridColumn } from '../../../shared/data-grid/data-grid.types';
+import { FloatingFilterPanelComponent } from '../../../shared/floating-filter-panel/floating-filter-panel.component';
 import { PageSizeSelectComponent } from '../../../shared/page-size-select/page-size-select.component';
 
 @Component({
@@ -19,6 +21,7 @@ import { PageSizeSelectComponent } from '../../../shared/page-size-select/page-s
     CommonModule,
     ReactiveFormsModule,
     RouterLink,
+    FloatingFilterPanelComponent,
     PageSizeSelectComponent,
     DataGridComponent,
     DataGridCellDirective, DataGridContextMenuDirective
@@ -32,15 +35,12 @@ export class SubjectListComponent implements OnInit {
   loadingMore = false;
   saving = false;
   addModalOpen = false;
-  errorMessage = '';
-  listError = '';
   page = 0;
   pageSize = LIST_PAGE_SIZE;
   hasMore = false;
   totalElements = 0;
   visibleCount = 0;
   columnFiltered = false;
-  filtersVisible = false;
   subjectForm: FormGroup;
   filterForm: FormGroup;
 
@@ -72,7 +72,8 @@ export class SubjectListComponent implements OnInit {
   constructor(
     private subjectService: SubjectService,
     private fb: FormBuilder,
-    public auth: AuthService
+    public auth: AuthService,
+    private toast: ToastService
   ) {
     this.subjectForm = this.fb.group({
       name: ['', Validators.required]
@@ -95,7 +96,6 @@ export class SubjectListComponent implements OnInit {
   }
 
   openAddModal(): void {
-    this.errorMessage = '';
     this.subjectForm.reset({ name: '' });
     this.addModalOpen = true;
   }
@@ -105,12 +105,7 @@ export class SubjectListComponent implements OnInit {
       return;
     }
     this.addModalOpen = false;
-    this.errorMessage = '';
     this.subjectForm.reset({ name: '' });
-  }
-
-  toggleFilters(): void {
-    this.filtersVisible = !this.filtersVisible;
   }
 
   hasActiveListFilters(): boolean {
@@ -157,7 +152,6 @@ export class SubjectListComponent implements OnInit {
   }
 
   addSubject(): void {
-    this.errorMessage = '';
     if (this.subjectForm.invalid) {
       this.subjectForm.markAllAsTouched();
       return;
@@ -170,7 +164,7 @@ export class SubjectListComponent implements OnInit {
         this.reload();
       },
       error: (error) => {
-        this.errorMessage = error.error?.message || error.error || 'Error saving subject';
+        this.toast.error(error.error?.message || error.error || 'Error saving subject');
         this.saving = false;
       }
     });
@@ -180,11 +174,10 @@ export class SubjectListComponent implements OnInit {
     if (!confirm('Deactivate this subject? Courses that already use it keep the link.')) {
       return;
     }
-    this.listError = '';
     this.subjectService.deactivateSubject(id).subscribe({
       next: () => this.reload(),
       error: (error) => {
-        this.listError = error.error?.message || error.error || 'Error deactivating subject';
+        this.toast.error(error.error?.message || error.error || 'Error deactivating subject');
       }
     });
   }

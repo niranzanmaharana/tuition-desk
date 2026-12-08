@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { resolveAssetUrl } from '../../../core/api-base';
 import { Tenant } from '../../../models/auth.model';
 import { TenantService } from '../../../services/tenant.service';
+import { ToastService } from '../../../services/toast.service';
 
 @Component({
   selector: 'app-tenant-form',
@@ -18,6 +19,7 @@ export class TenantFormComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   isEdit = false;
   tenantId: number | null = null;
@@ -25,8 +27,6 @@ export class TenantFormComponent implements OnInit {
   submitted = false;
   loading = false;
   uploadingLogo = false;
-  errorMessage = '';
-  successMessage = '';
   previewUrl: string | null = null;
 
   tenantForm = this.fb.group({
@@ -43,7 +43,7 @@ export class TenantFormComponent implements OnInit {
   ngOnInit(): void {
     const navMessage = history.state?.['message'] as string | undefined;
     if (navMessage) {
-      this.successMessage = navMessage;
+      this.toast.success(navMessage);
       history.replaceState({}, '');
     }
 
@@ -57,9 +57,8 @@ export class TenantFormComponent implements OnInit {
 
   loadTenant(id: number): void {
     this.loading = true;
-    this.errorMessage = '';
     this.tenantService.get(id).subscribe({
-      next: tenant => {
+      next: (tenant) => {
         this.tenant = tenant;
         this.tenantForm.patchValue({
           name: tenant.name || '',
@@ -74,17 +73,15 @@ export class TenantFormComponent implements OnInit {
         this.previewUrl = resolveAssetUrl(tenant.logoUrl);
         this.loading = false;
       },
-      error: err => {
+      error: (err) => {
         this.loading = false;
-        this.errorMessage = err?.error?.message || 'Could not load institute';
+        this.toast.error(err?.error?.message || 'Could not load institute');
       }
     });
   }
 
   onSubmit(): void {
     this.submitted = true;
-    this.errorMessage = '';
-    this.successMessage = '';
     if (this.tenantForm.invalid) {
       return;
     }
@@ -103,29 +100,29 @@ export class TenantFormComponent implements OnInit {
 
     if (this.isEdit && this.tenantId) {
       this.tenantService.update(this.tenantId, payload).subscribe({
-        next: updated => {
+        next: (updated) => {
           this.tenant = updated;
           this.loading = false;
-          this.successMessage = 'Institute details saved';
+          this.toast.success('Institute details saved');
         },
-        error: err => {
+        error: (err) => {
           this.loading = false;
-          this.errorMessage = err?.error?.message || 'Could not save institute';
+          this.toast.error(err?.error?.message || 'Could not save institute');
         }
       });
       return;
     }
 
     this.tenantService.create({ ...payload, code: '' }).subscribe({
-      next: created => {
+      next: (created) => {
         this.loading = false;
         this.router.navigate(['/tenants', created.id, 'edit'], {
           state: { message: `Institute created · code ${created.code}` }
         });
       },
-      error: err => {
+      error: (err) => {
         this.loading = false;
-        this.errorMessage = err?.error?.message || 'Could not create institute';
+        this.toast.error(err?.error?.message || 'Could not create institute');
       }
     });
   }
@@ -138,18 +135,16 @@ export class TenantFormComponent implements OnInit {
       return;
     }
     this.uploadingLogo = true;
-    this.errorMessage = '';
-    this.successMessage = '';
     this.tenantService.uploadLogo(this.tenantId, file).subscribe({
-      next: updated => {
+      next: (updated) => {
         this.tenant = updated;
         this.previewUrl = resolveAssetUrl(updated.logoUrl);
         this.uploadingLogo = false;
-        this.successMessage = 'Logo updated';
+        this.toast.success('Logo updated');
       },
-      error: err => {
+      error: (err) => {
         this.uploadingLogo = false;
-        this.errorMessage = err?.error?.message || 'Could not upload logo';
+        this.toast.error(err?.error?.message || 'Could not upload logo');
       }
     });
   }
@@ -159,17 +154,16 @@ export class TenantFormComponent implements OnInit {
       return;
     }
     this.uploadingLogo = true;
-    this.errorMessage = '';
     this.tenantService.clearLogo(this.tenantId).subscribe({
-      next: updated => {
+      next: (updated) => {
         this.tenant = updated;
         this.previewUrl = null;
         this.uploadingLogo = false;
-        this.successMessage = 'Logo removed';
+        this.toast.success('Logo removed');
       },
-      error: err => {
+      error: (err) => {
         this.uploadingLogo = false;
-        this.errorMessage = err?.error?.message || 'Could not remove logo';
+        this.toast.error(err?.error?.message || 'Could not remove logo');
       }
     });
   }

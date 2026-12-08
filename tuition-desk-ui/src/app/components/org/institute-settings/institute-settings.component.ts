@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { resolveAssetUrl } from '../../../core/api-base';
 import { AuthService } from '../../../services/auth.service';
 import { OrgService } from '../../../services/org.service';
+import { ToastService } from '../../../services/toast.service';
 
 @Component({
   selector: 'app-institute-settings',
@@ -14,14 +15,13 @@ import { OrgService } from '../../../services/org.service';
 })
 export class InstituteSettingsComponent implements OnInit {
   private readonly org = inject(OrgService);
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
+  private readonly toast = inject(ToastService);
 
   loading = true;
   saving = false;
   uploading = false;
-  error = '';
-  success = '';
   code = '';
   hasLogo = false;
   previewUrl: string | null = null;
@@ -41,7 +41,6 @@ export class InstituteSettingsComponent implements OnInit {
 
   load(): void {
     this.loading = true;
-    this.error = '';
     this.org.getSettings().subscribe({
       next: settings => {
         this.form.reset({
@@ -59,7 +58,7 @@ export class InstituteSettingsComponent implements OnInit {
       },
       error: err => {
         this.loading = false;
-        this.error = err?.error?.message || 'Could not load institute settings';
+        this.toast.error(err?.error?.message || 'Could not load institute settings');
       }
     });
   }
@@ -70,8 +69,6 @@ export class InstituteSettingsComponent implements OnInit {
       return;
     }
     this.saving = true;
-    this.error = '';
-    this.success = '';
     const value = this.form.getRawValue();
     this.org.updateSettings({
       name: value.name.trim(),
@@ -84,11 +81,11 @@ export class InstituteSettingsComponent implements OnInit {
       next: session => {
         this.auth.applySession(session);
         this.saving = false;
-        this.success = 'Institute details saved';
+        this.toast.success('Institute details saved');
       },
       error: err => {
         this.saving = false;
-        this.error = err?.error?.message || 'Could not save institute details';
+        this.toast.error(err?.error?.message || 'Could not save institute details');
       }
     });
   }
@@ -101,19 +98,17 @@ export class InstituteSettingsComponent implements OnInit {
       return;
     }
     this.uploading = true;
-    this.error = '';
-    this.success = '';
     this.org.uploadLogo(file).subscribe({
       next: session => {
         this.auth.applySession(session);
         this.hasLogo = !!session.hasLogo;
         this.previewUrl = resolveAssetUrl(session.logoUrl);
         this.uploading = false;
-        this.success = 'Logo updated';
+        this.toast.success('Logo updated');
       },
       error: err => {
         this.uploading = false;
-        this.error = err?.error?.message || 'Could not upload logo';
+        this.toast.error(err?.error?.message || 'Could not upload logo');
       }
     });
   }
@@ -123,19 +118,17 @@ export class InstituteSettingsComponent implements OnInit {
       return;
     }
     this.uploading = true;
-    this.error = '';
-    this.success = '';
     this.org.clearLogo().subscribe({
       next: session => {
         this.auth.applySession(session);
         this.hasLogo = false;
         this.previewUrl = null;
         this.uploading = false;
-        this.success = 'Logo removed';
+        this.toast.success('Logo removed');
       },
       error: err => {
         this.uploading = false;
-        this.error = err?.error?.message || 'Could not remove logo';
+        this.toast.error(err?.error?.message || 'Could not remove logo');
       }
     });
   }

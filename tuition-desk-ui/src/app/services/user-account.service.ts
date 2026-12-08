@@ -2,7 +2,8 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_ORIGIN } from '../core/api-base';
-import { UserAccount } from '../models/auth.model';
+import { StaffFeatureGrant, UserAccount } from '../models/auth.model';
+import { EntitlementFeature } from '../models/entitlement.model';
 
 @Injectable({ providedIn: 'root' })
 export class UserAccountService {
@@ -28,5 +29,17 @@ export class UserAccountService {
 
   deactivate(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  }
+
+  listAssignableFeatures(): Observable<EntitlementFeature[]> {
+    return this.http.get<EntitlementFeature[]>(`${this.apiUrl}/assignable-features`);
+  }
+
+  getPermissions(userId: number): Observable<StaffFeatureGrant[]> {
+    return this.http.get<StaffFeatureGrant[]>(`${this.apiUrl}/${userId}/permissions`);
+  }
+
+  setPermissions(userId: number, grants: StaffFeatureGrant[]): Observable<StaffFeatureGrant[]> {
+    return this.http.put<StaffFeatureGrant[]>(`${this.apiUrl}/${userId}/permissions`, grants);
   }
 }

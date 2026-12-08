@@ -3,6 +3,7 @@ package com.tuitiondesk.service;
 import com.tuitiondesk.view.StudentBulkRowResultView;
 import com.tuitiondesk.view.StudentBulkUploadView;
 import com.tuitiondesk.view.StudentView;
+import com.tuitiondesk.entitlement.FeatureCodes;
 import com.tuitiondesk.util.AppDateFormats;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
@@ -50,12 +51,15 @@ public class StudentBulkUploadService {
     private static final DataFormatter DATA_FORMATTER = new DataFormatter(Locale.ROOT);
 
     private final StudentService studentService;
+    private final EntitlementService entitlementService;
 
-    public StudentBulkUploadService(StudentService studentService) {
+    public StudentBulkUploadService(StudentService studentService, EntitlementService entitlementService) {
         this.studentService = studentService;
+        this.entitlementService = entitlementService;
     }
 
     public byte[] buildTemplate() {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_STUDENT_BULK_UPLOAD, false);
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = workbook.createSheet("Students");
             Row header = sheet.createRow(0);
@@ -96,6 +100,7 @@ public class StudentBulkUploadService {
     }
 
     public StudentBulkUploadView upload(MultipartFile file) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_STUDENT_BULK_UPLOAD, true);
         if (file == null || file.isEmpty()) {
             throw new RuntimeException("Upload file is required");
         }
@@ -144,6 +149,7 @@ public class StudentBulkUploadService {
     }
 
     public byte[] buildResultExcel(StudentBulkUploadView result) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_STUDENT_BULK_UPLOAD, false);
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = workbook.createSheet("Upload Results");
             CellStyle headerStyle = headerStyle(workbook);

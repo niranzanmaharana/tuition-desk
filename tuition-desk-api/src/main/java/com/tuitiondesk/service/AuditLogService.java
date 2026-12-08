@@ -3,8 +3,8 @@ package com.tuitiondesk.service;
 import com.tuitiondesk.view.AuditLogResponseView;
 import com.tuitiondesk.view.PageResponseView;
 import com.tuitiondesk.entity.AuditLog;
-import com.tuitiondesk.entity.Role;
 import com.tuitiondesk.entity.UserAccount;
+import com.tuitiondesk.entitlement.FeatureCodes;
 import com.tuitiondesk.repository.AuditLogRepository;
 import com.tuitiondesk.repository.UserAccountRepository;
 import com.tuitiondesk.security.TenantContext;
@@ -30,16 +30,20 @@ public class AuditLogService {
 
     private final AuditLogRepository auditLogRepository;
     private final UserAccountRepository userAccountRepository;
+    private final EntitlementService entitlementService;
 
     public AuditLogService(
             AuditLogRepository auditLogRepository,
-            UserAccountRepository userAccountRepository) {
+            UserAccountRepository userAccountRepository,
+            EntitlementService entitlementService) {
         this.auditLogRepository = auditLogRepository;
         this.userAccountRepository = userAccountRepository;
+        this.entitlementService = entitlementService;
     }
 
     /**
-     * @param scope MINE (default) or ORG — ORG only allowed for ORG_ADMIN
+     * @param scope MINE (default) or ORG — ORG requires {@code FEATURE_ACTIVITY_ORG}
+     *              (Org Admin has all entitled features; Staff need an explicit grant)
      */
     public PageResponseView<AuditLogResponseView> search(
             String scope,
@@ -48,6 +52,10 @@ public class AuditLogService {
             String entityName,
             int page,
             int size) {
+        entitlementService.requireAnyFeature(false,
+                FeatureCodes.FEATURE_ACTIVITY_OWN,
+                FeatureCodes.FEATURE_ACTIVITY_ORG);
+
         TenantContext.AuthPrincipal principal = TenantContext.get();
         if (principal == null || principal.userId() == null) {
             throw new RuntimeException("Not authenticated");
@@ -57,8 +65,10 @@ public class AuditLogService {
         }
 
         boolean orgScope = scope != null && "ORG".equalsIgnoreCase(scope.trim());
-        if (orgScope && principal.role() != Role.ORG_ADMIN) {
-            throw new RuntimeException("Only organization admins can view org-wide activity logs");
+        if (orgScope) {
+            entitlementService.requireFeature(FeatureCodes.FEATURE_ACTIVITY_ORG, false);
+        } else {
+            entitlementService.requireFeature(FeatureCodes.FEATURE_ACTIVITY_OWN, false);
         }
 
         LocalDateTime now = LocalDateTime.now();

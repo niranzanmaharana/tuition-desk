@@ -3,8 +3,10 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivityLogService } from '../../../services/activity-log.service';
 import { AuthService } from '../../../services/auth.service';
+import { ToastService } from '../../../services/toast.service';
 import { ActivityLog, ActivityLogScope } from '../../../models/activity-log.model';
 import { LIST_PAGE_SIZE } from '../../../models/page.model';
+import { FloatingFilterPanelComponent } from '../../../shared/floating-filter-panel/floating-filter-panel.component';
 import { PageSizeSelectComponent } from '../../../shared/page-size-select/page-size-select.component';
 
 interface ActivityDayGroup {
@@ -16,7 +18,7 @@ interface ActivityDayGroup {
 @Component({
   selector: 'app-activity-log-list',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, PageSizeSelectComponent],
+  imports: [CommonModule, ReactiveFormsModule, FloatingFilterPanelComponent, PageSizeSelectComponent],
   templateUrl: './activity-log-list.component.html',
   styleUrl: './activity-log-list.component.css'
 })
@@ -26,22 +28,21 @@ export class ActivityLogListComponent implements OnInit {
   filterForm: FormGroup;
   loading = false;
   loadingMore = false;
-  errorMessage = '';
   page = 0;
   pageSize = LIST_PAGE_SIZE;
   hasMore = false;
   totalElements = 0;
   isAdmin = false;
-  filtersVisible = false;
 
   readonly maxLookbackDays = 7;
 
   constructor(
     private activityLogService: ActivityLogService,
     private auth: AuthService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private toast: ToastService
   ) {
-    this.isAdmin = this.auth.hasRole('ORG_ADMIN');
+    this.isAdmin = this.auth.hasFeature(this.auth.features.FEATURE_ACTIVITY_ORG);
     this.filterForm = this.fb.group({
       scope: ['MINE' as ActivityLogScope],
       entityName: ['']
@@ -56,8 +57,9 @@ export class ActivityLogListComponent implements OnInit {
     return this.isAdmin && this.filterForm.get('scope')?.value === 'ORG';
   }
 
-  toggleFilters(): void {
-    this.filtersVisible = !this.filtersVisible;
+  hasActiveListFilters(): boolean {
+    const raw = this.filterForm.getRawValue();
+    return !!(String(raw.entityName || '').trim() || raw.scope !== 'MINE');
   }
 
   applyFilters(): void {
@@ -192,7 +194,6 @@ export class ActivityLogListComponent implements OnInit {
     } else {
       this.loading = true;
     }
-    this.errorMessage = '';
 
     const raw = this.filterForm.getRawValue();
     let scope: ActivityLogScope = raw.scope === 'ORG' ? 'ORG' : 'MINE';
@@ -219,7 +220,7 @@ export class ActivityLogListComponent implements OnInit {
         },
         error: (error) => {
           console.error('Error loading activity logs:', error);
-          this.errorMessage = error.error?.message || error.error || 'Could not load activity logs';
+          this.toast.error(error.error?.message || error.error || 'Could not load activity logs');
           this.loading = false;
           this.loadingMore = false;
         }

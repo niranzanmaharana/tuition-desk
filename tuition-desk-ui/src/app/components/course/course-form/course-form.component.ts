@@ -4,6 +4,7 @@ import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validatio
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject } from '../../../models/subject.model';
 import { CourseService } from '../../../services/course.service';
+import { ToastService } from '../../../services/toast.service';
 import { SubjectMultiSelectComponent } from '../../../shared/subject-multi-select/subject-multi-select.component';
 
 function atLeastOneSubject(control: AbstractControl): ValidationErrors | null {
@@ -24,13 +25,13 @@ export class CourseFormComponent implements OnInit {
   loading = false;
   isEdit = false;
   courseId: number | null = null;
-  errorMessage = '';
 
   constructor(
     private fb: FormBuilder,
     private courseService: CourseService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private toast: ToastService
   ) {
     this.courseForm = this.fb.group({
       name: ['', Validators.required],
@@ -66,7 +67,7 @@ export class CourseFormComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error loading course:', error);
-        this.errorMessage = 'Could not load course';
+        this.toast.error('Could not load course');
         this.loading = false;
       }
     });
@@ -74,14 +75,13 @@ export class CourseFormComponent implements OnInit {
 
   onSubmit(): void {
     this.submitted = true;
-    this.errorMessage = '';
     if (this.courseForm.invalid) {
       return;
     }
 
     const subjects = (this.courseForm.value.subjects || []) as Subject[];
     if (!subjects.length) {
-      this.errorMessage = 'Select or add at least one subject';
+      this.toast.error('Select or add at least one subject');
       return;
     }
 
@@ -107,7 +107,7 @@ export class CourseFormComponent implements OnInit {
       next: () => this.router.navigate(['/courses']),
       error: (error) => {
         console.error('Error saving course:', error);
-        this.errorMessage = error.error?.message || error.error || 'Error saving course';
+        this.toast.error(error.error?.message || error.error || 'Error saving course');
         this.loading = false;
       }
     });

@@ -165,6 +165,8 @@
 
 .sheet-wrap {
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   border: 1px solid var(--et-glass-border, var(--et-line));
   border-radius: var(--et-radius-lg);
   background:
@@ -210,7 +212,8 @@
   left: 0;
   z-index: 3;
   text-align: left;
-  background: var(--et-surface);
+  /* Must be opaque — --et-surface is translucent glass and lets scrolled cells show through. */
+  background: var(--et-surface-solid, #ffffff);
   width: var(--student-col-width, 160px);
   min-width: var(--student-col-width, 160px);
   max-width: var(--student-col-width, 160px);
@@ -220,6 +223,7 @@
 
 .sheet-table th.sticky-col {
   z-index: 4;
+  background: linear-gradient(180deg, #f4eef8, #ebe4f4);
 }
 
 .sheet-table tbody tr:hover td {
@@ -227,7 +231,7 @@
 }
 
 .sheet-table tbody tr:hover td.sticky-col {
-  background: var(--et-surface-2);
+  background: color-mix(in srgb, var(--et-accent) 6%, var(--et-surface-solid, #ffffff));
 }
 
 .sheet-table tbody tr.row-registered td {
@@ -235,7 +239,7 @@
 }
 
 .sheet-table tbody tr.row-registered td.sticky-col {
-  background: rgba(120, 72, 150, 0.1);
+  background: color-mix(in srgb, rgb(120, 72, 150) 10%, var(--et-surface-solid, #ffffff));
 }
 
 .sheet-table tbody tr.row-registered:hover td {
@@ -243,7 +247,7 @@
 }
 
 .sheet-table tbody tr.row-registered:hover td.sticky-col {
-  background: rgba(120, 72, 150, 0.14);
+  background: color-mix(in srgb, rgb(120, 72, 150) 14%, var(--et-surface-solid, #ffffff));
 }
 
 .month-col {
@@ -267,6 +271,80 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1;
+}
+
+.row-identity {
+  display: grid;
+  gap: 0.15rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.row-identity:hover .student-name,
+.row-identity:focus-visible .student-name {
+  color: var(--et-accent);
+}
+
+.row-identity:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--et-accent) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.row-identity__hint {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: var(--et-muted);
+  opacity: 0.85;
+}
+
+.row-detail-list {
+  display: grid;
+  gap: 0.55rem;
+  margin-bottom: 1rem;
+}
+
+.row-detail-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.85rem;
+  align-items: flex-start;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--et-line);
+  font-size: 0.9rem;
+  color: var(--et-muted);
+}
+
+.row-detail-item:last-child {
+  border-bottom: none;
+}
+
+.row-detail-item strong {
+  color: var(--et-ink);
+  font-weight: 700;
+  text-align: right;
+}
+
+.row-detail-note {
+  font-weight: 600 !important;
+  color: #3d5a9a !important;
+  max-width: 14rem;
+}
+
+.row-detail-panel .pay-actions .btn-primary {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
 }
 
 .row-registered .student-name {
@@ -631,10 +709,6 @@
   font-weight: 600;
 }
 
-.mobile-sheet {
-  display: none;
-}
-
 @media (max-width: 900px) {
   .reports-container {
     padding: 1rem;
@@ -684,64 +758,18 @@
     width: 100%;
   }
 
-  .desktop-sheet {
-    display: none;
+  /* Keep the same sticky-name + scrollable months table as desktop / student list. */
+  .sheet-wrap {
+    max-height: min(75vh, 820px);
   }
 
-  .mobile-sheet {
-    display: grid;
-    gap: 0.75rem;
+  .sheet-table th.sticky-col,
+  .sheet-table td.sticky-col {
+    z-index: 5;
   }
 
-  .student-card {
-    border: 1px solid var(--et-line);
-    border-radius: var(--et-radius);
-    background: var(--et-surface);
-    padding: 0.85rem;
-  }
-
-  .student-card.row-registered {
-    background: rgba(120, 72, 150, 0.06);
-    border-color: rgba(120, 72, 150, 0.22);
-  }
-
-  .student-card__head {
-    margin-bottom: 0.75rem;
-  }
-
-  .student-card .student-name {
-    white-space: normal;
-  }
-
-  .student-card .student-meta,
-  .student-card .spillover-note {
-    white-space: normal;
-  }
-
-  .month-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.45rem;
-  }
-
-  .month-grid .status-cell {
-    min-height: 4.4rem;
-    padding: 0.45rem 0.25rem 0.35rem;
-    gap: 0.2rem;
-  }
-
-  .month-grid .month-label {
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    color: inherit;
-    opacity: 0.85;
-  }
-
-  .month-grid .status-cell .join-badge {
-    top: 4px;
-    right: 4px;
+  .sheet-table th.sticky-col {
+    z-index: 6;
   }
 
   .summary-cards {
@@ -780,9 +808,5 @@
 @media (max-width: 420px) {
   .toolbar {
     grid-template-columns: 1fr;
-  }
-
-  .month-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

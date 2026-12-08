@@ -9,6 +9,7 @@ import com.tuitiondesk.entity.Enrollment;
 import com.tuitiondesk.entity.FeePayment;
 import com.tuitiondesk.entity.Student;
 import com.tuitiondesk.entity.Tenant;
+import com.tuitiondesk.entitlement.FeatureCodes;
 import com.tuitiondesk.repository.EnrollmentRepository;
 import com.tuitiondesk.repository.FeePaymentRepository;
 import com.tuitiondesk.repository.StudentRepository;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -41,19 +43,23 @@ public class FeePaymentService {
     private final StudentRepository studentRepository;
     private final TenantRepository tenantRepository;
     private final EnrollmentRepository enrollmentRepository;
+    private final EntitlementService entitlementService;
 
     public FeePaymentService(
             FeePaymentRepository feePaymentRepository,
             StudentRepository studentRepository,
             TenantRepository tenantRepository,
-            EnrollmentRepository enrollmentRepository) {
+            EnrollmentRepository enrollmentRepository,
+            EntitlementService entitlementService) {
         this.feePaymentRepository = feePaymentRepository;
         this.studentRepository = studentRepository;
         this.tenantRepository = tenantRepository;
         this.enrollmentRepository = enrollmentRepository;
+        this.entitlementService = entitlementService;
     }
 
     public PaymentAllocationResponseView getAllocationInfo(Long studentId, BigDecimal amount) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_FEE_RECORD, false);
         Long tenantId = TenantContext.requireTenantId();
         Student student = studentRepository.findByIdAndTenantId(studentId, tenantId)
                 .orElseThrow(() -> new RuntimeException("Student not found"));
@@ -80,13 +86,14 @@ public class FeePaymentService {
         info.setNextPaymentMonth(formatMonth(openMonth));
         info.setOpenMonthRemaining(openRemaining);
 
-        if (amount != null && amount.compareTo(BigDecimal.ZERO) > 0) {
-            info.setPreviewMonths(previewMonths(openMonth, monthlyFee, amount, paidByMonth));
+        if (amount != null && amount.compareTo(BigDecimal.ZERO) > 0 && amount.compareTo(openRemaining) <= 0) {
+            info.setPreviewMonths(List.of(formatMonth(openMonth)));
         }
         return info;
     }
 
     public List<FeePaymentView> recordPayment(FeePaymentView feePaymentDTO) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_FEE_RECORD, true);
         Long tenantId = TenantContext.requireTenantId();
         Tenant tenant = tenantRepository.findById(tenantId)
                 .orElseThrow(() -> new RuntimeException("Tenant not found"));
@@ -110,51 +117,36 @@ public class FeePaymentService {
 
         Map<String, BigDecimal> paidByMonth = sumPaidByMonth(tenantId, student.getId());
         YearMonth feeStart = resolveFeeStartMonth(student, enrollment);
-        YearMonth monthCursor = resolveOpenMonth(feeStart, monthlyFee, paidByMonth);
-        LocalDate paymentDate = LocalDate.now();
-        String method = feePaymentDTO.getPaymentMethod() != null ? feePaymentDTO.getPaymentMethod() : "CASH";
-        String notes = feePaymentDTO.getNotes();
-
-        BigDecimal remaining = feePaymentDTO.getAmountPaid();
-        List<FeePaymentView> created = new ArrayList<>();
-        int safety = 0;
-
-        while (remaining.compareTo(BigDecimal.ZERO) > 0 && safety < 120) {
-            safety++;
-            String monthKey = formatMonth(monthCursor);
-            BigDecimal alreadyPaid = paidByMonth.getOrDefault(monthKey, BigDecimal.ZERO);
-            BigDecimal room = monthlyFee.subtract(alreadyPaid);
-            if (room.compareTo(BigDecimal.ZERO) <= 0) {
-                monthCursor = monthCursor.plusMonths(1);
-                continue;
-            }
-
-            BigDecimal amountForMonth = remaining.min(room);
-            FeePayment payment = new FeePayment();
-            payment.setTenant(tenant);
-            payment.setStudent(student);
-            payment.setAmountPaid(amountForMonth);
-            payment.setPaymentDate(paymentDate);
-            payment.setPaymentMonth(monthKey);
-            payment.setPaymentYear(monthCursor.getYear());
-            payment.setPaymentMethod(method);
-            payment.setNotes(notes);
-            payment.setReceiptNumber(generateReceiptNumber(tenantId, payment));
-
-            FeePayment saved = feePaymentRepository.save(payment);
-            created.add(convertToDTO(saved));
-            paidByMonth.put(monthKey, alreadyPaid.add(amountForMonth));
-            remaining = remaining.subtract(amountForMonth);
-
-            if (paidByMonth.get(monthKey).compareTo(monthlyFee) >= 0) {
-                monthCursor = monthCursor.plusMonths(1);
-            }
+        YearMonth openMonth = resolveOpenMonth(feeStart, monthlyFee, paidByMonth);
+        String monthKey = formatMonth(openMonth);
+        BigDecimal alreadyPaid = paidByMonth.getOrDefault(monthKey, BigDecimal.ZERO);
+        BigDecimal remainingDue = monthlyFee.subtract(alreadyPaid).max(BigDecimal.ZERO);
+        if (remainingDue.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("No open fee month available to record against");
         }
 
-        return created;
+        BigDecimal amount = feePaymentDTO.getAmountPaid().setScale(2, RoundingMode.HALF_UP);
+        rejectIfExceedsRemaining(amount, remainingDue, monthKey, "fee");
+
+        LocalDate paymentDate = feePaymentDTO.getPaymentDate() != null ? feePaymentDTO.getPaymentDate() : LocalDate.now();
+        String method = feePaymentDTO.getPaymentMethod() != null ? feePaymentDTO.getPaymentMethod() : "CASH";
+
+        FeePayment payment = new FeePayment();
+        payment.setTenant(tenant);
+        payment.setStudent(student);
+        payment.setAmountPaid(amount);
+        payment.setPaymentDate(paymentDate);
+        payment.setPaymentMonth(monthKey);
+        payment.setPaymentYear(openMonth.getYear());
+        payment.setPaymentMethod(method);
+        payment.setNotes(feePaymentDTO.getNotes());
+        payment.setReceiptNumber(generateReceiptNumber(tenantId, payment));
+
+        return List.of(convertToDTO(feePaymentRepository.save(payment)));
     }
 
     public List<FeePaymentView> getAllPayments() {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_FEE_RECORD, false);
         Long tenantId = TenantContext.requireTenantId();
         List<FeePayment> payments = feePaymentRepository.findByTenantIdOrderByPaymentDateDesc(tenantId);
         return payments.stream()
@@ -170,6 +162,7 @@ public class FeePaymentService {
             String paymentMonth,
             LocalDate paidFrom,
             LocalDate paidTo) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_FEE_RECORD, false);
         Long tenantId = TenantContext.requireTenantId();
         int pageIndex = Math.max(page, 0);
         int pageSize = size > 0 ? Math.min(size, 100) : 20;
@@ -200,6 +193,7 @@ public class FeePaymentService {
     }
 
     public List<FeePaymentView> getPaymentsByStudentId(Long studentId) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_FEE_RECORD, false);
         Long tenantId = TenantContext.requireTenantId();
         studentRepository.findByIdAndTenantId(studentId, tenantId)
                 .orElseThrow(() -> new RuntimeException("Student not found"));
@@ -210,23 +204,51 @@ public class FeePaymentService {
     }
 
     public FeePaymentView getPaymentById(Long id) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_FEE_RECORD, false);
         return convertToDTO(requirePayment(id));
     }
 
     public FeePaymentView updatePayment(Long id, FeePaymentView feePaymentDTO) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_FEE_EDIT, true);
         FeePayment existingPayment = requirePayment(id);
+        Long tenantId = TenantContext.requireTenantId();
+        Long studentId = existingPayment.getStudent().getId();
+        Long editableId = findDeletableReceiptId(tenantId, studentId);
+        if (editableId == null || !editableId.equals(existingPayment.getId())) {
+            throw new RuntimeException(
+                    "Only the newest receipt for the latest payment month can be edited so the payment sequence stays continuous.");
+        }
+        if (feePaymentDTO.getAmountPaid() == null || feePaymentDTO.getAmountPaid().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("Amount paid must be greater than zero");
+        }
 
-        existingPayment.setAmountPaid(feePaymentDTO.getAmountPaid());
-        existingPayment.setPaymentDate(feePaymentDTO.getPaymentDate());
-        existingPayment.setPaymentMonth(feePaymentDTO.getPaymentMonth());
-        existingPayment.setPaymentYear(feePaymentDTO.getPaymentYear());
-        existingPayment.setPaymentMethod(feePaymentDTO.getPaymentMethod());
+        Enrollment enrollment = requireEnrollment(existingPayment.getStudent());
+        BigDecimal monthlyFee = StudentService.resolveMonthlyFee(enrollment.getCourse());
+        String monthKey = existingPayment.getPaymentMonth();
+        BigDecimal otherPaid = feePaymentRepository
+                .findAllByTenantIdAndStudentIdAndPaymentMonth(tenantId, studentId, monthKey)
+                .stream()
+                .filter(payment -> !payment.getId().equals(existingPayment.getId()))
+                .map(FeePayment::getAmountPaid)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal maxAllowed = monthlyFee.subtract(otherPaid).max(BigDecimal.ZERO);
+        BigDecimal amount = feePaymentDTO.getAmountPaid().setScale(2, RoundingMode.HALF_UP);
+        rejectIfExceedsRemaining(amount, maxAllowed, monthKey, "fee");
+
+        existingPayment.setAmountPaid(amount);
+        if (feePaymentDTO.getPaymentDate() != null) {
+            existingPayment.setPaymentDate(feePaymentDTO.getPaymentDate());
+        }
+        if (feePaymentDTO.getPaymentMethod() != null && !feePaymentDTO.getPaymentMethod().isBlank()) {
+            existingPayment.setPaymentMethod(feePaymentDTO.getPaymentMethod());
+        }
         existingPayment.setNotes(feePaymentDTO.getNotes());
 
         return convertToDTO(feePaymentRepository.save(existingPayment));
     }
 
     public void deletePayment(Long id) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_FEE_EDIT, true);
         FeePayment payment = requirePayment(id);
         Long tenantId = TenantContext.requireTenantId();
         Long studentId = payment.getStudent().getId();
@@ -342,36 +364,18 @@ public class FeePaymentService {
         return last;
     }
 
-    private List<String> previewMonths(
-            YearMonth openMonth,
-            BigDecimal monthlyFee,
+    private void rejectIfExceedsRemaining(
             BigDecimal amount,
-            Map<String, BigDecimal> paidByMonth) {
-        List<String> months = new ArrayList<>();
-        BigDecimal remaining = amount;
-        YearMonth cursor = openMonth;
-        Map<String, BigDecimal> working = new HashMap<>(paidByMonth);
-        int safety = 0;
-        while (remaining.compareTo(BigDecimal.ZERO) > 0 && safety < 120) {
-            safety++;
-            String key = formatMonth(cursor);
-            BigDecimal already = working.getOrDefault(key, BigDecimal.ZERO);
-            BigDecimal room = monthlyFee.subtract(already);
-            if (room.compareTo(BigDecimal.ZERO) <= 0) {
-                cursor = cursor.plusMonths(1);
-                continue;
-            }
-            BigDecimal apply = remaining.min(room);
-            if (!months.contains(key)) {
-                months.add(key);
-            }
-            working.put(key, already.add(apply));
-            remaining = remaining.subtract(apply);
-            if (working.get(key).compareTo(monthlyFee) >= 0) {
-                cursor = cursor.plusMonths(1);
-            }
+            BigDecimal remainingDue,
+            String monthKey,
+            String kind) {
+        if (amount.compareTo(remainingDue) <= 0) {
+            return;
         }
-        return months;
+        throw new RuntimeException(
+                "Amount cannot exceed ₹" + remainingDue.setScale(2, RoundingMode.HALF_UP).toPlainString()
+                        + " still due for " + monthKey
+                        + ". Record this month's " + kind + " first, then record the next month separately.");
     }
 
     private String formatMonth(YearMonth month) {

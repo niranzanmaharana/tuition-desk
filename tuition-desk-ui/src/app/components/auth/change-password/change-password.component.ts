@@ -2,6 +2,7 @@ import { NgIf } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../../services/auth.service';
+import { ToastService } from '../../../services/toast.service';
 import { PasswordInputComponent } from '../../../shared/password-input/password-input.component';
 
 @Component({
@@ -14,10 +15,9 @@ import { PasswordInputComponent } from '../../../shared/password-input/password-
 export class ChangePasswordComponent {
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
+  private readonly toast = inject(ToastService);
 
   saving = false;
-  error = '';
-  success = '';
 
   form = this.fb.nonNullable.group({
     currentPassword: ['', Validators.required],
@@ -33,18 +33,15 @@ export class ChangePasswordComponent {
 
     const { currentPassword, newPassword, confirmPassword } = this.form.getRawValue();
     if (newPassword !== confirmPassword) {
-      this.error = 'New passwords do not match';
-      this.success = '';
+      this.toast.error('New passwords do not match');
       return;
     }
 
     this.saving = true;
-    this.error = '';
-    this.success = '';
     this.auth.changePassword(currentPassword, newPassword).subscribe({
       next: () => {
         this.saving = false;
-        this.success = 'Password updated successfully';
+        this.toast.success('Password updated successfully');
         this.form.reset({
           currentPassword: '',
           newPassword: '',
@@ -53,7 +50,7 @@ export class ChangePasswordComponent {
       },
       error: err => {
         this.saving = false;
-        this.error = err?.error?.message || 'Could not change password';
+        this.toast.error(err?.error?.message || 'Could not change password');
       }
     });
   }

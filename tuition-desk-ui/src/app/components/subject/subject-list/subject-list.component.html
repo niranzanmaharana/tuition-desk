@@ -6,60 +6,44 @@
         Subjects are shared across courses. Add them here, or create them while editing a course via autocomplete.
       </p>
     </div>
-    <button *ngIf="auth.canManageOps()" type="button" class="btn-primary" (click)="openAddModal()">
+    <button
+      *ngIf="auth.canWriteFeature(auth.features.FEATURE_SUBJECTS)"
+      type="button"
+      class="btn-primary"
+      (click)="openAddModal()"
+    >
       <i class="fa-solid fa-plus" aria-hidden="true"></i>
       Add subject
     </button>
   </div>
-
-  <div *ngIf="listError" class="error banner">{{ listError }}</div>
 
   <div *ngIf="loading && subjects.length === 0" class="loading">Loading subjects...</div>
 
   <ng-container *ngIf="!loading || subjects.length">
   <div class="list-meta">
     <div class="list-meta__actions">
-      <button
-        type="button"
-        class="btn-secondary btn-sm list-filters-toggle"
-        [class.is-open]="filtersVisible"
-        [class.has-active-filters]="hasActiveListFilters()"
-        [attr.aria-expanded]="filtersVisible"
-        (click)="toggleFilters()"
-      >
-        <i class="fa-solid fa-filter" aria-hidden="true"></i>
-        {{ filtersVisible ? 'Hide filters' : 'Show filters' }}
-      </button>
       <app-page-size-select id="subjectPageSize" [value]="pageSize" (valueChange)="onPageSizeChange($event)"></app-page-size-select>
       <ng-container *ngIf="grid?.columnPickerTpl as columnsTpl" [ngTemplateOutlet]="columnsTpl"></ng-container>
     </div>
   </div>
 
-  <form
-    *ngIf="filtersVisible"
-    class="list-filters"
-    [formGroup]="filterForm"
-    (ngSubmit)="applyFilters()"
+  <app-floating-filter-panel
+    [active]="hasActiveListFilters()"
+    (apply)="applyFilters()"
+    (clear)="clearFilters()"
   >
-    <div class="list-filters__grid">
+    <div class="list-filters__grid" [formGroup]="filterForm">
       <div class="list-filters__field">
         <label for="subjectFilterName">Name</label>
         <input id="subjectFilterName" type="text" class="form-control form-control--sm" formControlName="name" placeholder="Search name">
       </div>
     </div>
-    <div class="list-filters__actions">
-      <label class="list-filters__check et-check">
-        <input class="et-check__input" type="checkbox" formControlName="includeInactive" />
-        <span class="et-check__box" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
-        <span>Include deactivated</span>
-      </label>
-      <button type="submit" class="btn-primary btn-sm">
-        <i class="fa-solid fa-filter" aria-hidden="true"></i>
-        Apply
-      </button>
-      <button type="button" class="btn-secondary btn-sm" (click)="clearFilters()">Clear</button>
-    </div>
-  </form>
+    <label floatFilterExtra class="list-filters__check et-check" [formGroup]="filterForm">
+      <input class="et-check__input" type="checkbox" formControlName="includeInactive" />
+      <span class="et-check__box" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+      <span>Include deactivated</span>
+    </label>
+  </app-floating-filter-panel>
 
   <app-data-grid
     #grid
@@ -96,7 +80,7 @@
         <span>View</span>
       </a>
       <button
-        *ngIf="auth.canManageOps() && row.status === 'ACTIVE'"
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_SUBJECTS) && row.status === 'ACTIVE'"
         type="button"
         class="et-grid__ctx-item et-grid__ctx-item--danger"
         role="menuitem"
@@ -143,8 +127,6 @@
           Subject name is required
         </div>
       </div>
-
-      <div *ngIf="errorMessage" class="error banner">{{ errorMessage }}</div>
 
       <div class="et-modal__actions">
         <button type="submit" class="btn-primary" [disabled]="saving">

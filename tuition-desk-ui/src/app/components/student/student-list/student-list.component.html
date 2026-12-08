@@ -5,15 +5,27 @@
       <p class="lede">Register students, upload in bulk, and enroll them into batches.</p>
     </div>
     <div class="header-actions">
-      <a routerLink="/students/new" class="btn-primary">
+      <a
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_STUDENT_REGISTER)"
+        routerLink="/students/new"
+        class="btn-primary"
+      >
         <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
         Register student
       </a>
-      <a *ngIf="auth.canManageOps()" routerLink="/students/bulk-upload" class="btn-primary">
+      <a
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_STUDENT_BULK_UPLOAD)"
+        routerLink="/students/bulk-upload"
+        class="btn-primary"
+      >
         <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>
         Bulk upload
       </a>
-      <a *ngIf="auth.canManageOps()" routerLink="/enrollments/new" class="btn-secondary">
+      <a
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_ENROLLMENT)"
+        routerLink="/enrollments/new"
+        class="btn-secondary"
+      >
         <i class="fa-solid fa-user-check" aria-hidden="true"></i>
         Enroll student
       </a>
@@ -25,18 +37,10 @@
   <ng-container *ngIf="!loading || students.length">
   <div class="list-meta">
     <div class="list-meta__actions">
-      <button
-        type="button"
-        class="btn-secondary btn-sm list-filters-toggle"
-        [class.is-open]="filtersVisible"
-        [class.has-active-filters]="hasActiveListFilters()"
-        [attr.aria-expanded]="filtersVisible"
-        (click)="toggleFilters()"
+      <label
+        class="et-check select-all"
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_ENROLLMENT) && selectableLoaded().length"
       >
-        <i class="fa-solid fa-filter" aria-hidden="true"></i>
-        {{ filtersVisible ? 'Hide filters' : 'Show filters' }}
-      </button>
-      <label class="et-check select-all" *ngIf="auth.canManageOps() && selectableLoaded().length">
         <input
           class="et-check__input"
           type="checkbox"
@@ -47,7 +51,7 @@
         <span>Select registered</span>
       </label>
       <button
-        *ngIf="auth.canManageOps()"
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_ENROLLMENT)"
         type="button"
         class="btn-primary btn-sm"
         [disabled]="selectedCount() === 0"
@@ -61,13 +65,12 @@
     </div>
   </div>
 
-  <form
-    *ngIf="filtersVisible"
-    class="list-filters"
-    [formGroup]="filterForm"
-    (ngSubmit)="applyFilters()"
+  <app-floating-filter-panel
+    [active]="hasActiveListFilters()"
+    (apply)="applyFilters()"
+    (clear)="clearFilters()"
   >
-    <div class="list-filters__grid">
+    <div class="list-filters__grid" [formGroup]="filterForm">
       <div class="list-filters__field">
         <label for="studentName">Name</label>
         <input id="studentName" type="text" class="form-control form-control--sm" formControlName="name" placeholder="Search name">
@@ -93,21 +96,12 @@
         </select>
       </div>
     </div>
-    <div class="list-filters__actions">
-      <label class="list-filters__check et-check">
-        <input class="et-check__input" type="checkbox" formControlName="includeInactive" />
-        <span class="et-check__box" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
-        <span>Include deactivated</span>
-      </label>
-      <button type="submit" class="btn-primary btn-sm">
-        <i class="fa-solid fa-filter" aria-hidden="true"></i>
-        Apply
-      </button>
-      <button type="button" class="btn-secondary btn-sm" (click)="clearFilters()">
-        Clear
-      </button>
-    </div>
-  </form>
+    <label floatFilterExtra class="list-filters__check et-check" [formGroup]="filterForm">
+      <input class="et-check__input" type="checkbox" formControlName="includeInactive" />
+      <span class="et-check__box" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+      <span>Include deactivated</span>
+    </label>
+  </app-floating-filter-panel>
 
   <app-data-grid
     #grid
@@ -179,7 +173,7 @@
         <span>View</span>
       </a>
       <a
-        *ngIf="auth.canManageOps() && !row.enrolled && row.status === 'ACTIVE'"
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_ENROLLMENT) && !row.enrolled && row.status === 'ACTIVE'"
         class="et-grid__ctx-item"
         role="menuitem"
         [routerLink]="['/enrollments/new']"
@@ -189,7 +183,7 @@
         <span>Enroll</span>
       </a>
       <a
-        *ngIf="auth.canManageOps()"
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_STUDENT_EDIT)"
         class="et-grid__ctx-item"
         role="menuitem"
         [routerLink]="['/students', row.id, 'edit']"
@@ -198,7 +192,7 @@
         <span>Edit</span>
       </a>
       <button
-        *ngIf="auth.canManageOps()"
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_STUDENT_EDIT)"
         type="button"
         class="et-grid__ctx-item et-grid__ctx-item--danger"
         role="menuitem"
@@ -209,7 +203,12 @@
       </button>
     </ng-template>
 
-    <a etGridEmpty routerLink="/students/new" class="btn-primary">Register student</a>
+    <a
+      *ngIf="auth.canWriteFeature(auth.features.FEATURE_STUDENT_REGISTER)"
+      etGridEmpty
+      routerLink="/students/new"
+      class="btn-primary"
+    >Register student</a>
   </app-data-grid>
   </ng-container>
 </div>

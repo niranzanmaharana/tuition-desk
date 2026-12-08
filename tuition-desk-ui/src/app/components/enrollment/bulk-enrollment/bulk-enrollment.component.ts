@@ -8,6 +8,7 @@ import { EnrollmentService } from '../../../services/enrollment.service';
 import { StudentService } from '../../../services/student.service';
 import { CourseService } from '../../../services/course.service';
 import { BatchService } from '../../../services/batch.service';
+import { ToastService } from '../../../services/toast.service';
 import { Student } from '../../../models/student.model';
 import { Course } from '../../../models/course.model';
 import { Batch } from '../../../models/batch.model';
@@ -44,7 +45,6 @@ export class BulkEnrollmentComponent implements OnInit, OnDestroy {
   submitted = false;
   loading = false;
   bootstrapping = true;
-  errorMessage = '';
   result: BulkEnrollmentResult | null = null;
 
   readonly maxEnrolledDate = new Date();
@@ -58,7 +58,8 @@ export class BulkEnrollmentComponent implements OnInit, OnDestroy {
     private enrollmentService: EnrollmentService,
     private studentService: StudentService,
     private courseService: CourseService,
-    private batchService: BatchService
+    private batchService: BatchService,
+    private toast: ToastService
   ) {
     this.form = this.fb.group({
       courseId: ['', Validators.required],
@@ -79,7 +80,7 @@ export class BulkEnrollmentComponent implements OnInit, OnDestroy {
       this.bootstrapStudentMode(stateIds.map(Number).filter((id) => !!id));
     } else {
       this.bootstrapping = false;
-      this.errorMessage = 'No students selected. Go back to the student list or a batch to enroll.';
+      this.toast.error('No students selected. Go back to the student list or a batch to enroll.');
     }
   }
 
@@ -232,11 +233,10 @@ export class BulkEnrollmentComponent implements OnInit, OnDestroy {
 
   onSubmit(): void {
     this.submitted = true;
-    this.errorMessage = '';
     this.result = null;
 
     if (this.selectedStudents.length === 0) {
-      this.errorMessage = 'Move at least one student into the batch list to enroll.';
+      this.toast.error('Move at least one student into the batch list to enroll.');
       return;
     }
     if (this.form.invalid) {
@@ -263,10 +263,17 @@ export class BulkEnrollmentComponent implements OnInit, OnDestroy {
           if (this.batchMode) {
             this.unenrolledPool = this.unenrolledPool.filter((s) => !enrolledIds.has(s.id!));
           }
+          if (result.failures.length) {
+            this.toast.error(
+              `${result.enrolled.length} enrolled, ${result.failures.length} could not be enrolled`
+            );
+          } else {
+            this.toast.success(`${result.enrolled.length} student(s) enrolled`);
+          }
         },
         error: (error) => {
           console.error('Bulk enroll failed:', error);
-          this.errorMessage = error.error?.message || error.error || 'Could not enroll students';
+          this.toast.error(error.error?.message || error.error || 'Could not enroll students');
           this.loading = false;
         }
       });
@@ -337,7 +344,7 @@ export class BulkEnrollmentComponent implements OnInit, OnDestroy {
         });
       },
       error: () => {
-        this.errorMessage = 'Could not load enrollment data';
+        this.toast.error('Could not load enrollment data');
         this.bootstrapping = false;
       }
     });
@@ -348,14 +355,14 @@ export class BulkEnrollmentComponent implements OnInit, OnDestroy {
     this.selectedStudents = orderIds.map((id) => map.get(id)).filter((s): s is Student => !!s);
     this.selectedIds = new Set(this.selectedStudents.map((s) => s.id!));
     if (!this.selectedStudents.length) {
-      this.errorMessage = 'None of the selected students are available for enrollment.';
+      this.toast.error('None of the selected students are available for enrollment.');
     }
     this.bootstrapping = false;
   }
 
   private bootstrapBatchMode(batchId: number): void {
     if (!batchId) {
-      this.errorMessage = 'Batch not found';
+      this.toast.error('Batch not found');
       this.bootstrapping = false;
       return;
     }
@@ -377,7 +384,7 @@ export class BulkEnrollmentComponent implements OnInit, OnDestroy {
       },
       error: (error) => {
         console.error(error);
-        this.errorMessage = 'Could not load batch or students';
+        this.toast.error('Could not load batch or students');
         this.bootstrapping = false;
       }
     });

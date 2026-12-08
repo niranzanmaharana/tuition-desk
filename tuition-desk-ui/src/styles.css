@@ -776,3 +776,25 @@ button.et-grid__ctx-item {
   background: var(--et-line);
   border: 0;
 }
+
+/* Custom toast host — transparent Material shell; card styles live on ToastComponent */
+.et-toast-panel.mat-mdc-snack-bar-container {
+  --mdc-snackbar-container-color: transparent;
+  --mdc-snackbar-supporting-text-color: transparent;
+  margin: 0 1rem 1rem 0 !important;
+  max-width: none;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+.et-toast-panel .mdc-snackbar__surface {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+}
+
+.et-toast-panel .mat-mdc-snack-bar-label,
+.et-toast-panel .mdc-snackbar__label {
+  padding: 0 !important;
+}

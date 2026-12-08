@@ -82,13 +82,13 @@
         <span class="footer-copy">&copy; {{ currentYear }} {{ title }}. All rights reserved.</span>
         <nav class="footer-links" aria-label="Footer">
           <a routerLink="/profile">Update profile</a>
-          <ng-container *ngIf="session.role === 'ORG_ADMIN'">
+          <ng-container *ngIf="auth.hasFeature('FEATURE_INSTITUTE_PROFILE')">
             <span class="footer-sep" aria-hidden="true">/</span>
             <a routerLink="/institute">Institute settings</a>
           </ng-container>
           <span class="footer-sep" aria-hidden="true">/</span>
           <a routerLink="/change-password">Change password</a>
-          <ng-container *ngIf="session.role !== 'PLATFORM_ADMIN'">
+          <ng-container *ngIf="auth.hasAnyFeature('FEATURE_FEE_SHEET', 'FEATURE_FEE_COLLECTION_REPORT')">
             <span class="footer-sep" aria-hidden="true">/</span>
             <a routerLink="/reports">Reports</a>
           </ng-container>

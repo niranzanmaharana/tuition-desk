@@ -4,13 +4,16 @@ import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { FeePayment } from '../../../models/fee-payment.model';
 import { LIST_PAGE_SIZE } from '../../../models/page.model';
+import { AuthService } from '../../../services/auth.service';
 import { FeePaymentService } from '../../../services/fee-payment.service';
+import { ToastService } from '../../../services/toast.service';
 import { formatEtDate } from '../../../shared/date/date-format';
 import { DataGridCellDirective } from '../../../shared/data-grid/data-grid-cell.directive';
 import { DataGridContextMenuDirective } from '../../../shared/data-grid/data-grid-context-menu.directive';
 import { DataGridComponent } from '../../../shared/data-grid/data-grid.component';
 import { DataGridColumn } from '../../../shared/data-grid/data-grid.types';
 import { DateInputComponent } from '../../../shared/date-input/date-input.component';
+import { FloatingFilterPanelComponent } from '../../../shared/floating-filter-panel/floating-filter-panel.component';
 import { MonthInputComponent } from '../../../shared/month-input/month-input.component';
 import { PageSizeSelectComponent } from '../../../shared/page-size-select/page-size-select.component';
 
@@ -22,6 +25,7 @@ import { PageSizeSelectComponent } from '../../../shared/page-size-select/page-s
     RouterLink,
     ReactiveFormsModule,
     DateInputComponent,
+    FloatingFilterPanelComponent,
     MonthInputComponent,
     PageSizeSelectComponent,
     DataGridComponent,
@@ -41,7 +45,6 @@ export class FeePaymentListComponent implements OnInit {
   totalElements = 0;
   visibleCount = 0;
   columnFiltered = false;
-  filtersVisible = false;
   downloadingId: number | null = null;
 
   readonly columns: DataGridColumn<FeePayment>[] = [
@@ -104,7 +107,9 @@ export class FeePaymentListComponent implements OnInit {
 
   constructor(
     private feePaymentService: FeePaymentService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private toast: ToastService,
+    public auth: AuthService
   ) {
     this.filterForm = this.fb.group({
       studentName: [''],
@@ -117,10 +122,6 @@ export class FeePaymentListComponent implements OnInit {
 
   ngOnInit(): void {
     this.reload();
-  }
-
-  toggleFilters(): void {
-    this.filtersVisible = !this.filtersVisible;
   }
 
   hasActiveListFilters(): boolean {
@@ -203,7 +204,7 @@ export class FeePaymentListComponent implements OnInit {
       error: (error) => {
         console.error('Error downloading receipt:', error);
         this.downloadingId = null;
-        alert(error.error?.message || 'Could not download receipt');
+        this.toast.error(error.error?.message || 'Could not download receipt');
       }
     });
   }
@@ -220,7 +221,7 @@ export class FeePaymentListComponent implements OnInit {
       next: () => this.reload(),
       error: (error) => {
         console.error('Error deleting payment:', error);
-        alert(error.error?.message || error.error || 'Error deleting payment');
+        this.toast.error(error.error?.message || error.error || 'Error deleting payment');
       }
     });
   }

@@ -1,6 +1,5 @@
 <div class="detail-page">
   <div *ngIf="loading" class="loading">Loading subject...</div>
-  <div *ngIf="errorMessage" class="error banner">{{ errorMessage }}</div>
 
   <ng-container *ngIf="!loading && subject">
     <div class="header">

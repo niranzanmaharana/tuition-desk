@@ -1,97 +1,92 @@
 # Auth, Roles & Permissions
 
-**Status:** Locked for implementation  
-**Roles are predefined** — same codes and permissions for every institute. No per-tenant customization.
+**Status:** Draft update — aligned with [09-TENANT_ENTITLEMENTS.md](09-TENANT_ENTITLEMENTS.md)  
+**Roles are only three.** What a tenant may use is controlled by Platform Admin entitlements; what a Staff user may use is controlled by Org Admin permission grants within that entitlement set.
 
 ---
 
 ## 1. Auth approach
 
 - Spring Security + JWT (stateless); passwords with BCrypt
-- JWT carries `tenantId` + `role`; all business data scoped by tenant
+- JWT carries `tenantId` + `role` (+ staff permission codes for `STAFF`)
 - Usernames globally unique; login is username + password only
-- Angular: login, auth interceptor, route guards, role-based nav
+- Angular: login, auth interceptor, route guards, entitlement- and permission-aware nav
 - Backend is the source of truth for authorization
 
-Tenancy details: [08-MULTI_TENANT.md](08-MULTI_TENANT.md).
+Tenancy details: [08-MULTI_TENANT.md](08-MULTI_TENANT.md).  
+Commercial modules/features: [09-TENANT_ENTITLEMENTS.md](09-TENANT_ENTITLEMENTS.md).
 
 ---
 
-## 2. Roles (only these four)
+## 2. Roles (only these three)
 
 | Code | Display name | Scope | Purpose |
 |------|--------------|--------|---------|
-| `PLATFORM_ADMIN` | Platform Admin | Cross-tenant | Manage institutes; create first Org Admin |
-| `ORG_ADMIN` | Org Admin | One institute | Full access in the institute, including staff users and settings |
-| `MANAGER` | Manager | One institute | Day-to-day operations; everything except institute settings and other users’ activity logs |
-| `REGISTRAR` | Registrar | One institute | Desk work: view academics & enrolled students; register students; record payments |
+| `PLATFORM_ADMIN` | Platform Admin | Cross-tenant | Super admin of the application: institutes, first Org Admin, tenant module/feature entitlements |
+| `ORG_ADMIN` | Org Admin | One institute | **Exactly one** per organization. Full access to every module/feature Platform Admin enabled for that tenant. Creates Staff and assigns their permissions. |
+| `STAFF` | Staff | One institute | Many per organization. Created by Org Admin. Can use only the features Org Admin assigned, and only within the tenant’s entitled set. |
 
 - One role per user
-- Org Admin may assign `MANAGER` or `REGISTRAR` (and additional `ORG_ADMIN` accounts)
 - Nobody in a tenant can create `PLATFORM_ADMIN`
+- Org Admin cannot create another `ORG_ADMIN` (platform creates the single Org Admin)
+- Staff cannot manage other staff or institute entitlements
 
 ---
 
-## 3. Defaults for every staff role
+## 3. Two layers of access
 
-These apply to **ORG_ADMIN**, **MANAGER**, and **REGISTRAR**:
+```mermaid
+flowchart TD
+  platform[PLATFORM_ADMIN] -->|grants modules and features| tenantEntitlement[Tenant entitlements]
+  tenantEntitlement --> orgAdmin[ORG_ADMIN full access to entitled set]
+  orgAdmin -->|assigns subset to each| staff[STAFF user permissions]
+```
 
-| Capability | Access |
-|------------|--------|
-| Update own profile | Yes |
-| Change own password | Yes |
-| Reports / dashboards | **Read only** |
-| Own activity logs | **Read only** |
-| Other users’ activity logs | **ORG_ADMIN only** |
+| Layer | Who sets it | Meaning |
+|-------|-------------|---------|
+| **Tenant entitlement** | `PLATFORM_ADMIN` | Which modules/features this organization has purchased / may use |
+| **Staff permission** | `ORG_ADMIN` | Which of those entitled features a given Staff user may use (and whether read or write) |
 
----
+**Rules:**
 
-## 4. Permission matrix
-
-Legend: **F** = full · **R** = read · **—** = no access · **Own** = self only
-
-| Area | Platform Admin | Org Admin | Manager | Registrar |
-|------|:--------------:|:---------:|:-------:|:---------:|
-| Institutes (tenants CRUD) | F | — | — | — |
-| Create first Org Admin for an institute | F | — | — | — |
-| Staff users (create / edit / deactivate / assign role) | — | F | — | — |
-| Institute settings (name, contact, logo) | — | F | — | — |
-| Subjects | — | F | F | R |
-| Courses | — | F | F | R |
-| Batches | — | F | F | R* |
-| Students — register | — | F | F | F |
-| Students — view enrolled | — | F | F | R |
-| Students — edit / deactivate / bulk upload | — | F | F | — |
-| Enrollments | — | F | F | — |
-| Fee payments (record, receipt) | — | F | F | F |
-| Reports | — | R | R | R |
-| Activity logs — own | — | Own | Own | Own |
-| Activity logs — others | — | F | — | — |
-| Own profile / password | Own | Own | Own | Own |
-
-\*Registrar may see batch info in read-only form where it appears on enrolled student / payment screens; no batch create/edit.
-
-### Manager (summary)
-
-Has **all institute operational access** (academics, students, enrollments, fees, reports, own logs) **except**:
-
-- Institute settings
-- Staff user management
-- Other users’ activity logs
-
-### Registrar (summary)
-
-- **Read:** subjects, courses, enrolled students (and batch context as above)
-- **Write:** register student, record fee payment
-- **No:** academic create/edit, enrollments, student edit/bulk, institute settings, staff users, others’ logs
-
-### Org Admin (summary)
-
-Everything in the institute, including settings, staff users, and all activity logs.
+1. If a feature is **not entitled** for the tenant → nobody in the org (including Org Admin) can use it.
+2. `ORG_ADMIN` automatically has **full** access to all entitled features (no per-feature rows required).
+3. `STAFF` may only receive permissions for features that are **enabled** on the tenant.
+4. Staff with no grants can still use always-on personal features: own profile / change password (and optionally own activity if that feature is entitled and granted).
 
 ---
 
-## 5. Seed users
+## 4. Access level on Staff grants
+
+Each Staff ↔ feature grant carries an access mode:
+
+| Access | Meaning |
+|--------|---------|
+| `READ` | View / list / open related screens; no create/update/delete |
+| `WRITE` | Full operate on that feature (implies read) |
+
+Org Admin picks from the tenant’s entitled feature list when creating or editing a Staff user.
+
+---
+
+## 5. Capability summary by role
+
+| Capability | Platform Admin | Org Admin | Staff |
+|------------|:--------------:|:---------:|:-----:|
+| Institutes (tenants CRUD) | Yes | — | — |
+| Create the single Org Admin for an institute | Yes | — | — |
+| Grant tenant modules / features | Yes | — | — |
+| Institute settings (within entitled features) | — | Yes | Only if granted |
+| Create / edit / deactivate Staff | — | Yes* | — |
+| Assign Staff feature permissions | — | Yes* | — |
+| Academic / students / fees / teachers / salaries / reports / logs | — | All entitled | Only granted features + access |
+| Own profile / password | Own | Own | Own |
+
+\*Requires Staff management features to be entitled for the tenant (`MODULE_STAFF`).
+
+---
+
+## 6. Seed users
 
 | Username | Password | Role | Tenant |
 |----------|----------|------|--------|
@@ -102,21 +97,21 @@ Change passwords outside local demos.
 
 ---
 
-## 6. Implementation notes
+## 7. Implementation notes
 
-- Replace current enum values `ADMIN` → `ORG_ADMIN`; drop `FINANCE` and `REPORTS`
-- Keep `REGISTRAR`; add `MANAGER`
-- Enforce the matrix on the **backend** first; hide nav/actions in the UI to match
-- JWT / Spring authority: `ROLE_PLATFORM_ADMIN`, `ROLE_ORG_ADMIN`, `ROLE_MANAGER`, `ROLE_REGISTRAR`
-- `user_account.role` is stored as `VARCHAR(30)` (not MySQL ENUM) so role renames do not truncate
-- Startup migrator remaps legacy `ADMIN` / `FINANCE` / `REPORTS` rows once
+- JWT / Spring authority: `ROLE_PLATFORM_ADMIN`, `ROLE_ORG_ADMIN`, `ROLE_STAFF`
+- `user_account.role` remains `VARCHAR(30)`
+- Startup migrator: map legacy `MANAGER` / `REGISTRAR` / `FINANCE` / `REPORTS` / `ADMIN` → `STAFF` (or `ORG_ADMIN` where appropriate); drop multiple Org Admins if any exist beyond one per tenant
+- Enforce **entitlement then permission** on the backend; hide nav/actions in the UI to match
+- Staff permissions loaded at login (or via `/api/auth/me`) as feature codes + access
 
 ---
 
-## 7. Out of scope
+## 8. Out of scope
 
-- Per-institute custom roles or permission toggles
+- Predefined Manager / Registrar roles (replaced by Staff + feature grants)
+- Multiple Org Admins per tenant
 - Multiple roles per user
-- Per-field permissions
+- Per-field permissions finer than feature + READ/WRITE
 - Refresh tokens / MFA / email password reset
 - Platform impersonation of a tenant user

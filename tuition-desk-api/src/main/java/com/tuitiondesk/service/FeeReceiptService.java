@@ -2,6 +2,7 @@ package com.tuitiondesk.service;
 
 import com.tuitiondesk.entity.Enrollment;
 import com.tuitiondesk.entity.FeePayment;
+import com.tuitiondesk.entitlement.FeatureCodes;
 import com.tuitiondesk.repository.EnrollmentRepository;
 import com.tuitiondesk.repository.FeePaymentRepository;
 import com.tuitiondesk.security.TenantContext;
@@ -39,17 +40,21 @@ public class FeeReceiptService {
     private final FeePaymentRepository feePaymentRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final LogoStorageService logoStorageService;
+    private final EntitlementService entitlementService;
 
     public FeeReceiptService(
             FeePaymentRepository feePaymentRepository,
             EnrollmentRepository enrollmentRepository,
-            LogoStorageService logoStorageService) {
+            LogoStorageService logoStorageService,
+            EntitlementService entitlementService) {
         this.feePaymentRepository = feePaymentRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.logoStorageService = logoStorageService;
+        this.entitlementService = entitlementService;
     }
 
     public byte[] generateReceiptPdf(Long paymentId) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_FEE_RECEIPT, false);
         Long tenantId = TenantContext.requireTenantId();
         FeePayment payment = feePaymentRepository.findByIdAndTenantId(paymentId, tenantId)
                 .orElseThrow(() -> new RuntimeException("Payment not found"));
@@ -67,6 +72,7 @@ public class FeeReceiptService {
     }
 
     public String receiptFileName(Long paymentId) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_FEE_RECEIPT, false);
         Long tenantId = TenantContext.requireTenantId();
         FeePayment payment = feePaymentRepository.findByIdAndTenantId(paymentId, tenantId)
                 .orElseThrow(() -> new RuntimeException("Payment not found"));

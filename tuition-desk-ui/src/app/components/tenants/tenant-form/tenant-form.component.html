@@ -23,8 +23,6 @@
       </div>
     </header>
 
-    <div *ngIf="errorMessage" class="error banner">{{ errorMessage }}</div>
-    <div *ngIf="successMessage" class="success banner">{{ successMessage }}</div>
     <div *ngIf="loading && isEdit && !tenant" class="muted banner">Loading institute…</div>
 
     <form class="et-form-shell" *ngIf="!loading || tenant || !isEdit" [formGroup]="tenantForm" (ngSubmit)="onSubmit()">
@@ -156,6 +154,14 @@
         >
           <i class="fa-solid fa-user-gear" aria-hidden="true"></i>
           View admins
+        </a>
+        <a
+          *ngIf="isEdit && tenantId"
+          [routerLink]="['/tenants', tenantId, 'modules']"
+          class="btn-secondary"
+        >
+          <i class="fa-solid fa-cubes" aria-hidden="true"></i>
+          Module access
         </a>
       </div>
     </form>

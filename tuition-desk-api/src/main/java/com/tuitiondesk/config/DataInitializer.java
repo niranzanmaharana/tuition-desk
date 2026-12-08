@@ -5,6 +5,7 @@ import com.tuitiondesk.entity.Tenant;
 import com.tuitiondesk.entity.UserAccount;
 import com.tuitiondesk.repository.TenantRepository;
 import com.tuitiondesk.repository.UserAccountRepository;
+import com.tuitiondesk.service.EntitlementService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -22,14 +23,17 @@ public class DataInitializer implements CommandLineRunner {
     private final UserAccountRepository userAccountRepository;
     private final TenantRepository tenantRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EntitlementService entitlementService;
 
     public DataInitializer(
             UserAccountRepository userAccountRepository,
             TenantRepository tenantRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            EntitlementService entitlementService) {
         this.userAccountRepository = userAccountRepository;
         this.tenantRepository = tenantRepository;
         this.passwordEncoder = passwordEncoder;
+        this.entitlementService = entitlementService;
     }
 
     @Override
@@ -51,6 +55,7 @@ public class DataInitializer implements CommandLineRunner {
         Tenant demo = new Tenant("Demo Tuition Center", "demo");
         demo.setStatus("ACTIVE");
         demo = tenantRepository.save(demo);
+        entitlementService.grantCoreToTenant(demo);
 
         UserAccount demoAdmin = new UserAccount();
         demoAdmin.setTenant(demo);

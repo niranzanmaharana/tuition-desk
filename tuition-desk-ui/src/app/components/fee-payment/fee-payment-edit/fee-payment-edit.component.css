@@ -1,0 +1,11 @@
+.field-note {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--et-muted);
+  font-size: 0.82rem;
+}
+
+.loading {
+  padding: 1rem 0;
+  color: var(--et-muted);
+}

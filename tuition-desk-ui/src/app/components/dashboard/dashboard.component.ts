@@ -2,7 +2,9 @@ import { CurrencyPipe, DecimalPipe, NgClass, NgIf } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DashboardSummary, DashboardTrend } from '../../models/report.model';
+import { AuthService } from '../../services/auth.service';
 import { ReportService } from '../../services/report.service';
+import { ToastService } from '../../services/toast.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -13,10 +15,11 @@ import { ReportService } from '../../services/report.service';
 })
 export class DashboardComponent implements OnInit {
   private readonly reports = inject(ReportService);
+  private readonly toast = inject(ToastService);
+  readonly auth = inject(AuthService);
 
   summary: DashboardSummary | null = null;
   loading = false;
-  error = '';
   monthKey = this.currentMonthKey();
 
   ngOnInit(): void {
@@ -25,7 +28,6 @@ export class DashboardComponent implements OnInit {
 
   load(): void {
     this.loading = true;
-    this.error = '';
     this.reports.getDashboardSummary(this.monthKey).subscribe({
       next: summary => {
         this.summary = summary;
@@ -34,7 +36,7 @@ export class DashboardComponent implements OnInit {
       },
       error: err => {
         this.loading = false;
-        this.error = err?.error?.message || 'Could not load dashboard';
+        this.toast.error(err?.error?.message || 'Could not load dashboard');
       }
     });
   }

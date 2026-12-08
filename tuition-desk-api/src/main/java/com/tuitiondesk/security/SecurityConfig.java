@@ -27,10 +27,9 @@ import java.util.List;
 public class SecurityConfig {
 
     private static final String ORG_ADMIN = "ORG_ADMIN";
-    private static final String MANAGER = "MANAGER";
-    private static final String REGISTRAR = "REGISTRAR";
-    private static final String[] TENANT_STAFF = {ORG_ADMIN, MANAGER, REGISTRAR};
-    private static final String[] OPS_WRITE = {ORG_ADMIN, MANAGER};
+    private static final String STAFF = "STAFF";
+    /** Temporary: fine-grained feature checks land in Phase 5. */
+    private static final String[] TENANT_USERS = {ORG_ADMIN, STAFF};
 
     private final JwtAuthFilter jwtAuthFilter;
 
@@ -50,39 +49,23 @@ public class SecurityConfig {
                         .requestMatchers("/uploads/**").permitAll()
 
                         .requestMatchers("/api/tenants/**").hasRole("PLATFORM_ADMIN")
+                        .requestMatchers("/api/entitlements/**").hasRole("PLATFORM_ADMIN")
 
                         .requestMatchers("/api/users/**").hasRole(ORG_ADMIN)
 
                         .requestMatchers(HttpMethod.GET, "/api/org/logo")
-                            .hasAnyRole(TENANT_STAFF)
+                            .hasAnyRole(TENANT_USERS)
                         .requestMatchers("/api/org/**").hasRole(ORG_ADMIN)
 
-                        // Academics: registrar read-only
-                        .requestMatchers(HttpMethod.GET, "/api/subjects/**", "/api/courses/**", "/api/batches/**")
-                            .hasAnyRole(TENANT_STAFF)
                         .requestMatchers("/api/subjects/**", "/api/courses/**", "/api/batches/**")
-                            .hasAnyRole(OPS_WRITE)
-
-                        // Students: registrar may register + read; edits/bulk are ops
-                        .requestMatchers("/api/students/bulk/**").hasAnyRole(OPS_WRITE)
-                        .requestMatchers(HttpMethod.POST, "/api/students").hasAnyRole(TENANT_STAFF)
-                        .requestMatchers(HttpMethod.POST, "/api/students/*/photo").hasAnyRole(TENANT_STAFF)
-                        .requestMatchers(HttpMethod.DELETE, "/api/students/*/photo").hasAnyRole(OPS_WRITE)
-                        .requestMatchers(HttpMethod.GET, "/api/students", "/api/students/**")
-                            .hasAnyRole(TENANT_STAFF)
-                        .requestMatchers(HttpMethod.PUT, "/api/students/**").hasAnyRole(OPS_WRITE)
-                        .requestMatchers(HttpMethod.DELETE, "/api/students/**").hasAnyRole(OPS_WRITE)
-                        .requestMatchers("/api/students/**").hasAnyRole(OPS_WRITE)
-
-                        // Enrollments: ops only
-                        .requestMatchers("/api/enrollments/**").hasAnyRole(OPS_WRITE)
-
-                        // Fees: all staff may record/view
-                        .requestMatchers("/api/fees/**").hasAnyRole(TENANT_STAFF)
-
-                        // Reports + activity logs (ORG scope gated in service)
-                        .requestMatchers(HttpMethod.GET, "/api/reports/**").hasAnyRole(TENANT_STAFF)
-                        .requestMatchers("/api/activity-logs/**").hasAnyRole(TENANT_STAFF)
+                            .hasAnyRole(TENANT_USERS)
+                        .requestMatchers("/api/students/**").hasAnyRole(TENANT_USERS)
+                        .requestMatchers("/api/teachers/**").hasAnyRole(TENANT_USERS)
+                        .requestMatchers("/api/enrollments/**").hasAnyRole(TENANT_USERS)
+                        .requestMatchers("/api/fees/**").hasAnyRole(TENANT_USERS)
+                        .requestMatchers("/api/salaries/**").hasAnyRole(TENANT_USERS)
+                        .requestMatchers(HttpMethod.GET, "/api/reports/**").hasAnyRole(TENANT_USERS)
+                        .requestMatchers("/api/activity-logs/**").hasAnyRole(TENANT_USERS)
 
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll()

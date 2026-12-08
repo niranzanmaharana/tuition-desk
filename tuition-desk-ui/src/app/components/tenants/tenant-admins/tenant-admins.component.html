@@ -15,8 +15,6 @@
       </div>
     </header>
 
-    <div *ngIf="errorMessage" class="error banner">{{ errorMessage }}</div>
-    <div *ngIf="successMessage" class="success banner">{{ successMessage }}</div>
     <div *ngIf="loading" class="muted banner">Loading…</div>
 
     <ng-container *ngIf="!loading && tenant">

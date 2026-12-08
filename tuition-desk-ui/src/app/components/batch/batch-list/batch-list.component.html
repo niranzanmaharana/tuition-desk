@@ -4,7 +4,11 @@
       <h2>Batches</h2>
       <p class="lede">Group students by course, schedule, and capacity.</p>
     </div>
-    <a *ngIf="auth.canManageOps()" routerLink="/batches/new" class="btn-primary">
+    <a
+      *ngIf="auth.canWriteFeature(auth.features.FEATURE_BATCHES)"
+      routerLink="/batches/new"
+      class="btn-primary"
+    >
       <i class="fa-solid fa-plus" aria-hidden="true"></i>
       Add batch
     </a>
@@ -15,29 +19,17 @@
   <ng-container *ngIf="!loading || batches.length">
   <div class="list-meta">
     <div class="list-meta__actions">
-      <button
-        type="button"
-        class="btn-secondary btn-sm list-filters-toggle"
-        [class.is-open]="filtersVisible"
-        [class.has-active-filters]="hasActiveListFilters()"
-        [attr.aria-expanded]="filtersVisible"
-        (click)="toggleFilters()"
-      >
-        <i class="fa-solid fa-filter" aria-hidden="true"></i>
-        {{ filtersVisible ? 'Hide filters' : 'Show filters' }}
-      </button>
       <app-page-size-select id="batchPageSize" [value]="pageSize" (valueChange)="onPageSizeChange($event)"></app-page-size-select>
       <ng-container *ngIf="grid?.columnPickerTpl as columnsTpl" [ngTemplateOutlet]="columnsTpl"></ng-container>
     </div>
   </div>
 
-  <form
-    *ngIf="filtersVisible"
-    class="list-filters"
-    [formGroup]="filterForm"
-    (ngSubmit)="applyFilters()"
+  <app-floating-filter-panel
+    [active]="hasActiveListFilters()"
+    (apply)="applyFilters()"
+    (clear)="clearFilters()"
   >
-    <div class="list-filters__grid">
+    <div class="list-filters__grid" [formGroup]="filterForm">
       <div class="list-filters__field">
         <label for="batchName">Name</label>
         <input id="batchName" type="text" class="form-control form-control--sm" formControlName="name" placeholder="Search name">
@@ -54,19 +46,12 @@
         </select>
       </div>
     </div>
-    <div class="list-filters__actions">
-      <label class="list-filters__check et-check">
-        <input class="et-check__input" type="checkbox" formControlName="includeInactive" />
-        <span class="et-check__box" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
-        <span>Include deactivated</span>
-      </label>
-      <button type="submit" class="btn-primary btn-sm">
-        <i class="fa-solid fa-filter" aria-hidden="true"></i>
-        Apply
-      </button>
-      <button type="button" class="btn-secondary btn-sm" (click)="clearFilters()">Clear</button>
-    </div>
-  </form>
+    <label floatFilterExtra class="list-filters__check et-check" [formGroup]="filterForm">
+      <input class="et-check__input" type="checkbox" formControlName="includeInactive" />
+      <span class="et-check__box" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+      <span>Include deactivated</span>
+    </label>
+  </app-floating-filter-panel>
 
   <app-data-grid
     #grid
@@ -112,7 +97,7 @@
         <span>View</span>
       </a>
       <a
-        *ngIf="auth.canManageOps()"
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_BATCHES)"
         class="et-grid__ctx-item"
         role="menuitem"
         [routerLink]="['/batches', row.id, 'edit']"
@@ -121,7 +106,7 @@
         <span>Edit</span>
       </a>
       <button
-        *ngIf="auth.canManageOps() && row.status === 'ACTIVE'"
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_BATCHES) && row.status === 'ACTIVE'"
         type="button"
         class="et-grid__ctx-item et-grid__ctx-item--danger"
         role="menuitem"
@@ -132,9 +117,21 @@
       </button>
     </ng-template>
 
-    <div *ngIf="auth.canManageOps()" etGridEmpty class="empty-actions">
-      <a routerLink="/courses/new" class="btn-secondary">Add course</a>
-      <a routerLink="/batches/new" class="btn-primary">Add batch</a>
+    <div
+      *ngIf="auth.canWriteFeature(auth.features.FEATURE_BATCHES) || auth.canWriteFeature(auth.features.FEATURE_COURSES)"
+      etGridEmpty
+      class="empty-actions"
+    >
+      <a
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_COURSES)"
+        routerLink="/courses/new"
+        class="btn-secondary"
+      >Add course</a>
+      <a
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_BATCHES)"
+        routerLink="/batches/new"
+        class="btn-primary"
+      >Add batch</a>
     </div>
   </app-data-grid>
   </ng-container>

@@ -1,22 +1,26 @@
 import { NgIf } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../../services/auth.service';
+import { ToastService } from '../../../services/toast.service';
+import { StudentAvatarComponent } from '../../../shared/student-avatar/student-avatar.component';
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [NgIf, ReactiveFormsModule],
+  imports: [NgIf, ReactiveFormsModule, StudentAvatarComponent],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.css'
 })
-export class ProfileComponent implements OnInit {
-  private readonly auth = inject(AuthService);
+export class ProfileComponent implements OnInit, OnDestroy {
+  readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
+  private readonly toast = inject(ToastService);
 
   saving = false;
-  error = '';
-  success = '';
+  uploadingPhoto = false;
+  photoUrl: string | null = null;
+  private previewObjectUrl: string | null = null;
 
   form = this.fb.nonNullable.group({
     firstName: ['', Validators.required],
@@ -27,8 +31,24 @@ export class ProfileComponent implements OnInit {
     tenantCode: [{ value: '', disabled: true }]
   });
 
+  get displayPhotoUrl(): string | null {
+    return this.previewObjectUrl || this.photoUrl;
+  }
+
+  get previewName(): string {
+    const { firstName, lastName } = this.form.getRawValue();
+    return [firstName, lastName].map(v => v.trim()).filter(Boolean).join(' ')
+      || this.auth.getSession()?.fullName
+      || this.auth.getSession()?.username
+      || '';
+  }
+
   ngOnInit(): void {
     this.loadSession();
+  }
+
+  ngOnDestroy(): void {
+    this.revokePreview();
   }
 
   save(): void {
@@ -37,18 +57,69 @@ export class ProfileComponent implements OnInit {
       return;
     }
     this.saving = true;
-    this.error = '';
-    this.success = '';
     const { firstName, lastName } = this.form.getRawValue();
     this.auth.updateProfile(firstName.trim(), lastName.trim()).subscribe({
       next: () => {
         this.saving = false;
-        this.success = 'Profile saved';
+        this.toast.success('Profile saved');
         this.loadSession();
       },
       error: err => {
         this.saving = false;
-        this.error = err?.error?.message || 'Could not save profile';
+        this.toast.error(err?.error?.message || 'Could not save profile');
+      }
+    });
+  }
+
+  onPhotoSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) {
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      this.toast.error('Photo must be 2 MB or smaller');
+      return;
+    }
+    if (!/^image\/(png|jpe?g|webp|gif)$/i.test(file.type)) {
+      this.toast.error('Photo must be a PNG, JPEG, WEBP, or GIF image');
+      return;
+    }
+
+    this.revokePreview();
+    this.previewObjectUrl = URL.createObjectURL(file);
+    this.uploadingPhoto = true;
+    this.auth.uploadPhoto(file).subscribe({
+      next: session => {
+        this.uploadingPhoto = false;
+        this.revokePreview();
+        this.photoUrl = session.photoUrl || null;
+        this.toast.success('Profile photo updated');
+      },
+      error: err => {
+        this.uploadingPhoto = false;
+        this.revokePreview();
+        this.toast.error(err?.error?.message || 'Could not upload photo');
+      }
+    });
+  }
+
+  removePhoto(): void {
+    if (!this.photoUrl && !this.previewObjectUrl) {
+      return;
+    }
+    this.uploadingPhoto = true;
+    this.auth.clearPhoto().subscribe({
+      next: () => {
+        this.uploadingPhoto = false;
+        this.revokePreview();
+        this.photoUrl = null;
+        this.toast.success('Profile photo removed');
+      },
+      error: err => {
+        this.uploadingPhoto = false;
+        this.toast.error(err?.error?.message || 'Could not remove photo');
       }
     });
   }
@@ -67,14 +138,21 @@ export class ProfileComponent implements OnInit {
       tenantName: session.tenantName || (session.role === 'PLATFORM_ADMIN' ? 'Platform' : '—'),
       tenantCode: session.tenantCode || '—'
     });
+    this.photoUrl = session.photoUrl || null;
+  }
+
+  private revokePreview(): void {
+    if (this.previewObjectUrl) {
+      URL.revokeObjectURL(this.previewObjectUrl);
+      this.previewObjectUrl = null;
+    }
   }
 
   private formatRole(role: string): string {
     const labels: Record<string, string> = {
       PLATFORM_ADMIN: 'Platform Admin',
       ORG_ADMIN: 'Org Admin',
-      MANAGER: 'Manager',
-      REGISTRAR: 'Registrar'
+      STAFF: 'Staff'
     };
     return labels[role] || role.replace(/_/g, ' ');
   }

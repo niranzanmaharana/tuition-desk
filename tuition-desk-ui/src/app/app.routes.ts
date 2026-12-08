@@ -25,6 +25,14 @@ export const routes: Routes = [
       import('./components/tenants/tenant-admins/tenant-admins.component').then(m => m.TenantAdminsComponent)
   },
   {
+    path: 'tenants/:id/modules',
+    canActivate: [authGuard, roleGuard('PLATFORM_ADMIN')],
+    loadComponent: () =>
+      import('./components/tenants/tenant-modules/tenant-modules.component').then(
+        (m) => m.TenantModulesComponent
+      )
+  },
+  {
     path: 'tenants',
     canActivate: [authGuard, roleGuard('PLATFORM_ADMIN')],
     loadComponent: () => import('./components/tenants/tenant-list/tenant-list.component').then(m => m.TenantListComponent)
@@ -75,12 +83,12 @@ export const routes: Routes = [
       },
       {
         path: 'courses/new',
-        canActivate: [roleGuard('ORG_ADMIN', 'MANAGER')],
+        canActivate: [roleGuard('ORG_ADMIN', 'STAFF')],
         loadComponent: () => import('./components/course/course-form/course-form.component').then(m => m.CourseFormComponent)
       },
       {
         path: 'courses/:id/edit',
-        canActivate: [roleGuard('ORG_ADMIN', 'MANAGER')],
+        canActivate: [roleGuard('ORG_ADMIN', 'STAFF')],
         loadComponent: () => import('./components/course/course-form/course-form.component').then(m => m.CourseFormComponent)
       },
       {
@@ -93,12 +101,12 @@ export const routes: Routes = [
       },
       {
         path: 'batches/new',
-        canActivate: [roleGuard('ORG_ADMIN', 'MANAGER')],
+        canActivate: [roleGuard('ORG_ADMIN', 'STAFF')],
         loadComponent: () => import('./components/batch/batch-form/batch-form.component').then(m => m.BatchFormComponent)
       },
       {
         path: 'batches/:id/edit',
-        canActivate: [roleGuard('ORG_ADMIN', 'MANAGER')],
+        canActivate: [roleGuard('ORG_ADMIN', 'STAFF')],
         loadComponent: () => import('./components/batch/batch-form/batch-form.component').then(m => m.BatchFormComponent)
       },
       {
@@ -111,17 +119,17 @@ export const routes: Routes = [
       },
       {
         path: 'students/new',
-        canActivate: [roleGuard('ORG_ADMIN', 'MANAGER', 'REGISTRAR')],
+        canActivate: [roleGuard('ORG_ADMIN', 'STAFF')],
         loadComponent: () => import('./components/student/student-form/student-form.component').then(m => m.StudentFormComponent)
       },
       {
         path: 'students/bulk-upload',
-        canActivate: [roleGuard('ORG_ADMIN', 'MANAGER')],
+        canActivate: [roleGuard('ORG_ADMIN', 'STAFF')],
         loadComponent: () => import('./components/student/student-bulk-upload/student-bulk-upload.component').then(m => m.StudentBulkUploadComponent)
       },
       {
         path: 'students/:id/edit',
-        canActivate: [roleGuard('ORG_ADMIN', 'MANAGER')],
+        canActivate: [roleGuard('ORG_ADMIN', 'STAFF')],
         loadComponent: () => import('./components/student/student-form/student-form.component').then(m => m.StudentFormComponent)
       },
       {
@@ -129,13 +137,59 @@ export const routes: Routes = [
         loadComponent: () => import('./components/student/student-detail/student-detail.component').then(m => m.StudentDetailComponent)
       },
       {
+        path: 'teachers',
+        loadComponent: () => import('./components/teacher/teacher-list/teacher-list.component').then(m => m.TeacherListComponent)
+      },
+      {
+        path: 'teachers/new',
+        canActivate: [roleGuard('ORG_ADMIN', 'STAFF')],
+        loadComponent: () => import('./components/teacher/teacher-form/teacher-form.component').then(m => m.TeacherFormComponent)
+      },
+      {
+        path: 'teachers/:id/edit',
+        canActivate: [roleGuard('ORG_ADMIN', 'STAFF')],
+        loadComponent: () => import('./components/teacher/teacher-form/teacher-form.component').then(m => m.TeacherFormComponent)
+      },
+      {
+        path: 'teachers/:id',
+        loadComponent: () => import('./components/teacher/teacher-detail/teacher-detail.component').then(m => m.TeacherDetailComponent)
+      },
+      {
+        path: 'salaries',
+        loadComponent: () =>
+          import('./components/salary-payment/salary-payment-list/salary-payment-list.component').then(
+            (m) => m.SalaryPaymentListComponent
+          )
+      },
+      {
+        path: 'salaries/new',
+        loadComponent: () =>
+          import('./components/salary-payment/salary-payment-form/salary-payment-form.component').then(
+            (m) => m.SalaryPaymentFormComponent
+          )
+      },
+      {
+        path: 'salaries/:id/edit',
+        loadComponent: () =>
+          import('./components/salary-payment/salary-payment-edit/salary-payment-edit.component').then(
+            (m) => m.SalaryPaymentEditComponent
+          )
+      },
+      {
+        path: 'salaries/:id',
+        loadComponent: () =>
+          import('./components/salary-payment/salary-payment-detail/salary-payment-detail.component').then(
+            (m) => m.SalaryPaymentDetailComponent
+          )
+      },
+      {
         path: 'enrollments/new',
-        canActivate: [roleGuard('ORG_ADMIN', 'MANAGER')],
+        canActivate: [roleGuard('ORG_ADMIN', 'STAFF')],
         loadComponent: () => import('./components/enrollment/enrollment-form/enrollment-form.component').then(m => m.EnrollmentFormComponent)
       },
       {
         path: 'enrollments/bulk',
-        canActivate: [roleGuard('ORG_ADMIN', 'MANAGER')],
+        canActivate: [roleGuard('ORG_ADMIN', 'STAFF')],
         loadComponent: () =>
           import('./components/enrollment/bulk-enrollment/bulk-enrollment.component').then(
             (m) => m.BulkEnrollmentComponent
@@ -158,12 +212,26 @@ export const routes: Routes = [
         loadComponent: () => import('./components/fee-payment/fee-payment-form/fee-payment-form.component').then(m => m.FeePaymentFormComponent)
       },
       {
+        path: 'fees/:id/edit',
+        loadComponent: () =>
+          import('./components/fee-payment/fee-payment-edit/fee-payment-edit.component').then(
+            (m) => m.FeePaymentEditComponent
+          )
+      },
+      {
         path: 'fees/:id',
         loadComponent: () => import('./components/fee-payment/fee-payment-detail/fee-payment-detail.component').then(m => m.FeePaymentDetailComponent)
       },
       {
         path: 'reports',
         loadComponent: () => import('./components/reports/reports-dashboard/reports-dashboard.component').then(m => m.ReportsDashboardComponent)
+      },
+      {
+        path: 'salary-sheet',
+        loadComponent: () =>
+          import('./components/reports/salary-sheet/salary-sheet.component').then(
+            (m) => m.SalarySheetComponent
+          )
       },
       {
         path: 'activity-logs',

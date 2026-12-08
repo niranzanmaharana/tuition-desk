@@ -13,8 +13,6 @@
       </div>
     </header>
 
-    <div *ngIf="errorMessage" class="error banner">{{ errorMessage }}</div>
-
     <form class="et-form-shell" [formGroup]="courseForm" (ngSubmit)="onSubmit()">
       <section class="et-form-section">
         <div class="et-form-section__head">

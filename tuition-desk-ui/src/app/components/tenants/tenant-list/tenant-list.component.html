@@ -27,8 +27,6 @@
     </div>
   </div>
 
-  <p class="banner error" *ngIf="error">{{ error }}</p>
-  <p class="banner ok" *ngIf="message">{{ message }}</p>
   <div *ngIf="loading && tenants.length === 0" class="loading">Loading institutes…</div>
 
   <ng-container *ngIf="!loading || tenants.length">
@@ -87,24 +85,34 @@
       </ng-template>
 
       <ng-template etGridCell="adminCount" let-row>
-        <a
-          class="admin-chip"
-          [class.admin-chip--empty]="!(row.adminCount)"
-          [routerLink]="['/tenants', row.id, 'admins']"
-          [attr.title]="(row.adminCount || 0) ? 'View admins' : 'Create admin'"
-        >
-          <i
-            class="fa-solid"
-            [class.fa-user-gear]="row.adminCount"
-            [class.fa-user-plus]="!row.adminCount"
-            aria-hidden="true"
-          ></i>
-          {{
-            row.adminCount
-              ? row.adminCount + (row.adminCount === 1 ? ' admin' : ' admins')
-              : 'Add admin'
-          }}
-        </a>
+        <div class="manage-chips">
+          <a
+            class="admin-chip"
+            [class.admin-chip--empty]="!(row.adminCount)"
+            [routerLink]="['/tenants', row.id, 'admins']"
+            [attr.title]="(row.adminCount || 0) ? 'View admins' : 'Create admin'"
+          >
+            <i
+              class="fa-solid"
+              [class.fa-user-gear]="row.adminCount"
+              [class.fa-user-plus]="!row.adminCount"
+              aria-hidden="true"
+            ></i>
+            {{
+              row.adminCount
+                ? row.adminCount + (row.adminCount === 1 ? ' admin' : ' admins')
+                : 'Add admin'
+            }}
+          </a>
+          <a
+            class="admin-chip modules-chip"
+            [routerLink]="['/tenants', row.id, 'modules']"
+            title="Module access"
+          >
+            <i class="fa-solid fa-cubes" aria-hidden="true"></i>
+            Modules
+          </a>
+        </div>
       </ng-template>
 
       <ng-template etGridCell="status" let-row>
@@ -121,6 +129,10 @@
         <a class="et-grid__ctx-item" role="menuitem" [routerLink]="['/tenants', row.id, 'edit']">
           <i class="fa-solid fa-pen" aria-hidden="true"></i>
           <span>Edit institute</span>
+        </a>
+        <a class="et-grid__ctx-item" role="menuitem" [routerLink]="['/tenants', row.id, 'modules']">
+          <i class="fa-solid fa-cubes" aria-hidden="true"></i>
+          <span>Module access</span>
         </a>
         <a class="et-grid__ctx-item" role="menuitem" [routerLink]="['/tenants', row.id, 'admins']">
           <i class="fa-solid fa-user-gear" aria-hidden="true"></i>

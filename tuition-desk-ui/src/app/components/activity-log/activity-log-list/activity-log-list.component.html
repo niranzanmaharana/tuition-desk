@@ -4,7 +4,7 @@
       <h2>Activity logs</h2>
       <p class="lede">
         Changes recorded in the last {{ maxLookbackDays }} days.
-        <ng-container *ngIf="isAdmin">Admins can switch between their own activity and the whole organization.</ng-container>
+        <ng-container *ngIf="isAdmin">You can switch between your own activity and the whole organization.</ng-container>
         <ng-container *ngIf="!isAdmin">You can view your own activity only.</ng-container>
       </p>
     </div>
@@ -12,16 +12,6 @@
 
   <div class="list-meta">
     <div class="list-meta__actions">
-      <button
-        type="button"
-        class="btn-secondary btn-sm list-filters-toggle"
-        [class.is-open]="filtersVisible"
-        [attr.aria-expanded]="filtersVisible"
-        (click)="toggleFilters()"
-      >
-        <i class="fa-solid fa-filter" aria-hidden="true"></i>
-        {{ filtersVisible ? 'Hide filters' : 'Show filters' }}
-      </button>
       <app-page-size-select
         id="activityPageSize"
         [value]="pageSize"
@@ -30,13 +20,15 @@
     </div>
   </div>
 
-  <form
-    *ngIf="filtersVisible"
-    class="list-filters"
-    [formGroup]="filterForm"
-    (ngSubmit)="applyFilters()"
+  <div *ngIf="loading && logs.length === 0" class="loading">Loading activity…</div>
+
+  <ng-container *ngIf="!loading || logs.length">
+  <app-floating-filter-panel
+    [active]="hasActiveListFilters()"
+    (apply)="applyFilters()"
+    (clear)="clearFilters()"
   >
-    <div class="list-filters__grid">
+    <div class="list-filters__grid" [formGroup]="filterForm">
       <div class="list-filters__field" *ngIf="isAdmin">
         <label for="logScope">Scope</label>
         <select id="logScope" class="form-control form-control--sm" formControlName="scope">
@@ -55,19 +47,9 @@
         />
       </div>
     </div>
-    <div class="list-filters__actions">
-      <button type="submit" class="btn-primary btn-sm">
-        <i class="fa-solid fa-filter" aria-hidden="true"></i>
-        Apply
-      </button>
-      <button type="button" class="btn-secondary btn-sm" (click)="clearFilters()">Clear</button>
-    </div>
-  </form>
+  </app-floating-filter-panel>
 
-  <div *ngIf="errorMessage" class="error banner">{{ errorMessage }}</div>
-  <div *ngIf="loading && logs.length === 0" class="loading">Loading activity…</div>
-
-  <div class="activity-feed" *ngIf="!loading || logs.length">
+  <div class="activity-feed">
     <p class="activity-feed__count" *ngIf="logs.length">
       Showing {{ logs.length }} of {{ totalElements }} events
     </p>
@@ -157,4 +139,5 @@
       <span *ngIf="!hasMore && !loadingMore" class="activity-end">End of activity</span>
     </div>
   </div>
+  </ng-container>
 </div>

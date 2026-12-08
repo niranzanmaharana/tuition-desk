@@ -1,0 +1,116 @@
+<div class="teacher-detail-container">
+  <div *ngIf="loading">Loading...</div>
+
+  <div *ngIf="!loading && teacher">
+    <div class="header">
+      <div>
+        <a routerLink="/teachers" class="back-link">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Teachers
+        </a>
+        <h2>Teacher details</h2>
+        <p class="lede">Profile and salary for {{ teacher.fullName }}.</p>
+      </div>
+      <div class="header-actions">
+        <a
+          *ngIf="teacher.status === 'ACTIVE' && auth.canWriteFeature(auth.features.FEATURE_SALARY_RECORD)"
+          [routerLink]="['/salaries/new']"
+          [queryParams]="{ teacherId: teacher.id }"
+          class="btn-primary"
+        >
+          <i class="fa-solid fa-money-check-dollar" aria-hidden="true"></i>
+          Record salary
+        </a>
+        <a
+          *ngIf="auth.canWriteFeature(auth.features.FEATURE_TEACHER_CRUD)"
+          [routerLink]="['/teachers', teacher.id, 'edit']"
+          class="btn-secondary"
+        >
+          <i class="fa-solid fa-pen" aria-hidden="true"></i>
+          Edit
+        </a>
+        <button
+          *ngIf="auth.canWriteFeature(auth.features.FEATURE_TEACHER_CRUD) && teacher.status === 'ACTIVE'"
+          type="button"
+          class="btn-secondary"
+          (click)="deactivate()"
+        >
+          <i class="fa-solid fa-ban" aria-hidden="true"></i>
+          Deactivate
+        </button>
+      </div>
+    </div>
+
+    <div class="teacher-info">
+      <h3>{{ teacher.fullName }}</h3>
+      <div class="info-grid">
+        <div class="info-item">
+          <label>Monthly salary</label>
+          <span>{{ teacher.monthlySalary != null ? (teacher.monthlySalary | number:'1.2-2') : 'N/A' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Join date</label>
+          <span>{{ (teacher.joinDate | etDate) || 'N/A' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Contact number</label>
+          <span>{{ teacher.contactNumber || 'N/A' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Email</label>
+          <span>{{ teacher.email || 'N/A' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Address</label>
+          <span>{{ teacher.address || 'N/A' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Status</label>
+          <span [class]="'status-badge ' + (teacher.status === 'ACTIVE' ? 'active' : 'inactive')">
+            {{ teacher.status }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="salaries-section">
+      <h3>Salary history</h3>
+      <div *ngIf="salaries.length === 0" class="empty-state">
+        <p>No salary payments recorded yet.</p>
+        <a
+          *ngIf="teacher.status === 'ACTIVE'"
+          [routerLink]="['/salaries/new']"
+          [queryParams]="{ teacherId: teacher.id }"
+          class="btn-primary"
+        >
+          Record salary
+        </a>
+      </div>
+      <table *ngIf="salaries.length > 0" class="salaries-table">
+        <thead>
+          <tr>
+            <th>Payment date</th>
+            <th>Month</th>
+            <th>Amount</th>
+            <th>Method</th>
+            <th>Reference</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let payment of salaries">
+            <td>{{ (payment.paymentDate | etDate) || '—' }}</td>
+            <td>
+              <a *ngIf="payment.id" class="entity-link" [routerLink]="['/salaries', payment.id]">
+                {{ payment.paymentMonth }}
+              </a>
+              <ng-container *ngIf="!payment.id">{{ payment.paymentMonth }}</ng-container>
+            </td>
+            <td>{{ payment.amountPaid | currency:'INR':'symbol':'1.0-0' }}</td>
+            <td>{{ methodLabel(payment.paymentMethod) }}</td>
+            <td>{{ payment.referenceNumber || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

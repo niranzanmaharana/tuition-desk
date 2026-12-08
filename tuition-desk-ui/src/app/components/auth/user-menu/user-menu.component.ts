@@ -1,6 +1,7 @@
 import { AsyncPipe, NgIf } from '@angular/common';
 import { Component, ElementRef, HostListener, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { resolveAssetUrl } from '../../../core/api-base';
 import { AuthSession } from '../../../models/auth.model';
 import { AuthService } from '../../../services/auth.service';
 
@@ -29,6 +30,10 @@ export class UserMenuComponent {
 
   displayName(session: AuthSession): string {
     return (session.fullName || session.username || '').trim();
+  }
+
+  photoUrl(session: AuthSession): string | null {
+    return resolveAssetUrl(session.photoUrl);
   }
 
   goToProfile(): void {

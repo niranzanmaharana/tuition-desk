@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
+import { ToastService } from '../../../services/toast.service';
 import { PasswordInputComponent } from '../../../shared/password-input/password-input.component';
 
 @Component({
@@ -16,8 +17,8 @@ export class LoginComponent {
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
   private router = inject(Router);
+  private toast = inject(ToastService);
 
-  error = '';
   loading = false;
   rememberMe = false;
 
@@ -37,7 +38,6 @@ export class LoginComponent {
       return;
     }
     this.loading = true;
-    this.error = '';
     const value = this.form.getRawValue();
     this.auth.login({
       username: value.username.trim(),
@@ -49,7 +49,7 @@ export class LoginComponent {
       },
       error: err => {
         this.loading = false;
-        this.error = err?.error?.message || 'Login failed';
+        this.toast.error(err?.error?.message || 'Login failed');
       }
     });
   }

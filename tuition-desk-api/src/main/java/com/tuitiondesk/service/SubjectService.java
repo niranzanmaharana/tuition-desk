@@ -4,6 +4,7 @@ import com.tuitiondesk.view.PageResponseView;
 import com.tuitiondesk.view.SubjectView;
 import com.tuitiondesk.entity.Subject;
 import com.tuitiondesk.entity.Tenant;
+import com.tuitiondesk.entitlement.FeatureCodes;
 import com.tuitiondesk.repository.SubjectRepository;
 import com.tuitiondesk.repository.TenantRepository;
 import com.tuitiondesk.repository.spec.StatusEntitySpecs;
@@ -26,13 +27,19 @@ public class SubjectService {
 
     private final SubjectRepository subjectRepository;
     private final TenantRepository tenantRepository;
+    private final EntitlementService entitlementService;
 
-    public SubjectService(SubjectRepository subjectRepository, TenantRepository tenantRepository) {
+    public SubjectService(
+            SubjectRepository subjectRepository,
+            TenantRepository tenantRepository,
+            EntitlementService entitlementService) {
         this.subjectRepository = subjectRepository;
         this.tenantRepository = tenantRepository;
+        this.entitlementService = entitlementService;
     }
 
     public SubjectView createSubject(SubjectView dto) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_SUBJECTS, true);
         Long tenantId = TenantContext.requireTenantId();
         Tenant tenant = requireTenant(tenantId);
         String name = TextNormalizer.upperRequired(dto.getName(), "Subject name");
@@ -49,6 +56,7 @@ public class SubjectService {
 
     /** Find an existing subject by name (case-insensitive) or create it. */
     public SubjectView findOrCreateByName(String rawName) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_SUBJECTS, true);
         Long tenantId = TenantContext.requireTenantId();
         Tenant tenant = requireTenant(tenantId);
         String name = TextNormalizer.upperRequired(rawName, "Subject name");
@@ -65,6 +73,7 @@ public class SubjectService {
     }
 
     public List<SubjectView> getAllSubjects() {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_SUBJECTS, false);
         Long tenantId = TenantContext.requireTenantId();
         return subjectRepository.findByTenantIdOrderByNameAsc(tenantId).stream()
                 .map(this::toDTO)
@@ -73,6 +82,7 @@ public class SubjectService {
 
     public PageResponseView<SubjectView> searchSubjectsPaged(
             int page, int size, String name, boolean includeInactive) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_SUBJECTS, false);
         Long tenantId = TenantContext.requireTenantId();
         int pageIndex = Math.max(page, 0);
         int pageSize = size > 0 ? Math.min(size, 100) : 20;
@@ -89,6 +99,7 @@ public class SubjectService {
     }
 
     public List<SubjectView> searchSubjects(String query, boolean activeOnly) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_SUBJECTS, false);
         Long tenantId = TenantContext.requireTenantId();
         String q = query == null ? "" : query.trim();
         List<Subject> subjects;
@@ -106,10 +117,12 @@ public class SubjectService {
     }
 
     public SubjectView getSubjectById(Long id) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_SUBJECTS, false);
         return toDTO(requireSubject(id));
     }
 
     public SubjectView updateSubject(Long id, SubjectView dto) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_SUBJECTS, true);
         Long tenantId = TenantContext.requireTenantId();
         Subject existing = requireSubject(id);
         String name = TextNormalizer.upperRequired(dto.getName(), "Subject name");
@@ -122,12 +135,14 @@ public class SubjectService {
     }
 
     public void deactivateSubject(Long id) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_SUBJECTS, true);
         Subject subject = requireSubject(id);
         subject.setStatus("INACTIVE");
         subjectRepository.save(subject);
     }
 
     public List<Subject> resolveSubjects(List<Long> subjectIds) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_SUBJECTS, false);
         Long tenantId = TenantContext.requireTenantId();
         if (subjectIds == null || subjectIds.isEmpty()) {
             return List.of();

@@ -1,8 +1,10 @@
 package com.tuitiondesk.controller;
 
 import com.tuitiondesk.view.CreateTenantAdminRequestView;
+import com.tuitiondesk.view.TenantEntitlementsView;
 import com.tuitiondesk.view.TenantView;
 import com.tuitiondesk.view.UserAccountView;
+import com.tuitiondesk.service.EntitlementService;
 import com.tuitiondesk.service.OrgSettingsService;
 import com.tuitiondesk.service.TenantService;
 import jakarta.validation.Valid;
@@ -22,9 +24,11 @@ import java.util.concurrent.TimeUnit;
 public class TenantController {
 
     private final TenantService tenantService;
+    private final EntitlementService entitlementService;
 
-    public TenantController(TenantService tenantService) {
+    public TenantController(TenantService tenantService, EntitlementService entitlementService) {
         this.tenantService = tenantService;
+        this.entitlementService = entitlementService;
     }
 
     @GetMapping
@@ -66,6 +70,18 @@ public class TenantController {
                 .header(HttpHeaders.CACHE_CONTROL, CacheControl.maxAge(1, TimeUnit.HOURS).cachePrivate().getHeaderValue())
                 .contentType(MediaType.parseMediaType(logo.contentType()))
                 .body(logo.bytes());
+    }
+
+    @GetMapping("/{id}/entitlements")
+    public ResponseEntity<TenantEntitlementsView> getEntitlements(@PathVariable Long id) {
+        return ResponseEntity.ok(entitlementService.getTenantEntitlements(id));
+    }
+
+    @PutMapping("/{id}/entitlements")
+    public ResponseEntity<TenantEntitlementsView> updateEntitlements(
+            @PathVariable Long id,
+            @RequestBody TenantEntitlementsView request) {
+        return ResponseEntity.ok(entitlementService.updateTenantEntitlements(id, request));
     }
 
     @GetMapping("/{id}/admins")

@@ -1,6 +1,5 @@
 <div class="detail-page">
   <div *ngIf="loading" class="loading">Loading course...</div>
-  <div *ngIf="errorMessage" class="error banner">{{ errorMessage }}</div>
 
   <ng-container *ngIf="!loading && course">
     <div class="header">
@@ -13,7 +12,7 @@
       </div>
       <div class="header-actions">
         <a
-          *ngIf="auth.canManageOps()"
+          *ngIf="auth.canWriteFeature(auth.features.FEATURE_COURSES)"
           [routerLink]="['/courses', course.id, 'edit']"
           class="btn-secondary"
         >
@@ -21,7 +20,7 @@
           Edit
         </a>
         <a
-          *ngIf="auth.canManageOps()"
+          *ngIf="auth.canWriteFeature(auth.features.FEATURE_BATCHES)"
           routerLink="/batches/new"
           [queryParams]="{ courseId: course.id }"
           class="btn-primary"
@@ -76,7 +75,7 @@
       <div *ngIf="batches.length === 0" class="empty-state">
         <p>No batches for this course yet.</p>
         <a
-          *ngIf="auth.canManageOps()"
+          *ngIf="auth.canWriteFeature(auth.features.FEATURE_BATCHES)"
           routerLink="/batches/new"
           [queryParams]="{ courseId: course.id }"
           class="btn-primary"

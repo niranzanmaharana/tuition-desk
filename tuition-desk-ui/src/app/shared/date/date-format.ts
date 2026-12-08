@@ -15,12 +15,13 @@ export function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }
 
-/** Format a local Date as API date (yyyy-MM-dd). */
-export function toApiDate(date: Date | null | undefined): string | null {
-  if (!date || Number.isNaN(date.getTime())) {
+/** Format a local Date or parseable date string as API date (yyyy-MM-dd). */
+export function toApiDate(date: string | Date | null | undefined): string | null {
+  const parsed = parseToLocalDate(date);
+  if (!parsed) {
     return null;
   }
-  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+  return `${parsed.getFullYear()}-${pad2(parsed.getMonth() + 1)}-${pad2(parsed.getDate())}`;
 }
 
 /** Format for UI date display (dd-MM-yyyy). */

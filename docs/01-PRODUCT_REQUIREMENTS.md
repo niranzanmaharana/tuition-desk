@@ -94,7 +94,7 @@ A user has exactly one role. Org Admin assigns `MANAGER` / `REGISTRAR` / additio
 |----|-------------|
 | FR-Y1 | **Salary sheet**: select month; show active teachers as rows. |
 | FR-Y2 | Each row: name, expected salary, paid status, amount (default = monthlySalary), method, notes. |
-| FR-Y3 | One salary payment record per teacher per month. |
+| FR-Y3 | Salary months auto-allocate from join date (fee-style); open month filled first, amounts may span months. |
 
 ### 5.6 Reports
 

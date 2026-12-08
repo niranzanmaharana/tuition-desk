@@ -10,8 +10,13 @@
       aria-label="Account menu"
     >
       <span class="avatar-ring">
-        <span class="avatar-face" aria-hidden="true">
-          <i class="fa-solid fa-user"></i>
+        <span class="avatar-face" [class.has-photo]="!!photoUrl(session)" aria-hidden="true">
+          <ng-container *ngIf="photoUrl(session) as src; else faceFallback">
+            <img [src]="src" alt="" />
+          </ng-container>
+          <ng-template #faceFallback>
+            <i class="fa-solid fa-user"></i>
+          </ng-template>
         </span>
       </span>
       <span class="chevron" aria-hidden="true">
@@ -21,8 +26,13 @@
 
     <div class="menu-panel" *ngIf="open" role="menu">
       <div class="menu-header">
-        <div class="header-avatar" aria-hidden="true">
-          <i class="fa-solid fa-user"></i>
+        <div class="header-avatar" [class.has-photo]="!!photoUrl(session)" aria-hidden="true">
+          <ng-container *ngIf="photoUrl(session) as src; else headerFallback">
+            <img [src]="src" alt="" />
+          </ng-container>
+          <ng-template #headerFallback>
+            <i class="fa-solid fa-user"></i>
+          </ng-template>
         </div>
         <p class="header-name">{{ displayName(session) }}</p>
       </div>

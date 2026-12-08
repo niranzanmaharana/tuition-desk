@@ -6,6 +6,7 @@ import { Enrollment } from '../../../models/enrollment.model';
 import { BatchService } from '../../../services/batch.service';
 import { AuthService } from '../../../services/auth.service';
 import { EnrollmentService } from '../../../services/enrollment.service';
+import { ToastService } from '../../../services/toast.service';
 import { EtDatePipe } from '../../../shared/date/et-date.pipe';
 import { EtSchedulePipe } from '../../../shared/schedule/et-schedule.pipe';
 import { ScheduleViewComponent } from '../../../shared/schedule/schedule-view.component';
@@ -21,19 +22,19 @@ export class BatchDetailComponent implements OnInit {
   batch: Batch | null = null;
   enrollments: Enrollment[] = [];
   loading = false;
-  errorMessage = '';
 
   constructor(
     private route: ActivatedRoute,
     private batchService: BatchService,
     private enrollmentService: EnrollmentService,
-    public auth: AuthService
+    public auth: AuthService,
+    private toast: ToastService
   ) {}
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!id) {
-      this.errorMessage = 'Batch not found';
+      this.toast.error('Batch not found');
       return;
     }
     this.loadBatch(id);
@@ -49,7 +50,7 @@ export class BatchDetailComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error loading batch:', error);
-        this.errorMessage = 'Could not load batch';
+        this.toast.error('Could not load batch');
         this.loading = false;
       }
     });

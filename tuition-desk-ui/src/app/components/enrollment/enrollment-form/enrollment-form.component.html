@@ -13,8 +13,6 @@
       </div>
     </header>
 
-    <div *ngIf="errorMessage" class="error banner">{{ errorMessage }}</div>
-
     <form class="et-form-shell" [formGroup]="enrollmentForm" (ngSubmit)="onSubmit()">
       <section class="et-form-section">
         <div class="et-form-section__head">
@@ -34,9 +32,13 @@
           <div *ngIf="submitted && enrollmentForm.get('studentId')?.errors?.['required']" class="error">
             Student is required
           </div>
-          <div *ngIf="!loading && students.length === 0 && !errorMessage" class="form-hint">
+          <div *ngIf="!loading && students.length === 0" class="form-hint">
             No students awaiting enrollment.
-            <a routerLink="/students/new">Register a student</a> first.
+            <ng-container *ngIf="auth.canWriteFeature(auth.features.FEATURE_STUDENT_REGISTER); else registerPlain">
+              <a routerLink="/students/new">Register a student</a>
+            </ng-container>
+            <ng-template #registerPlain>Register a student</ng-template>
+            first.
           </div>
         </div>
 
@@ -65,7 +67,11 @@
             </select>
             <div *ngIf="enrollmentForm.get('courseId')?.value && batches.length === 0" class="form-hint">
               No active batches for this course.
-              <a routerLink="/batches/new" [queryParams]="{ courseId: enrollmentForm.get('courseId')?.value }">
+              <a
+                *ngIf="auth.canWriteFeature(auth.features.FEATURE_BATCHES)"
+                routerLink="/batches/new"
+                [queryParams]="{ courseId: enrollmentForm.get('courseId')?.value }"
+              >
                 Create a batch
               </a>
             </div>

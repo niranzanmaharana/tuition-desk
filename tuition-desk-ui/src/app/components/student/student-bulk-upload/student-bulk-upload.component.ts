@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { StudentBulkUploadResponse } from '../../../models/student-bulk-upload.model';
 import { StudentService } from '../../../services/student.service';
+import { ToastService } from '../../../services/toast.service';
 
 @Component({
   selector: 'app-student-bulk-upload',
@@ -19,10 +20,12 @@ export class StudentBulkUploadComponent {
   downloadingTemplate = false;
   downloadingResults = false;
   dragOver = false;
-  errorMessage = '';
   result: StudentBulkUploadResponse | null = null;
 
-  constructor(private studentService: StudentService) {}
+  constructor(
+    private studentService: StudentService,
+    private toast: ToastService
+  ) {}
 
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
@@ -77,7 +80,6 @@ export class StudentBulkUploadComponent {
 
   downloadTemplate(): void {
     this.downloadingTemplate = true;
-    this.errorMessage = '';
     this.studentService.downloadBulkTemplate().subscribe({
       next: (blob) => {
         this.saveBlob(blob, 'student-bulk-upload-template.xlsx');
@@ -85,7 +87,7 @@ export class StudentBulkUploadComponent {
       },
       error: (error) => {
         console.error('Error downloading template:', error);
-        this.errorMessage = 'Could not download template';
+        this.toast.error('Could not download template');
         this.downloadingTemplate = false;
       }
     });
@@ -93,11 +95,10 @@ export class StudentBulkUploadComponent {
 
   upload(): void {
     if (!this.selectedFile) {
-      this.errorMessage = 'Choose an Excel file to upload';
+      this.toast.error('Choose an Excel file to upload');
       return;
     }
     this.uploading = true;
-    this.errorMessage = '';
     this.result = null;
     this.studentService.bulkUpload(this.selectedFile).subscribe({
       next: (response) => {
@@ -106,7 +107,7 @@ export class StudentBulkUploadComponent {
       },
       error: (error) => {
         console.error('Error uploading students:', error);
-        this.errorMessage = error.error?.message || error.error || 'Upload failed';
+        this.toast.error(error.error?.message || error.error || 'Upload failed');
         this.uploading = false;
       }
     });
@@ -124,21 +125,20 @@ export class StudentBulkUploadComponent {
       },
       error: (error) => {
         console.error('Error downloading results:', error);
-        this.errorMessage = 'Could not download results Excel';
+        this.toast.error('Could not download results Excel');
         this.downloadingResults = false;
       }
     });
   }
 
   private assignFile(file: File | null): void {
-    this.errorMessage = '';
     if (!file) {
       this.selectedFile = null;
       return;
     }
     const name = file.name.toLowerCase();
     if (!name.endsWith('.xlsx') && !name.endsWith('.xls')) {
-      this.errorMessage = 'Please choose an Excel file (.xlsx)';
+      this.toast.error('Please choose an Excel file (.xlsx)');
       this.selectedFile = null;
       return;
     }

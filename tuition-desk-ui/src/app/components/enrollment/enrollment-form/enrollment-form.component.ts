@@ -3,10 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
+import { AuthService } from '../../../services/auth.service';
 import { EnrollmentService } from '../../../services/enrollment.service';
 import { StudentService } from '../../../services/student.service';
 import { CourseService } from '../../../services/course.service';
 import { BatchService } from '../../../services/batch.service';
+import { ToastService } from '../../../services/toast.service';
 import { Student } from '../../../models/student.model';
 import { Course } from '../../../models/course.model';
 import { Batch } from '../../../models/batch.model';
@@ -28,7 +30,6 @@ export class EnrollmentFormComponent implements OnInit, OnDestroy {
   batches: Batch[] = [];
   submitted = false;
   loading = false;
-  errorMessage = '';
   readonly maxEnrolledDate = new Date();
   private courseSub?: Subscription;
   private presetStudentId: number | null = null;
@@ -40,7 +41,9 @@ export class EnrollmentFormComponent implements OnInit, OnDestroy {
     private courseService: CourseService,
     private batchService: BatchService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    public auth: AuthService,
+    private toast: ToastService
   ) {
     this.enrollmentForm = this.fb.group({
       studentId: ['', Validators.required],
@@ -90,7 +93,7 @@ export class EnrollmentFormComponent implements OnInit, OnDestroy {
             this.studentService.getStudentById(this.presetStudentId).subscribe({
               next: (student) => {
                 if (student.enrolled) {
-                  this.errorMessage = `${student.fullName} is already enrolled.`;
+                  this.toast.error(`${student.fullName} is already enrolled.`);
                 } else {
                   this.students = [student, ...this.students];
                   this.enrollmentForm.patchValue({ studentId: student.id });
@@ -102,7 +105,7 @@ export class EnrollmentFormComponent implements OnInit, OnDestroy {
       },
       error: (error) => {
         console.error('Error loading students:', error);
-        this.errorMessage = 'Could not load students awaiting enrollment';
+        this.toast.error('Could not load students awaiting enrollment');
       }
     });
   }
@@ -142,7 +145,6 @@ export class EnrollmentFormComponent implements OnInit, OnDestroy {
 
   onSubmit(): void {
     this.submitted = true;
-    this.errorMessage = '';
     if (this.enrollmentForm.invalid) {
       return;
     }
@@ -160,7 +162,7 @@ export class EnrollmentFormComponent implements OnInit, OnDestroy {
       next: () => this.router.navigate(['/students']),
       error: (error) => {
         console.error('Error enrolling student:', error);
-        this.errorMessage = error.error?.message || error.error || 'Error enrolling student';
+        this.toast.error(error.error?.message || error.error || 'Error enrolling student');
         this.loading = false;
       }
     });

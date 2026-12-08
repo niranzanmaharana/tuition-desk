@@ -4,7 +4,11 @@
       <h2>Courses</h2>
       <p class="lede">Create and manage courses, subjects, and fee settings.</p>
     </div>
-    <a *ngIf="auth.canManageOps()" routerLink="/courses/new" class="btn-primary">
+    <a
+      *ngIf="auth.canWriteFeature(auth.features.FEATURE_COURSES)"
+      routerLink="/courses/new"
+      class="btn-primary"
+    >
       <i class="fa-solid fa-plus" aria-hidden="true"></i>
       Add course
     </a>
@@ -15,29 +19,17 @@
   <ng-container *ngIf="!loading || courses.length">
   <div class="list-meta">
     <div class="list-meta__actions">
-      <button
-        type="button"
-        class="btn-secondary btn-sm list-filters-toggle"
-        [class.is-open]="filtersVisible"
-        [class.has-active-filters]="hasActiveListFilters()"
-        [attr.aria-expanded]="filtersVisible"
-        (click)="toggleFilters()"
-      >
-        <i class="fa-solid fa-filter" aria-hidden="true"></i>
-        {{ filtersVisible ? 'Hide filters' : 'Show filters' }}
-      </button>
       <app-page-size-select id="coursePageSize" [value]="pageSize" (valueChange)="onPageSizeChange($event)"></app-page-size-select>
       <ng-container *ngIf="grid?.columnPickerTpl as columnsTpl" [ngTemplateOutlet]="columnsTpl"></ng-container>
     </div>
   </div>
 
-  <form
-    *ngIf="filtersVisible"
-    class="list-filters"
-    [formGroup]="filterForm"
-    (ngSubmit)="applyFilters()"
+  <app-floating-filter-panel
+    [active]="hasActiveListFilters()"
+    (apply)="applyFilters()"
+    (clear)="clearFilters()"
   >
-    <div class="list-filters__grid">
+    <div class="list-filters__grid" [formGroup]="filterForm">
       <div class="list-filters__field">
         <label for="courseName">Name</label>
         <input id="courseName" type="text" class="form-control form-control--sm" formControlName="name" placeholder="Search name">
@@ -47,19 +39,12 @@
         <input id="courseCode" type="text" class="form-control form-control--sm" formControlName="code" placeholder="Search code">
       </div>
     </div>
-    <div class="list-filters__actions">
-      <label class="list-filters__check et-check">
-        <input class="et-check__input" type="checkbox" formControlName="includeInactive" />
-        <span class="et-check__box" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
-        <span>Include deactivated</span>
-      </label>
-      <button type="submit" class="btn-primary btn-sm">
-        <i class="fa-solid fa-filter" aria-hidden="true"></i>
-        Apply
-      </button>
-      <button type="button" class="btn-secondary btn-sm" (click)="clearFilters()">Clear</button>
-    </div>
-  </form>
+    <label floatFilterExtra class="list-filters__check et-check" [formGroup]="filterForm">
+      <input class="et-check__input" type="checkbox" formControlName="includeInactive" />
+      <span class="et-check__box" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+      <span>Include deactivated</span>
+    </label>
+  </app-floating-filter-panel>
 
   <app-data-grid
     #grid
@@ -108,7 +93,7 @@
         <span>View</span>
       </a>
       <a
-        *ngIf="auth.canManageOps()"
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_COURSES)"
         class="et-grid__ctx-item"
         role="menuitem"
         [routerLink]="['/courses', row.id, 'edit']"
@@ -117,7 +102,7 @@
         <span>Edit</span>
       </a>
       <a
-        *ngIf="auth.canManageOps()"
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_BATCHES)"
         class="et-grid__ctx-item"
         role="menuitem"
         routerLink="/batches/new"
@@ -127,7 +112,7 @@
         <span>Add batch</span>
       </a>
       <button
-        *ngIf="auth.canManageOps() && row.status === 'ACTIVE'"
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_COURSES) && row.status === 'ACTIVE'"
         type="button"
         class="et-grid__ctx-item et-grid__ctx-item--danger"
         role="menuitem"
@@ -138,7 +123,12 @@
       </button>
     </ng-template>
 
-    <a *ngIf="auth.canManageOps()" etGridEmpty routerLink="/courses/new" class="btn-primary">Create first course</a>
+    <a
+      *ngIf="auth.canWriteFeature(auth.features.FEATURE_COURSES)"
+      etGridEmpty
+      routerLink="/courses/new"
+      class="btn-primary"
+    >Create first course</a>
   </app-data-grid>
   </ng-container>
 </div>

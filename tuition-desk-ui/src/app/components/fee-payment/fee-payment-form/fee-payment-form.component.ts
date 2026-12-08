@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import { FeePaymentService } from '../../../services/fee-payment.service';
 import { StudentService } from '../../../services/student.service';
+import { ToastService } from '../../../services/toast.service';
 import { Student } from '../../../models/student.model';
 import { PaymentAllocationInfo } from '../../../models/payment-allocation.model';
 import { toApiDate } from '../../../shared/date/date-format';
@@ -20,16 +21,26 @@ export class FeePaymentFormComponent implements OnInit, OnDestroy {
   paymentForm: FormGroup;
   students: Student[] = [];
   allocation: PaymentAllocationInfo | null = null;
-  allocationError = '';
+  allocationLoadFailed = false;
+  maxAmount: number | null = null;
   submitted = false;
   loading = false;
   private subs = new Subscription();
+
+  get amountExceedsRemaining(): boolean {
+    if (this.maxAmount == null) {
+      return false;
+    }
+    const amount = Number(this.paymentForm.get('amountPaid')?.value);
+    return Number.isFinite(amount) && amount > this.maxAmount;
+  }
 
   constructor(
     private fb: FormBuilder,
     private feePaymentService: FeePaymentService,
     private studentService: StudentService,
-    private router: Router
+    private router: Router,
+    private toast: ToastService
   ) {
     this.paymentForm = this.fb.group({
       studentId: ['', Validators.required],
@@ -71,7 +82,8 @@ export class FeePaymentFormComponent implements OnInit, OnDestroy {
     const studentId = Number(this.paymentForm.get('studentId')!.value);
     if (!studentId) {
       this.allocation = null;
-      this.allocationError = '';
+      this.allocationLoadFailed = false;
+      this.maxAmount = null;
       return;
     }
 
@@ -81,11 +93,26 @@ export class FeePaymentFormComponent implements OnInit, OnDestroy {
     this.feePaymentService.getAllocationInfo(studentId, amount && amount > 0 ? amount : null).subscribe({
       next: (info) => {
         this.allocation = info;
-        this.allocationError = '';
+        this.allocationLoadFailed = false;
+        const remaining = Number(info.openMonthRemaining);
+        this.maxAmount = Number.isFinite(remaining) && remaining > 0 ? remaining : Number(info.monthlyFee) || null;
+        if (this.maxAmount != null) {
+          this.paymentForm.get('amountPaid')?.setValidators([
+            Validators.required,
+            Validators.min(0.01),
+            Validators.max(this.maxAmount)
+          ]);
+          this.paymentForm.get('amountPaid')?.updateValueAndValidity({ emitEvent: false });
+          if (!this.paymentForm.get('amountPaid')!.dirty) {
+            this.paymentForm.patchValue({ amountPaid: this.maxAmount }, { emitEvent: false });
+          }
+        }
       },
       error: (error) => {
         this.allocation = null;
-        this.allocationError = error.error?.message || error.error || 'Could not load payment allocation';
+        this.maxAmount = null;
+        this.allocationLoadFailed = true;
+        this.toast.error(error.error?.message || error.error || 'Could not load payment allocation');
       }
     });
   }
@@ -100,7 +127,7 @@ export class FeePaymentFormComponent implements OnInit, OnDestroy {
 
   onSubmit(): void {
     this.submitted = true;
-    if (this.paymentForm.invalid) {
+    if (this.paymentForm.invalid || this.amountExceedsRemaining || this.allocationLoadFailed) {
       return;
     }
 
@@ -122,7 +149,7 @@ export class FeePaymentFormComponent implements OnInit, OnDestroy {
       },
       error: (error) => {
         console.error('Error recording payment:', error);
-        alert('Error recording payment: ' + (error.error?.message || error.error || error.message));
+        this.toast.error(error.error?.message || error.error || error.message || 'Error recording payment');
         this.loading = false;
       }
     });

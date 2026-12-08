@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { StudentService } from '../../../services/student.service';
 import { FeePaymentService } from '../../../services/fee-payment.service';
 import { AuthService } from '../../../services/auth.service';
+import { ToastService } from '../../../services/toast.service';
 import { Student } from '../../../models/student.model';
 import { FeePayment } from '../../../models/fee-payment.model';
 import { EtDatePipe } from '../../../shared/date/et-date.pipe';
@@ -27,7 +28,8 @@ export class StudentDetailComponent implements OnInit {
     private router: Router,
     private studentService: StudentService,
     private feePaymentService: FeePaymentService,
-    public auth: AuthService
+    public auth: AuthService,
+    private toast: ToastService
   ) {}
 
   ngOnInit(): void {
@@ -50,7 +52,7 @@ export class StudentDetailComponent implements OnInit {
       error: (error) => {
         console.error('Error downloading receipt:', error);
         this.downloadingReceiptId = null;
-        alert(error.error?.message || 'Could not download receipt');
+        this.toast.error(error.error?.message || 'Could not download receipt');
       }
     });
   }

@@ -13,6 +13,7 @@ import com.tuitiondesk.security.TenantContext;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class AuthService {
@@ -23,16 +24,22 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final LogoStorageService logoStorageService;
+    private final UserPhotoStorageService userPhotoStorageService;
+    private final EntitlementService entitlementService;
 
     public AuthService(
             UserAccountRepository userAccountRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
-            LogoStorageService logoStorageService) {
+            LogoStorageService logoStorageService,
+            UserPhotoStorageService userPhotoStorageService,
+            EntitlementService entitlementService) {
         this.userAccountRepository = userAccountRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.logoStorageService = logoStorageService;
+        this.userPhotoStorageService = userPhotoStorageService;
+        this.entitlementService = entitlementService;
     }
 
     @Transactional(readOnly = true)
@@ -111,6 +118,30 @@ public class AuthService {
     }
 
     @Transactional
+    public AuthResponseView uploadPhoto(MultipartFile file) {
+        entitlementService.requireFeature(
+                com.tuitiondesk.entitlement.FeatureCodes.FEATURE_OWN_PHOTO, true);
+        TenantContext.AuthPrincipal principal = requirePrincipal();
+        UserAccount user = userAccountRepository.findById(principal.userId())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        userPhotoStorageService.storePhoto(user, file);
+        userAccountRepository.save(user);
+        return toAuthResponseViewFromUser(user);
+    }
+
+    @Transactional
+    public AuthResponseView clearPhoto() {
+        entitlementService.requireFeature(
+                com.tuitiondesk.entitlement.FeatureCodes.FEATURE_OWN_PHOTO, true);
+        TenantContext.AuthPrincipal principal = requirePrincipal();
+        UserAccount user = userAccountRepository.findById(principal.userId())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        userPhotoStorageService.clearPhoto(user);
+        userAccountRepository.save(user);
+        return toAuthResponseViewFromUser(user);
+    }
+
+    @Transactional
     public void changePassword(ChangePasswordRequestView request) {
         TenantContext.AuthPrincipal principal = requirePrincipal();
         UserAccount user = userAccountRepository.findById(principal.userId())
@@ -170,6 +201,26 @@ public class AuthService {
         response.setTenantName(tenantName);
         response.setHasLogo(hasLogo);
         response.setLogoUrl(logoUrl);
+        response.setHasPhoto(user.hasPhoto());
+        response.setPhotoUrl(userPhotoStorageService.toPublicUrl(user.getPhotoPath()));
+
+        if (user.getRole() != Role.PLATFORM_ADMIN && tenantId != null) {
+            var access = entitlementService.resolveFeatureAccessForUser(user);
+            response.setFeatureAccess(access);
+            response.setEntitledFeatures(new java.util.ArrayList<>(access.keySet()));
+            // Profile + password are always available for logged-in tenant users
+            ensureAlwaysEntitled(response, com.tuitiondesk.entitlement.FeatureCodes.FEATURE_OWN_PROFILE);
+            ensureAlwaysEntitled(response, com.tuitiondesk.entitlement.FeatureCodes.FEATURE_CHANGE_PASSWORD);
+        }
         return response;
+    }
+
+    private void ensureAlwaysEntitled(AuthResponseView response, String featureCode) {
+        if (!response.getEntitledFeatures().contains(featureCode)) {
+            response.getEntitledFeatures().add(featureCode);
+        }
+        response.getFeatureAccess().put(
+                featureCode,
+                com.tuitiondesk.entitlement.FeatureCodes.ACCESS_WRITE);
     }
 }

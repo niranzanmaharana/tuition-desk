@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { resolveAssetUrl } from '../../../core/api-base';
 import { Tenant } from '../../../models/auth.model';
 import { TenantService } from '../../../services/tenant.service';
+import { ToastService } from '../../../services/toast.service';
 import { DataGridCellDirective } from '../../../shared/data-grid/data-grid-cell.directive';
 import { DataGridContextMenuDirective } from '../../../shared/data-grid/data-grid-context-menu.directive';
 import { DataGridComponent } from '../../../shared/data-grid/data-grid.component';
@@ -18,11 +19,10 @@ import { DataGridColumn } from '../../../shared/data-grid/data-grid.types';
 })
 export class TenantListComponent implements OnInit {
   private readonly tenantService = inject(TenantService);
+  private readonly toast = inject(ToastService);
 
   tenants: Tenant[] = [];
   loading = false;
-  error = '';
-  message = '';
   visibleCount = 0;
   columnFiltered = false;
 
@@ -52,7 +52,7 @@ export class TenantListComponent implements OnInit {
     },
     {
       key: 'adminCount',
-      header: 'Admins',
+      header: 'Manage',
       sortKind: 'number',
       filterPlaceholder: 'Filter admins…',
       value: (row) =>
@@ -60,8 +60,8 @@ export class TenantListComponent implements OnInit {
           ? `${row.adminCount} ${row.adminCount === 1 ? 'admin' : 'admins'}`
           : 'Add admin',
       sortValue: (row) => row.adminCount ?? 0,
-      width: '9rem',
-      minWidth: 120
+      width: '14rem',
+      minWidth: 180
     },
     {
       key: 'status',
@@ -84,7 +84,7 @@ export class TenantListComponent implements OnInit {
   ngOnInit(): void {
     const navMessage = history.state?.['message'] as string | undefined;
     if (navMessage) {
-      this.message = navMessage;
+      this.toast.success(navMessage);
       history.replaceState({}, '');
     }
     this.reload();
@@ -100,7 +100,6 @@ export class TenantListComponent implements OnInit {
 
   reload(): void {
     this.loading = true;
-    this.error = '';
     this.visibleCount = 0;
     this.columnFiltered = false;
     this.tenantService.list().subscribe({
@@ -110,7 +109,7 @@ export class TenantListComponent implements OnInit {
       },
       error: (err) => {
         this.loading = false;
-        this.error = err?.error?.message || 'Failed to load institutes';
+        this.toast.error(err?.error?.message || 'Failed to load institutes');
       }
     });
   }
@@ -128,7 +127,7 @@ export class TenantListComponent implements OnInit {
     this.tenantService.update(tenant.id, { status: next }).subscribe({
       next: () => this.reload(),
       error: (err) => {
-        this.error = err?.error?.message || 'Failed to update institute status';
+        this.toast.error(err?.error?.message || 'Failed to update institute status');
       }
     });
   }

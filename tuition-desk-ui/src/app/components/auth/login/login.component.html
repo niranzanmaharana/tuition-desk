@@ -69,11 +69,6 @@
         </label>
       </div>
 
-      <p class="error" *ngIf="error">
-        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-        {{ error }}
-      </p>
-
       <button type="submit" class="login-btn" [disabled]="loading">
         <i class="fa-solid" [class.fa-spinner]="loading" [class.fa-spin]="loading" [class.fa-right-to-bracket]="!loading" aria-hidden="true"></i>
         <span>{{ loading ? 'SIGNING IN…' : 'LOGIN' }}</span>

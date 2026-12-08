@@ -1,6 +1,5 @@
 <div class="detail-page">
   <div *ngIf="loading" class="loading">Loading payment...</div>
-  <div *ngIf="errorMessage" class="error banner">{{ errorMessage }}</div>
 
   <ng-container *ngIf="!loading && payment">
     <div class="header">
@@ -9,7 +8,21 @@
         <p class="lede">Fee payment details</p>
       </div>
       <div class="header-actions">
-        <button type="button" class="btn-primary" (click)="downloadReceipt()" [disabled]="downloading">
+        <a
+          *ngIf="payment.deletable && auth.canWriteFeature(auth.features.FEATURE_FEE_EDIT)"
+          class="btn-primary"
+          [routerLink]="['/fees', payment.id, 'edit']"
+        >
+          <i class="fa-solid fa-pen" aria-hidden="true"></i>
+          Edit
+        </a>
+        <button
+          *ngIf="auth.hasFeature(auth.features.FEATURE_FEE_RECEIPT)"
+          type="button"
+          class="btn-secondary"
+          (click)="downloadReceipt()"
+          [disabled]="downloading"
+        >
           <i class="fa-solid" [class.fa-spinner]="downloading" [class.fa-spin]="downloading" [class.fa-download]="!downloading" aria-hidden="true"></i>
           {{ downloading ? 'Downloading…' : 'Download receipt' }}
         </button>

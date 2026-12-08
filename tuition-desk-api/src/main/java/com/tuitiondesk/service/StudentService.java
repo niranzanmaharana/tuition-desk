@@ -4,9 +4,9 @@ import com.tuitiondesk.view.PageResponseView;
 import com.tuitiondesk.view.StudentView;
 import com.tuitiondesk.entity.Course;
 import com.tuitiondesk.entity.Enrollment;
-import com.tuitiondesk.entity.Role;
 import com.tuitiondesk.entity.Student;
 import com.tuitiondesk.entity.Tenant;
+import com.tuitiondesk.entitlement.FeatureCodes;
 import com.tuitiondesk.repository.EnrollmentRepository;
 import com.tuitiondesk.repository.StudentRepository;
 import com.tuitiondesk.repository.TenantRepository;
@@ -35,19 +35,23 @@ public class StudentService {
     private final TenantRepository tenantRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final StudentPhotoStorageService photoStorageService;
+    private final EntitlementService entitlementService;
 
     public StudentService(
             StudentRepository studentRepository,
             TenantRepository tenantRepository,
             EnrollmentRepository enrollmentRepository,
-            StudentPhotoStorageService photoStorageService) {
+            StudentPhotoStorageService photoStorageService,
+            EntitlementService entitlementService) {
         this.studentRepository = studentRepository;
         this.tenantRepository = tenantRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.photoStorageService = photoStorageService;
+        this.entitlementService = entitlementService;
     }
 
     public StudentView registerStudent(StudentView studentDTO) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_STUDENT_REGISTER, true);
         Long tenantId = TenantContext.requireTenantId();
         Tenant tenant = tenantRepository.findById(tenantId)
                 .orElseThrow(() -> new RuntimeException("Tenant not found"));
@@ -68,9 +72,12 @@ public class StudentService {
     }
 
     public List<StudentView> getAllStudents() {
+        entitlementService.requireAnyFeature(false,
+                FeatureCodes.FEATURE_STUDENT_REGISTER,
+                FeatureCodes.FEATURE_STUDENT_EDIT,
+                FeatureCodes.FEATURE_FEE_RECORD);
         Long tenantId = TenantContext.requireTenantId();
         return studentRepository.findByTenantIdOrderByFullNameAsc(tenantId).stream()
-                .filter(student -> !isRegistrar() || isEnrolled(tenantId, student.getId()))
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
     }
@@ -84,25 +91,21 @@ public class StudentService {
             LocalDate joinedTo,
             String enrollmentStatus,
             boolean includeInactive) {
+        entitlementService.requireAnyFeature(false,
+                FeatureCodes.FEATURE_STUDENT_REGISTER,
+                FeatureCodes.FEATURE_STUDENT_EDIT,
+                FeatureCodes.FEATURE_FEE_RECORD);
         Long tenantId = TenantContext.requireTenantId();
         int pageIndex = Math.max(page, 0);
         int pageSize = size > 0 ? Math.min(size, 100) : 20;
 
-        String effectiveEnrollment = enrollmentStatus;
-        boolean effectiveIncludeInactive = includeInactive;
-        if (isRegistrar()) {
-            // Registrars may only browse enrolled students.
-            effectiveEnrollment = "ENROLLED";
-            effectiveIncludeInactive = false;
-        }
-
         Specification<Student> spec = Specification
                 .where(StudentSpecs.tenantId(tenantId))
-                .and(StudentSpecs.activeUnlessIncluded(effectiveIncludeInactive))
+                .and(StudentSpecs.activeUnlessIncluded(includeInactive))
                 .and(StudentSpecs.nameContains(name))
                 .and(StudentSpecs.rollNumberEquals(rollNumber))
                 .and(StudentSpecs.joinedBetween(joinedFrom, joinedTo))
-                .and(StudentSpecs.enrollmentStatus(effectiveEnrollment));
+                .and(StudentSpecs.enrollmentStatus(enrollmentStatus));
 
         Page<Student> result = studentRepository.findAll(
                 spec,
@@ -115,7 +118,10 @@ public class StudentService {
     }
 
     public List<StudentView> getUnenrolledStudents() {
-        denyRegistrar("Registrars cannot list unenrolled students");
+        entitlementService.requireAnyFeature(false,
+                FeatureCodes.FEATURE_STUDENT_REGISTER,
+                FeatureCodes.FEATURE_STUDENT_EDIT,
+                FeatureCodes.FEATURE_FEE_RECORD);
         Long tenantId = TenantContext.requireTenantId();
         return studentRepository.findByTenantIdAndStatus(tenantId, "ACTIVE").stream()
                 .filter(student -> !enrollmentRepository.existsByTenantIdAndStudentIdAndStatus(
@@ -125,15 +131,15 @@ public class StudentService {
     }
 
     public StudentView getStudentById(Long id) {
-        Student student = requireStudent(id);
-        Long tenantId = TenantContext.requireTenantId();
-        if (isRegistrar() && !isEnrolled(tenantId, student.getId())) {
-            throw new RuntimeException("Student not found");
-        }
-        return convertToDTO(student);
+        entitlementService.requireAnyFeature(false,
+                FeatureCodes.FEATURE_STUDENT_REGISTER,
+                FeatureCodes.FEATURE_STUDENT_EDIT,
+                FeatureCodes.FEATURE_FEE_RECORD);
+        return convertToDTO(requireStudent(id));
     }
 
     public StudentView updateStudent(Long id, StudentView studentDTO) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_STUDENT_EDIT, true);
         Student existingStudent = requireStudent(id);
 
         existingStudent.setFullName(studentDTO.getFullName());
@@ -150,27 +156,33 @@ public class StudentService {
     }
 
     public void deleteStudent(Long id) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_STUDENT_EDIT, true);
         Student student = requireStudent(id);
         student.setStatus("INACTIVE");
         studentRepository.save(student);
     }
 
     public StudentView uploadPhoto(Long id, MultipartFile file) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_STUDENT_PHOTO, true);
         Student student = requireStudent(id);
         photoStorageService.storePhoto(student, file);
         return convertToDTO(studentRepository.save(student));
     }
 
     public StudentView clearPhoto(Long id) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_STUDENT_PHOTO, true);
         Student student = requireStudent(id);
         photoStorageService.clearPhoto(student);
         return convertToDTO(studentRepository.save(student));
     }
 
     public List<StudentView> getActiveStudents() {
+        entitlementService.requireAnyFeature(false,
+                FeatureCodes.FEATURE_STUDENT_REGISTER,
+                FeatureCodes.FEATURE_STUDENT_EDIT,
+                FeatureCodes.FEATURE_FEE_RECORD);
         Long tenantId = TenantContext.requireTenantId();
         return studentRepository.findByTenantIdAndStatus(tenantId, "ACTIVE").stream()
-                .filter(student -> !isRegistrar() || isEnrolled(tenantId, student.getId()))
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
     }
@@ -179,21 +191,6 @@ public class StudentService {
         Long tenantId = TenantContext.requireTenantId();
         return studentRepository.findByIdAndTenantId(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Student not found"));
-    }
-
-    private boolean isRegistrar() {
-        TenantContext.AuthPrincipal principal = TenantContext.get();
-        return principal != null && principal.role() == Role.REGISTRAR;
-    }
-
-    private boolean isEnrolled(Long tenantId, Long studentId) {
-        return enrollmentRepository.existsByTenantIdAndStudentIdAndStatus(tenantId, studentId, "ACTIVE");
-    }
-
-    private void denyRegistrar(String message) {
-        if (isRegistrar()) {
-            throw new RuntimeException(message);
-        }
     }
 
     private Student convertToEntity(StudentView dto) {

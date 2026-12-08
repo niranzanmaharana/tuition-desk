@@ -6,6 +6,7 @@ import { Course } from '../../../models/course.model';
 import { AuthService } from '../../../services/auth.service';
 import { BatchService } from '../../../services/batch.service';
 import { CourseService } from '../../../services/course.service';
+import { ToastService } from '../../../services/toast.service';
 import { EtDatePipe } from '../../../shared/date/et-date.pipe';
 import { ScheduleViewComponent } from '../../../shared/schedule/schedule-view.component';
 
@@ -20,19 +21,19 @@ export class CourseDetailComponent implements OnInit {
   course: Course | null = null;
   batches: Batch[] = [];
   loading = false;
-  errorMessage = '';
 
   constructor(
     private route: ActivatedRoute,
     private courseService: CourseService,
     private batchService: BatchService,
-    public auth: AuthService
+    public auth: AuthService,
+    private toast: ToastService
   ) {}
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!id) {
-      this.errorMessage = 'Course not found';
+      this.toast.error('Course not found');
       return;
     }
     this.loadCourse(id);
@@ -48,7 +49,7 @@ export class CourseDetailComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error loading course:', error);
-        this.errorMessage = 'Could not load course';
+        this.toast.error('Could not load course');
         this.loading = false;
       }
     });

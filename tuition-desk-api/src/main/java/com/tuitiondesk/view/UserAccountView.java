@@ -32,4 +32,7 @@ public class UserAccountView {
     private Long tenantId;
     private LocalDateTime createdDate;
 
+    /** Staff feature grants (ORG_ADMIN create/update). */
+    private java.util.List<StaffFeatureGrantView> permissions;
+
 }

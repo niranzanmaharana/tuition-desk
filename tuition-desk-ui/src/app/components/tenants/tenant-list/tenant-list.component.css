@@ -195,6 +195,13 @@
   white-space: nowrap;
 }
 
+.manage-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
 .admin-chip {
   display: inline-flex;
   align-items: center;
@@ -218,6 +225,17 @@
   border-color: color-mix(in srgb, var(--et-warning) 35%, var(--et-line));
   background: color-mix(in srgb, var(--et-warning) 10%, var(--et-surface));
   color: color-mix(in srgb, var(--et-warning) 70%, var(--et-ink));
+}
+
+.modules-chip {
+  border-color: color-mix(in srgb, var(--et-ink) 14%, var(--et-line));
+  background: var(--et-surface-2);
+  color: var(--et-ink);
+}
+
+.modules-chip:hover {
+  background: color-mix(in srgb, var(--et-accent) 10%, var(--et-surface-2));
+  color: var(--et-accent);
 }
 
 /* Institute avatar+name may wrap; contact stays clipped so it cannot bleed into Admins. */

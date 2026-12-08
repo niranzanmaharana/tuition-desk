@@ -6,6 +6,7 @@ import com.tuitiondesk.view.SubjectView;
 import com.tuitiondesk.entity.Course;
 import com.tuitiondesk.entity.Subject;
 import com.tuitiondesk.entity.Tenant;
+import com.tuitiondesk.entitlement.FeatureCodes;
 import com.tuitiondesk.repository.BatchRepository;
 import com.tuitiondesk.repository.CourseRepository;
 import com.tuitiondesk.repository.TenantRepository;
@@ -34,18 +35,22 @@ public class CourseService {
     private final BatchRepository batchRepository;
     private final TenantRepository tenantRepository;
     private final SubjectService subjectService;
+    private final EntitlementService entitlementService;
 
     public CourseService(CourseRepository courseRepository,
                          BatchRepository batchRepository,
                          TenantRepository tenantRepository,
-                         SubjectService subjectService) {
+                         SubjectService subjectService,
+                         EntitlementService entitlementService) {
         this.courseRepository = courseRepository;
         this.batchRepository = batchRepository;
         this.tenantRepository = tenantRepository;
         this.subjectService = subjectService;
+        this.entitlementService = entitlementService;
     }
 
     public CourseView createCourse(CourseView dto) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_COURSES, true);
         Long tenantId = TenantContext.requireTenantId();
         Tenant tenant = requireTenant(tenantId);
         validateFeeType(dto.getFeeType());
@@ -60,6 +65,7 @@ public class CourseService {
     }
 
     public List<CourseView> getAllCourses() {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_COURSES, false);
         Long tenantId = TenantContext.requireTenantId();
         return courseRepository.findByTenantIdOrderByNameAsc(tenantId).stream()
                 .map(course -> toDTO(course, tenantId))
@@ -68,6 +74,7 @@ public class CourseService {
 
     public PageResponseView<CourseView> searchCourses(
             int page, int size, String name, String code, boolean includeInactive) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_COURSES, false);
         Long tenantId = TenantContext.requireTenantId();
         int pageIndex = Math.max(page, 0);
         int pageSize = size > 0 ? Math.min(size, 100) : 20;
@@ -87,6 +94,7 @@ public class CourseService {
     }
 
     public List<CourseView> getActiveCourses() {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_COURSES, false);
         Long tenantId = TenantContext.requireTenantId();
         return courseRepository.findByTenantIdAndStatusOrderByNameAsc(tenantId, "ACTIVE").stream()
                 .map(course -> toDTO(course, tenantId))
@@ -94,11 +102,13 @@ public class CourseService {
     }
 
     public CourseView getCourseById(Long id) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_COURSES, false);
         Long tenantId = TenantContext.requireTenantId();
         return toDTO(requireCourse(id, tenantId), tenantId);
     }
 
     public CourseView updateCourse(Long id, CourseView dto) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_COURSES, true);
         Long tenantId = TenantContext.requireTenantId();
         Course existing = requireCourse(id, tenantId);
         validateFeeType(dto.getFeeType());
@@ -123,6 +133,7 @@ public class CourseService {
     }
 
     public void deactivateCourse(Long id) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_COURSES, true);
         Long tenantId = TenantContext.requireTenantId();
         Course course = requireCourse(id, tenantId);
         course.setStatus("INACTIVE");

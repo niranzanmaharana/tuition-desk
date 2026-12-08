@@ -8,8 +8,11 @@ Auth: `Authorization: Bearer <jwt>` on all routes except login (and optionally h
 
 | Method | Path | Roles | Description |
 |--------|------|-------|-------------|
-| POST | `/auth/login` | Public | `{ username, password }` → `{ token, username, role, fullName, tenantId, tenantCode, tenantName }` |
+| POST | `/auth/login` | Public | `{ username, password }` → `{ token, username, role, fullName, tenantId, tenantCode, tenantName, hasPhoto, photoUrl }` |
 | GET | `/auth/me` | Authenticated | Current user + tenant profile |
+| PUT | `/auth/profile` | Authenticated | Update own first/last name |
+| POST | `/auth/profile/photo` | Authenticated | Upload/replace own profile photo (`multipart/form-data` file) |
+| DELETE | `/auth/profile/photo` | Authenticated | Remove own profile photo |
 
 Usernames are globally unique; tenant is inferred from the authenticated user.
 
@@ -83,15 +86,37 @@ All scoped to JWT tenant.
 
 ## 6. Teachers — `/teachers`
 
+Tenant-scoped. Write: ORG_ADMIN, MANAGER. Read: ORG_ADMIN, MANAGER, REGISTRAR.
+
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/` | List |
+| GET | `/?page=` | Paginated search (`name`, `joinedFrom`, `joinedTo`, `includeInactive`) |
+| GET | `/` | Full list |
 | GET | `/active` | Active only |
 | GET | `/{id}` | Detail |
-| POST | `/` | Create with `monthlySalary` |
+| POST | `/` | Create with required `monthlySalary` (≥ 0) |
 | PUT | `/{id}` | Update |
 | DELETE | `/{id}` | Soft deactivate |
 | GET | `/{id}/salaries` | Salary history |
+
+## 6b. Salary payments — `/salaries`
+
+Tenant-scoped. All tenant staff may record and view (same as fees).
+
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/` | Record salary; months auto-allocated from join date (fee-style) |
+| GET | `/allocation/{teacherId}` | Open month / remaining / preview for amount |
+| GET | `/?page=` | Paginated search (`teacherName`, `referenceNumber`, `paymentMonth`, `paidFrom`, `paidTo`) |
+| GET | `/` | Full list |
+| GET | `/teacher/{teacherId}` | Teacher salary history |
+| GET | `/{id}` | Detail |
+| DELETE | `/{id}` | Remove newest receipt of latest month only |
+
+**Create body:** `{ teacherId, amountPaid, paymentMethod?, referenceNumber?, notes? }`  
+Payment month(s) are assigned automatically starting from the teacher's join date. Partial amounts top up the open month first and may spill into later months. Methods: `CASH` / `ONLINE` / `BANK_TRANSFER`.
+
+**Year sheet:** `GET /reports/salary-sheet?year=` — active teachers × 12 months with paid/partial/pending/NA cells (same shape as `/reports/payment-sheet`).
 
 ## 7. Fee payments — `/fees`
 

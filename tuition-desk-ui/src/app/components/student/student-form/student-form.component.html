@@ -13,8 +13,6 @@
       </div>
     </header>
 
-    <div *ngIf="errorMessage" class="error banner">{{ errorMessage }}</div>
-
     <form class="et-form-shell" [formGroup]="studentForm" (ngSubmit)="onSubmit()">
       <section class="et-form-section">
         <div class="et-form-section__head">
@@ -22,7 +20,7 @@
           <p>Basic identity details for this student.</p>
         </div>
 
-        <div class="photo-card">
+        <div class="photo-card" *ngIf="auth.canWriteFeature(auth.features.FEATURE_STUDENT_PHOTO) || displayPhotoUrl">
           <app-student-avatar
             [photoUrl]="displayPhotoUrl"
             [name]="previewName"
@@ -31,7 +29,7 @@
           <div class="photo-copy">
             <strong>Profile photo</strong>
             <p class="photo-hint">PNG, JPEG, WEBP, or GIF up to 2 MB. A default avatar is used when no photo is set.</p>
-            <div class="photo-buttons">
+            <div class="photo-buttons" *ngIf="auth.canWriteFeature(auth.features.FEATURE_STUDENT_PHOTO)">
               <label class="btn-secondary file-btn" [class.disabled]="loading || uploadingPhoto">
                 <i class="fa-solid fa-camera" aria-hidden="true"></i>
                 {{ uploadingPhoto ? 'Uploading…' : (displayPhotoUrl ? 'Replace photo' : 'Upload photo') }}

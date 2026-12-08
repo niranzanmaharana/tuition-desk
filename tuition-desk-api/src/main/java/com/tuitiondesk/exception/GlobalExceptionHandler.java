@@ -40,7 +40,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<Map<String, String>> handleAccessDenied(AccessDeniedException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "Access denied"));
+        String message = ex.getMessage() != null && !ex.getMessage().isBlank()
+                ? ex.getMessage()
+                : "Access denied";
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", message));
     }
 
     @ExceptionHandler(Exception.class)

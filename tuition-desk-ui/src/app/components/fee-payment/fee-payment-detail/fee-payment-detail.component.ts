@@ -2,7 +2,9 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FeePayment } from '../../../models/fee-payment.model';
+import { AuthService } from '../../../services/auth.service';
 import { FeePaymentService } from '../../../services/fee-payment.service';
+import { ToastService } from '../../../services/toast.service';
 import { EtDatePipe } from '../../../shared/date/et-date.pipe';
 
 @Component({
@@ -16,17 +18,18 @@ export class FeePaymentDetailComponent implements OnInit {
   payment: FeePayment | null = null;
   loading = false;
   downloading = false;
-  errorMessage = '';
 
   constructor(
     private route: ActivatedRoute,
-    private feePaymentService: FeePaymentService
+    private feePaymentService: FeePaymentService,
+    public auth: AuthService,
+    private toast: ToastService
   ) {}
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!id) {
-      this.errorMessage = 'Payment not found';
+      this.toast.error('Payment not found');
       return;
     }
     this.loadPayment(id);
@@ -44,7 +47,7 @@ export class FeePaymentDetailComponent implements OnInit {
       error: (error) => {
         console.error('Error downloading receipt:', error);
         this.downloading = false;
-        this.errorMessage = error.error?.message || 'Could not download receipt';
+        this.toast.error(error.error?.message || 'Could not download receipt');
       }
     });
   }
@@ -58,7 +61,7 @@ export class FeePaymentDetailComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error loading payment:', error);
-        this.errorMessage = 'Could not load payment';
+        this.toast.error('Could not load payment');
         this.loading = false;
       }
     });

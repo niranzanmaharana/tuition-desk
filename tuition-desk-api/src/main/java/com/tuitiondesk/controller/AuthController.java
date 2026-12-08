@@ -6,8 +6,10 @@ import com.tuitiondesk.view.LoginRequestView;
 import com.tuitiondesk.view.UpdateProfileRequestView;
 import com.tuitiondesk.service.AuthService;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -32,6 +34,16 @@ public class AuthController {
     @PutMapping("/profile")
     public ResponseEntity<AuthResponseView> updateProfile(@Valid @RequestBody UpdateProfileRequestView request) {
         return ResponseEntity.ok(authService.updateProfile(request));
+    }
+
+    @PostMapping(value = "/profile/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<AuthResponseView> uploadPhoto(@RequestParam("file") MultipartFile file) {
+        return ResponseEntity.ok(authService.uploadPhoto(file));
+    }
+
+    @DeleteMapping("/profile/photo")
+    public ResponseEntity<AuthResponseView> clearPhoto() {
+        return ResponseEntity.ok(authService.clearPhoto());
     }
 
     @PutMapping("/password")

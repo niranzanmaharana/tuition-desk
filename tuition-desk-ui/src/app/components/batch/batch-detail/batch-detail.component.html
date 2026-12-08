@@ -1,6 +1,5 @@
 <div class="detail-page">
   <div *ngIf="loading" class="loading">Loading batch...</div>
-  <div *ngIf="errorMessage" class="error banner">{{ errorMessage }}</div>
 
   <ng-container *ngIf="!loading && batch">
     <div class="header">
@@ -13,7 +12,7 @@
       </div>
       <div class="header-actions">
         <a
-          *ngIf="auth.canManageOps() && batch.status === 'ACTIVE'"
+          *ngIf="auth.canWriteFeature(auth.features.FEATURE_ENROLLMENT_BULK) && batch.status === 'ACTIVE'"
           [routerLink]="['/enrollments/bulk']"
           [queryParams]="{ batchId: batch.id }"
           class="btn-primary"
@@ -22,7 +21,7 @@
           Enroll students
         </a>
         <a
-          *ngIf="auth.canManageOps()"
+          *ngIf="auth.canWriteFeature(auth.features.FEATURE_BATCHES)"
           [routerLink]="['/batches', batch.id, 'edit']"
           class="btn-secondary"
         >
@@ -82,7 +81,7 @@
       <div class="section-header">
         <h3>Students ({{ enrollments.length }})</h3>
         <a
-          *ngIf="auth.canManageOps() && batch.status === 'ACTIVE'"
+          *ngIf="auth.canWriteFeature(auth.features.FEATURE_ENROLLMENT_BULK) && batch.status === 'ACTIVE'"
           [routerLink]="['/enrollments/bulk']"
           [queryParams]="{ batchId: batch.id }"
           class="btn-secondary btn-sm"

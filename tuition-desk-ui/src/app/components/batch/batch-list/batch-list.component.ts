@@ -8,11 +8,13 @@ import { LIST_PAGE_SIZE } from '../../../models/page.model';
 import { AuthService } from '../../../services/auth.service';
 import { BatchService } from '../../../services/batch.service';
 import { CourseService } from '../../../services/course.service';
+import { ToastService } from '../../../services/toast.service';
 import { formatEtDate } from '../../../shared/date/date-format';
 import { DataGridCellDirective } from '../../../shared/data-grid/data-grid-cell.directive';
 import { DataGridContextMenuDirective } from '../../../shared/data-grid/data-grid-context-menu.directive';
 import { DataGridComponent } from '../../../shared/data-grid/data-grid.component';
 import { DataGridColumn } from '../../../shared/data-grid/data-grid.types';
+import { FloatingFilterPanelComponent } from '../../../shared/floating-filter-panel/floating-filter-panel.component';
 import { PageSizeSelectComponent } from '../../../shared/page-size-select/page-size-select.component';
 import { displaySchedule } from '../../../shared/schedule/schedule-format';
 import { ScheduleViewComponent } from '../../../shared/schedule/schedule-view.component';
@@ -24,6 +26,7 @@ import { ScheduleViewComponent } from '../../../shared/schedule/schedule-view.co
     CommonModule,
     RouterLink,
     ReactiveFormsModule,
+    FloatingFilterPanelComponent,
     PageSizeSelectComponent,
     ScheduleViewComponent,
     DataGridComponent,
@@ -44,8 +47,6 @@ export class BatchListComponent implements OnInit {
   totalElements = 0;
   visibleCount = 0;
   columnFiltered = false;
-  filtersVisible = false;
-
   readonly columns: DataGridColumn<Batch>[] = [
     {
       key: 'name',
@@ -120,7 +121,8 @@ export class BatchListComponent implements OnInit {
     private batchService: BatchService,
     private courseService: CourseService,
     private fb: FormBuilder,
-    public auth: AuthService
+    public auth: AuthService,
+    private toast: ToastService
   ) {
     this.filterForm = this.fb.group({
       name: [''],
@@ -136,10 +138,6 @@ export class BatchListComponent implements OnInit {
       error: (error) => console.error('Error loading courses:', error)
     });
     this.reload();
-  }
-
-  toggleFilters(): void {
-    this.filtersVisible = !this.filtersVisible;
   }
 
   hasActiveListFilters(): boolean {
@@ -198,7 +196,7 @@ export class BatchListComponent implements OnInit {
       next: () => this.reload(),
       error: (error) => {
         console.error('Error deactivating batch:', error);
-        alert(error.error?.message || error.error || 'Error deactivating batch');
+        this.toast.error(error.error?.message || error.error || 'Error deactivating batch');
       }
     });
   }

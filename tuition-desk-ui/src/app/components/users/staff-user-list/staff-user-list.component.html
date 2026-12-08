@@ -4,20 +4,18 @@
       <div>
         <h2>Staff users</h2>
         <p class="et-form-page__lede">
-          Create managers and registrars for this institute. Roles and permissions are fixed —
-          Org Admin, Manager, and Registrar.
+          Create staff accounts for this institute. Staff can only use features you grant them
+          from this organization's entitled modules.
         </p>
       </div>
     </header>
 
-    <div *ngIf="errorMessage" class="error banner">{{ errorMessage }}</div>
-    <div *ngIf="successMessage" class="success banner">{{ successMessage }}</div>
     <div *ngIf="loading" class="muted banner">Loading…</div>
 
     <section class="et-form-shell" *ngIf="!loading">
       <div class="et-form-section__head">
         <h3>Current staff</h3>
-        <p>You cannot change your own role or deactivate yourself.</p>
+        <p>You cannot deactivate yourself. Org Admin is managed by the platform.</p>
       </div>
 
       <div class="table-wrap" *ngIf="staff.length; else emptyStaff">
@@ -35,18 +33,7 @@
             <tr *ngFor="let user of staff">
               <td><span class="username">{{ user.username }}</span></td>
               <td>{{ user.fullName || '—' }}</td>
-              <td>
-                <span *ngIf="isSelf(user)" class="role-label">{{ labelFor(user.role) }}</span>
-                <select
-                  *ngIf="!isSelf(user)"
-                  class="form-control form-control--sm role-select"
-                  [disabled]="user.status !== 'ACTIVE'"
-                  [ngModel]="user.role"
-                  (ngModelChange)="onRoleChange(user, $event)"
-                >
-                  <option *ngFor="let role of roles" [value]="role">{{ roleLabels[role] }}</option>
-                </select>
-              </td>
+              <td><span class="role-label">{{ labelFor(user.role) }}</span></td>
               <td>
                 <span
                   class="status-badge"
@@ -60,8 +47,16 @@
                 <button
                   type="button"
                   class="btn-secondary btn-sm"
-                  *ngIf="user.status === 'ACTIVE'"
-                  [disabled]="user.id === auth.getSession()?.userId"
+                  *ngIf="user.role === 'STAFF' && user.status === 'ACTIVE' && auth.canWriteFeature(auth.features.FEATURE_STAFF_PERMISSIONS)"
+                  (click)="openPermissions(user)"
+                >
+                  Permissions
+                </button>
+                <button
+                  type="button"
+                  class="btn-secondary btn-sm"
+                  *ngIf="user.status === 'ACTIVE' && user.role === 'STAFF' && auth.canWriteFeature(auth.features.FEATURE_STAFF_USERS)"
+                  [disabled]="isSelf(user)"
                   (click)="deactivate(user)"
                 >
                   Deactivate
@@ -76,10 +71,50 @@
       </ng-template>
     </section>
 
-    <section class="et-form-shell">
+    <section class="et-form-shell" *ngIf="editingUser && auth.canWriteFeature(auth.features.FEATURE_STAFF_PERMISSIONS)">
+      <div class="et-form-section__head">
+        <h3>Permissions · {{ editingUser.username }}</h3>
+        <p>Off / READ / WRITE for each entitled feature assignable to staff.</p>
+      </div>
+
+      <div class="perm-list" *ngIf="assignableFeatures.length; else noFeatures">
+        <div class="perm-row" *ngFor="let feature of assignableFeatures">
+          <div class="perm-label">
+            <strong>{{ feature.name }}</strong>
+            <code>{{ feature.code }}</code>
+          </div>
+          <select
+            class="form-control perm-select"
+            [ngModel]="accessFor(feature.code)"
+            (ngModelChange)="setAccess(feature.code, $event)"
+          >
+            <option value="">Off</option>
+            <option value="READ" *ngIf="feature.supportsRead !== false">READ</option>
+            <option value="WRITE" *ngIf="feature.supportsWrite">WRITE</option>
+          </select>
+        </div>
+      </div>
+      <ng-template #noFeatures>
+        <p class="muted">No assignable features are entitled for this institute yet.</p>
+      </ng-template>
+
+      <div class="et-form-footer">
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="savingPermissions"
+          (click)="savePermissions()"
+        >
+          {{ savingPermissions ? 'Saving…' : 'Save permissions' }}
+        </button>
+        <button type="button" class="btn-cancel" (click)="cancelPermissions()">Cancel</button>
+      </div>
+    </section>
+
+    <section class="et-form-shell" *ngIf="auth.canWriteFeature(auth.features.FEATURE_STAFF_USERS)">
       <div class="et-form-section__head">
         <h3>Add staff user</h3>
-        <p>New accounts can sign in immediately with the password you set.</p>
+        <p>New accounts sign in with the password you set. Optionally set permissions below.</p>
       </div>
 
       <form class="create-form" [formGroup]="createForm" (ngSubmit)="onCreate()">
@@ -113,15 +148,32 @@
           </div>
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label for="staffFullName">Full name</label>
-            <input id="staffFullName" type="text" class="form-control" formControlName="fullName" />
+        <div class="form-group">
+          <label for="staffFullName">Full name</label>
+          <input id="staffFullName" type="text" class="form-control" formControlName="fullName" />
+        </div>
+
+        <div
+          class="perm-list create-perms"
+          *ngIf="assignableFeatures.length && auth.canWriteFeature(auth.features.FEATURE_STAFF_PERMISSIONS)"
+        >
+          <div class="et-form-section__head">
+            <h3>Initial permissions</h3>
+            <p>Optional — you can change these later.</p>
           </div>
-          <div class="form-group">
-            <label for="staffRole">Role *</label>
-            <select id="staffRole" class="form-control" formControlName="role">
-              <option *ngFor="let role of roles" [value]="role">{{ roleLabels[role] }}</option>
+          <div class="perm-row" *ngFor="let feature of assignableFeatures">
+            <div class="perm-label">
+              <strong>{{ feature.name }}</strong>
+            </div>
+            <select
+              class="form-control perm-select"
+              [ngModel]="accessFor(feature.code)"
+              [ngModelOptions]="{ standalone: true }"
+              (ngModelChange)="setAccess(feature.code, $event)"
+            >
+              <option value="">Off</option>
+              <option value="READ" *ngIf="feature.supportsRead !== false">READ</option>
+              <option value="WRITE" *ngIf="feature.supportsWrite">WRITE</option>
             </select>
           </div>
         </div>
@@ -135,7 +187,7 @@
               [class.fa-user-plus]="!saving"
               aria-hidden="true"
             ></i>
-            {{ saving ? 'Creating…' : 'Create user' }}
+            {{ saving ? 'Creating…' : 'Create staff' }}
           </button>
         </div>
       </form>

@@ -11,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Ensures {@code user_account.role} can store the current Role enum values, then remaps legacy names.
- * MySQL often stored the old values as ENUM(...); writing ORG_ADMIN/MANAGER then caused "Data truncated".
  * Must run before {@link DataInitializer}.
  */
 @Component
@@ -40,21 +39,21 @@ public class RoleDataMigrator implements CommandLineRunner {
             return;
         }
 
-        // Force a plain string column so new role codes are never truncated by a stale MySQL ENUM.
         jdbcTemplate.execute(
                 "ALTER TABLE user_account MODIFY COLUMN role VARCHAR(30) NOT NULL");
 
         int admin = jdbcTemplate.update(
                 "UPDATE user_account SET role = 'ORG_ADMIN' WHERE role = 'ADMIN'");
-        int finance = jdbcTemplate.update(
-                "UPDATE user_account SET role = 'REGISTRAR' WHERE role = 'FINANCE'");
-        int reports = jdbcTemplate.update(
-                "UPDATE user_account SET role = 'MANAGER' WHERE role = 'REPORTS'");
+        int toStaff = jdbcTemplate.update(
+                """
+                UPDATE user_account SET role = 'STAFF'
+                WHERE role IN ('MANAGER', 'REGISTRAR', 'FINANCE', 'REPORTS')
+                """);
 
-        if (admin + finance + reports > 0) {
+        if (admin + toStaff > 0) {
             log.info(
-                    "Migrated legacy roles: ADMIN→ORG_ADMIN ({}), FINANCE→REGISTRAR ({}), REPORTS→MANAGER ({})",
-                    admin, finance, reports);
+                    "Migrated legacy roles: ADMIN→ORG_ADMIN ({}), MANAGER/REGISTRAR/FINANCE/REPORTS→STAFF ({})",
+                    admin, toStaff);
         } else {
             log.info("user_account.role ensured as VARCHAR(30); no legacy role rows to remap");
         }

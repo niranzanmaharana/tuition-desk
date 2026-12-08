@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Tenant, UserAccount } from '../../../models/auth.model';
 import { TenantService } from '../../../services/tenant.service';
+import { ToastService } from '../../../services/toast.service';
 import { PasswordInputComponent } from '../../../shared/password-input/password-input.component';
 
 @Component({
@@ -17,6 +18,7 @@ export class TenantAdminsComponent implements OnInit {
   private readonly tenantService = inject(TenantService);
   private readonly route = inject(ActivatedRoute);
   private readonly fb = inject(FormBuilder);
+  private readonly toast = inject(ToastService);
 
   tenantId: number | null = null;
   tenant: Tenant | null = null;
@@ -24,8 +26,6 @@ export class TenantAdminsComponent implements OnInit {
   loading = true;
   creating = false;
   submitted = false;
-  errorMessage = '';
-  successMessage = '';
 
   createForm = this.fb.group({
     username: ['admin', Validators.required],
@@ -37,7 +37,7 @@ export class TenantAdminsComponent implements OnInit {
     const idParam = this.route.snapshot.paramMap.get('id');
     if (!idParam) {
       this.loading = false;
-      this.errorMessage = 'Institute not found';
+      this.toast.error('Institute not found');
       return;
     }
     this.tenantId = Number(idParam);
@@ -53,7 +53,6 @@ export class TenantAdminsComponent implements OnInit {
       return;
     }
     this.loading = true;
-    this.errorMessage = '';
     this.tenantService.get(this.tenantId).subscribe({
       next: tenant => {
         this.tenant = tenant;
@@ -64,13 +63,13 @@ export class TenantAdminsComponent implements OnInit {
           },
           error: err => {
             this.loading = false;
-            this.errorMessage = err?.error?.message || 'Could not load admins';
+            this.toast.error(err?.error?.message || 'Could not load admins');
           }
         });
       },
       error: err => {
         this.loading = false;
-        this.errorMessage = err?.error?.message || 'Could not load institute';
+        this.toast.error(err?.error?.message || 'Could not load institute');
       }
     });
   }
@@ -80,8 +79,6 @@ export class TenantAdminsComponent implements OnInit {
       return;
     }
     this.submitted = true;
-    this.errorMessage = '';
-    this.successMessage = '';
     if (this.createForm.invalid) {
       return;
     }
@@ -96,13 +93,13 @@ export class TenantAdminsComponent implements OnInit {
       next: () => {
         this.creating = false;
         this.submitted = false;
-        this.successMessage = 'Tenant admin created';
+        this.toast.success('Tenant admin created');
         this.createForm.reset({ username: 'admin', password: '', fullName: '' });
         this.load();
       },
       error: err => {
         this.creating = false;
-        this.errorMessage = err?.error?.message || 'Could not create admin';
+        this.toast.error(err?.error?.message || 'Could not create admin');
       }
     });
   }

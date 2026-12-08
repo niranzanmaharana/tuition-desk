@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Course } from '../../../models/course.model';
 import { BatchService } from '../../../services/batch.service';
 import { CourseService } from '../../../services/course.service';
+import { ToastService } from '../../../services/toast.service';
 import { DateInputComponent } from '../../../shared/date-input/date-input.component';
 import { ScheduleInputComponent } from '../../../shared/schedule/schedule-input.component';
 import { isValidTime, parseSchedule } from '../../../shared/schedule/schedule-format';
@@ -23,14 +24,14 @@ export class BatchFormComponent implements OnInit {
   loading = false;
   isEdit = false;
   batchId: number | null = null;
-  errorMessage = '';
 
   constructor(
     private fb: FormBuilder,
     private batchService: BatchService,
     private courseService: CourseService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private toast: ToastService
   ) {
     this.batchForm = this.fb.group({
       courseId: ['', Validators.required],
@@ -54,7 +55,7 @@ export class BatchFormComponent implements OnInit {
       next: (data) => {
         this.courses = data.filter((course) => course.status === 'ACTIVE' || this.isEdit);
         if (!this.courses.length) {
-          this.errorMessage = 'Create an active course before adding a batch.';
+          this.toast.error('Create an active course before adding a batch.');
         }
       },
       error: (error) => console.error('Error loading courses:', error)
@@ -83,7 +84,7 @@ export class BatchFormComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error loading batch:', error);
-        this.errorMessage = 'Could not load batch';
+        this.toast.error('Could not load batch');
         this.loading = false;
       }
     });
@@ -91,7 +92,6 @@ export class BatchFormComponent implements OnInit {
 
   onSubmit(): void {
     this.submitted = true;
-    this.errorMessage = '';
     if (this.batchForm.invalid) {
       return;
     }
@@ -99,26 +99,26 @@ export class BatchFormComponent implements OnInit {
     const startDate = this.batchForm.value.startDate || null;
     const endDate = this.batchForm.value.endDate || null;
     if (startDate && endDate && endDate < startDate) {
-      this.errorMessage = 'End date cannot be before start date';
+      this.toast.error('End date cannot be before start date');
       return;
     }
 
     const scheduleRaw = this.batchForm.value.schedule || null;
     const schedule = parseSchedule(scheduleRaw);
     if ((schedule.startTime && !isValidTime(schedule.startTime)) || (schedule.endTime && !isValidTime(schedule.endTime))) {
-      this.errorMessage = 'Schedule times must use 24-hour HH:mm';
+      this.toast.error('Schedule times must use 24-hour HH:mm');
       return;
     }
     if (schedule.startTime && schedule.endTime && schedule.endTime <= schedule.startTime) {
-      this.errorMessage = 'Schedule end time must be after start time';
+      this.toast.error('Schedule end time must be after start time');
       return;
     }
     if ((schedule.startTime || schedule.endTime) && !schedule.days.length) {
-      this.errorMessage = 'Select at least one day for the schedule';
+      this.toast.error('Select at least one day for the schedule');
       return;
     }
     if (schedule.days.length && !schedule.startTime) {
-      this.errorMessage = 'Select a start time for the schedule';
+      this.toast.error('Select a start time for the schedule');
       return;
     }
 
@@ -140,7 +140,7 @@ export class BatchFormComponent implements OnInit {
       next: () => this.router.navigate(['/batches']),
       error: (error) => {
         console.error('Error saving batch:', error);
-        this.errorMessage = error.error?.message || error.error || 'Error saving batch';
+        this.toast.error(error.error?.message || error.error || 'Error saving batch');
         this.loading = false;
       }
     });

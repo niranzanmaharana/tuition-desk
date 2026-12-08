@@ -19,5 +19,14 @@ public class AuthResponseView {
     private String tenantName;
     private boolean hasLogo;
     private String logoUrl;
+    private boolean hasPhoto;
+    /** Public URL path for the photo, e.g. {@code /uploads/users/user-12.jpg}. */
+    private String photoUrl;
+
+    /** Feature codes the user may use (Org Admin = all entitled; Staff = granted). */
+    private java.util.List<String> entitledFeatures = new java.util.ArrayList<>();
+
+    /** Per-feature READ/WRITE access for the current user. */
+    private java.util.Map<String, String> featureAccess = new java.util.LinkedHashMap<>();
 
 }

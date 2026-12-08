@@ -188,7 +188,7 @@ Unique business key: `(studentId, paymentMonth)`.
 | notes | String | Optional |
 | createdDate | LocalDateTime | |
 
-Unique: `(teacherId, paymentMonth)`.
+Allocation: months are filled sequentially from `joinDate` (fee-style); multiple receipts may exist for a partially paid month.
 
 ### 2.9 User & Role (auth)
 

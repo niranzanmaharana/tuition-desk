@@ -1,0 +1,288 @@
+<div class="reports-container">
+  <div class="header">
+    <div>
+      <h2>Salary sheet</h2>
+      <p class="lede">Year grid of teacher salary status by month — same layout as the student fee sheet.</p>
+    </div>
+    <div class="header-actions">
+      <a
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_SALARY_RECORD)"
+        routerLink="/salaries/new"
+        class="btn-secondary"
+      >
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        Record salary
+      </a>
+      <a
+        *ngIf="auth.hasFeature(auth.features.FEATURE_TEACHER_CRUD)"
+        routerLink="/teachers"
+        class="btn-secondary"
+      >
+        <i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i>
+        Teachers
+      </a>
+    </div>
+  </div>
+
+  <div class="toolbar" [formGroup]="filterForm">
+    <div class="filter-group year-group">
+      <label for="year">Year</label>
+      <div class="year-nav">
+        <button
+          type="button"
+          class="year-step-btn"
+          title="Previous year"
+          [disabled]="!canShiftYear(-1)"
+          (click)="shiftYear(-1)"
+        >
+          <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+        </button>
+        <input id="year" type="number" formControlName="year" class="form-control form-control--sm" min="2020" max="2100">
+        <button
+          type="button"
+          class="year-step-btn"
+          title="Next year"
+          [disabled]="!canShiftYear(1)"
+          (click)="shiftYear(1)"
+        >
+          <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+    <button type="button" class="btn-primary" (click)="reload()">
+      <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+      Refresh
+    </button>
+  </div>
+
+  <div *ngIf="loading" class="loading">Loading salary sheet...</div>
+
+  <ng-container *ngIf="!loading && salarySheet">
+    <div class="legend">
+      <span class="legend-item">
+        <span class="swatch paid"></span>
+        Paid ({{ salarySheet.paidCellCount }})
+      </span>
+      <span class="legend-item">
+        <span class="swatch partial"></span>
+        Partial ({{ salarySheet.partialCellCount || 0 }})
+      </span>
+      <span class="legend-item">
+        <span class="swatch pending"></span>
+        Pending ({{ salarySheet.pendingCellCount }})
+      </span>
+      <span class="legend-item">
+        <span class="swatch na"></span>
+        Before join date
+      </span>
+      <span class="legend-item">
+        <span class="join-badge legend-join">J</span>
+        Join month
+      </span>
+      <span class="legend-item legend-hint">
+        <i class="fa-solid fa-hand-pointer" aria-hidden="true"></i>
+        Tap teacher name for full details · Due / Partial to record salary
+      </span>
+    </div>
+
+    <div *ngIf="salarySheet.rows.length === 0" class="empty-state">
+      <p>No active teachers yet.</p>
+      <a
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_TEACHER_CRUD)"
+        routerLink="/teachers/new"
+        class="btn-primary"
+      >Add teacher</a>
+    </div>
+
+    <div
+      *ngIf="salarySheet.rows.length > 0"
+      class="sheet-wrap"
+      [style.--student-col-width.px]="teacherColWidthPx"
+    >
+      <table class="sheet-table">
+        <thead>
+          <tr>
+            <th class="sticky-col student-col">Teacher</th>
+            <th *ngFor="let label of salarySheet.monthLabels" class="month-col">{{ label }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of salarySheet.rows">
+            <td class="sticky-col student-col">
+              <button
+                type="button"
+                class="row-identity"
+                [title]="'View details for ' + row.teacherName"
+                (click)="openTeacherDetails(row, $event)"
+              >
+                <div class="student-name-row">
+                  <span class="student-name">{{ row.teacherName }}</span>
+                  <i class="fa-solid fa-circle-info row-identity__hint" aria-hidden="true"></i>
+                </div>
+                <div class="student-meta" *ngIf="teacherMeta(row)">{{ teacherMeta(row) }}</div>
+                <div
+                  class="spillover-note"
+                  *ngIf="spilloverNote(row)"
+                >{{ spilloverNote(row) }}</div>
+              </button>
+            </td>
+            <td *ngFor="let cell of row.cells" class="month-col">
+              <button
+                type="button"
+                class="status-cell"
+                [class.paid]="cell.status === 'PAID'"
+                [class.partial]="cell.status === 'PARTIAL'"
+                [class.pending]="cell.status === 'PENDING'"
+                [class.na]="cell.status === 'NA'"
+                [class.join-month]="cell.joinMonth"
+                [class.payable]="canPayCell(cell)"
+                [disabled]="!canPayCell(cell) || payOpening"
+                [title]="cellTitle(cell, row)"
+                (click)="openPayDialog(row, cell, $event)"
+              >
+                <span class="join-badge" *ngIf="cell.joinMonth" title="Joined this month">J</span>
+                <span class="cell-mark" aria-hidden="true">
+                  <i class="fa-solid"
+                     [class.fa-check]="cell.status === 'PAID'"
+                     [class.fa-circle-half-stroke]="cell.status === 'PARTIAL'"
+                     [class.fa-minus]="cell.status === 'PENDING'"
+                     [class.fa-ban]="cell.status === 'NA'"></i>
+                </span>
+                <span class="cell-amount" *ngIf="cell.status === 'PAID' || cell.status === 'PARTIAL'">
+                  {{ cell.amountPaid | currency:'INR':'symbol':'1.0-0' }}
+                </span>
+                <span class="cell-amount muted" *ngIf="cell.status === 'PENDING'">Due</span>
+                <span class="cell-amount muted" *ngIf="cell.status === 'NA'">N/A</span>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </ng-container>
+
+  <div class="pay-overlay" *ngIf="detailRow" (click)="closeTeacherDetails()">
+    <div class="pay-panel row-detail-panel" role="dialog" aria-modal="true" aria-labelledby="teacherDetailTitle" (click)="$event.stopPropagation()">
+      <div class="pay-panel__header">
+        <div>
+          <h3 id="teacherDetailTitle">{{ detailRow.teacherName }}</h3>
+          <p class="pay-panel__sub">Teacher details</p>
+        </div>
+        <button type="button" class="pay-panel__close" aria-label="Close" (click)="closeTeacherDetails()">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="row-detail-list">
+        <div class="row-detail-item">
+          <span>Monthly salary</span>
+          <strong>{{ detailRow.monthlySalary != null ? (detailRow.monthlySalary | currency:'INR':'symbol':'1.2-2') : '—' }}</strong>
+        </div>
+        <div class="row-detail-item">
+          <span>Join date</span>
+          <strong>{{ formatDateLabel(detailRow.joinDate) }}</strong>
+        </div>
+        <div class="row-detail-item">
+          <span>Salary from</span>
+          <strong>{{ detailRow.salaryStartMonth ? formatMonthLabel(detailRow.salaryStartMonth) : '—' }}</strong>
+        </div>
+        <div class="row-detail-item">
+          <span>Contact</span>
+          <strong>{{ detailRow.contactNumber || '—' }}</strong>
+        </div>
+        <div class="row-detail-item" *ngIf="spilloverNote(detailRow)">
+          <span>Other years</span>
+          <strong class="row-detail-note">{{ spilloverNote(detailRow) }}</strong>
+        </div>
+      </div>
+
+      <div class="pay-actions">
+        <a
+          class="btn-primary"
+          [routerLink]="['/teachers', detailRow.teacherId]"
+          (click)="closeTeacherDetails()"
+        >
+          <i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i>
+          Open teacher
+        </a>
+        <button type="button" class="btn-cancel" (click)="closeTeacherDetails()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pay-overlay" *ngIf="payDialog" (click)="closePayDialog()">
+    <div class="pay-panel" role="dialog" aria-modal="true" aria-labelledby="salaryPayTitle" (click)="$event.stopPropagation()">
+      <div class="pay-panel__header">
+        <div>
+          <h3 id="salaryPayTitle">Record salary</h3>
+          <p class="pay-panel__sub">{{ payDialog.row.teacherName }} · {{ payDialog.targetMonthLabel }}</p>
+        </div>
+        <button type="button" class="pay-panel__close" aria-label="Close" (click)="closePayDialog()">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="pay-allocation">
+        <div class="pay-allocation__row">
+          <span>Monthly salary</span>
+          <strong>{{ payDialog.allocation.monthlySalary | number:'1.2-2' }}</strong>
+        </div>
+        <div class="pay-allocation__row">
+          <span>Open month</span>
+          <strong>{{ formatMonthLabel(payDialog.allocation.nextPaymentMonth) }}</strong>
+        </div>
+        <div class="pay-allocation__row" *ngIf="payDialog.allocation.openMonthRemaining != null">
+          <span>Still due on open month</span>
+          <strong>{{ payDialog.allocation.openMonthRemaining | number:'1.2-2' }}</strong>
+        </div>
+        <div class="pay-allocation__row">
+          <span>Will apply to</span>
+          <span class="pay-months">
+            <span class="month-chip">{{ formatMonthLabel(payDialog.targetMonth) }}</span>
+          </span>
+        </div>
+      </div>
+
+      <form class="pay-form" [formGroup]="payForm" (ngSubmit)="submitPayDialog()">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="sheetAmountPaid">Amount *</label>
+            <input
+              id="sheetAmountPaid"
+              type="number"
+              formControlName="amountPaid"
+              class="form-control form-control--sm"
+              step="0.01"
+              min="0.01"
+              [attr.max]="payDialog.suggestedAmount"
+            >
+          </div>
+          <div class="form-group">
+            <label for="sheetPaymentMethod">Method *</label>
+            <select id="sheetPaymentMethod" formControlName="paymentMethod" class="form-control form-control--sm">
+              <option value="CASH">Cash</option>
+              <option value="ONLINE">Online</option>
+              <option value="BANK_TRANSFER">Bank Transfer</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="sheetNotes">Notes</label>
+          <textarea id="sheetNotes" formControlName="notes" class="form-control form-control--sm" rows="2"></textarea>
+        </div>
+        <p class="pay-hint">
+          Maximum ₹{{ payDialog.suggestedAmount | number:'1.2-2' }} for
+          {{ formatMonthLabel(payDialog.targetMonth) }}.
+          Record this month first; then record the next month separately.
+        </p>
+        <div class="pay-actions">
+          <button type="submit" class="btn-primary" [disabled]="payLoading || payForm.invalid">
+            <i class="fa-solid" [class.fa-spinner]="payLoading" [class.fa-spin]="payLoading" [class.fa-money-check-dollar]="!payLoading" aria-hidden="true"></i>
+            {{ payLoading ? 'Recording...' : 'Record salary' }}
+          </button>
+          <button type="button" class="btn-cancel" (click)="closePayDialog()" [disabled]="payLoading">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

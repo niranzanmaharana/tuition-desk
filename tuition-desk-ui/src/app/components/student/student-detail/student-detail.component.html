@@ -7,7 +7,7 @@
         <p class="lede">Profile, enrollment, and fee summary for {{ student.fullName }}.</p>
       </div>
       <div class="header-actions">
-        <a *ngIf="auth.canManageOps() && !student.enrolled && student.status === 'ACTIVE'"
+        <a *ngIf="auth.canWriteFeature(auth.features.FEATURE_ENROLLMENT) && !student.enrolled && student.status === 'ACTIVE'"
            [routerLink]="['/enrollments/new']"
            [queryParams]="{ studentId: student.id }"
            class="btn-primary">
@@ -15,7 +15,7 @@
           Enroll
         </a>
         <a
-          *ngIf="auth.canManageOps()"
+          *ngIf="auth.canWriteFeature(auth.features.FEATURE_STUDENT_EDIT)"
           [routerLink]="['/students', student.id, 'edit']"
           class="btn-secondary"
         >
@@ -132,7 +132,7 @@
               <a *ngIf="payment.id" class="entity-link" [routerLink]="['/fees', payment.id]">{{ payment.receiptNumber }}</a>
               <ng-container *ngIf="!payment.id">{{ payment.receiptNumber }}</ng-container>
             </td>
-            <td class="actions">
+            <td class="actions" *ngIf="auth.hasFeature(auth.features.FEATURE_FEE_RECEIPT)">
               <button
                 type="button"
                 class="btn-secondary btn-icon"

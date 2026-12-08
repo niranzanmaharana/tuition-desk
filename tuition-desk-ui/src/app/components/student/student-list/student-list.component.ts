@@ -6,12 +6,14 @@ import { LIST_PAGE_SIZE } from '../../../models/page.model';
 import { Student } from '../../../models/student.model';
 import { AuthService } from '../../../services/auth.service';
 import { StudentService } from '../../../services/student.service';
+import { ToastService } from '../../../services/toast.service';
 import { formatEtDate } from '../../../shared/date/date-format';
 import { DateInputComponent } from '../../../shared/date-input/date-input.component';
 import { DataGridCellDirective } from '../../../shared/data-grid/data-grid-cell.directive';
 import { DataGridContextMenuDirective } from '../../../shared/data-grid/data-grid-context-menu.directive';
 import { DataGridComponent } from '../../../shared/data-grid/data-grid.component';
 import { DataGridColumn } from '../../../shared/data-grid/data-grid.types';
+import { FloatingFilterPanelComponent } from '../../../shared/floating-filter-panel/floating-filter-panel.component';
 import { PageSizeSelectComponent } from '../../../shared/page-size-select/page-size-select.component';
 import { StudentAvatarComponent } from '../../../shared/student-avatar/student-avatar.component';
 
@@ -23,6 +25,7 @@ import { StudentAvatarComponent } from '../../../shared/student-avatar/student-a
     RouterLink,
     ReactiveFormsModule,
     DateInputComponent,
+    FloatingFilterPanelComponent,
     PageSizeSelectComponent,
     DataGridComponent,
     DataGridCellDirective,
@@ -43,7 +46,6 @@ export class StudentListComponent implements OnInit {
   totalElements = 0;
   visibleCount = 0;
   columnFiltered = false;
-  filtersVisible = false;
   selectedIds = new Set<number>();
 
   readonly columns: DataGridColumn<Student>[] = [
@@ -128,7 +130,8 @@ export class StudentListComponent implements OnInit {
     private studentService: StudentService,
     private fb: FormBuilder,
     private router: Router,
-    public auth: AuthService
+    public auth: AuthService,
+    private toast: ToastService
   ) {
     this.filterForm = this.fb.group({
       name: [''],
@@ -142,10 +145,6 @@ export class StudentListComponent implements OnInit {
 
   ngOnInit(): void {
     this.reload();
-  }
-
-  toggleFilters(): void {
-    this.filtersVisible = !this.filtersVisible;
   }
 
   hasActiveListFilters(): boolean {
@@ -265,7 +264,7 @@ export class StudentListComponent implements OnInit {
       next: () => this.reload(),
       error: (error) => {
         console.error('Error deleting student:', error);
-        alert('Error deleting student');
+        this.toast.error(error?.error?.message || 'Error deleting student');
       }
     });
   }

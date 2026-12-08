@@ -18,7 +18,6 @@
     </div>
   </header>
 
-  <p class="banner error" *ngIf="error">{{ error }}</p>
   <p class="banner muted" *ngIf="loading && !summary">Loading dashboard…</p>
 
   <ng-container *ngIf="summary as s">
@@ -257,19 +256,35 @@
     </div>
 
     <section class="quick-links" aria-label="Shortcuts">
-      <a routerLink="/students/new" class="btn-secondary">
+      <a
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_STUDENT_REGISTER)"
+        routerLink="/students/new"
+        class="btn-secondary"
+      >
         <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
         Register student
       </a>
-      <a routerLink="/fees/new" class="btn-secondary">
+      <a
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_FEE_RECORD)"
+        routerLink="/fees/new"
+        class="btn-secondary"
+      >
         <i class="fa-solid fa-receipt" aria-hidden="true"></i>
         Record payment
       </a>
-      <a routerLink="/reports" class="btn-secondary">
+      <a
+        *ngIf="auth.hasFeature(auth.features.FEATURE_FEE_SHEET)"
+        routerLink="/reports"
+        class="btn-secondary"
+      >
         <i class="fa-solid fa-table-cells" aria-hidden="true"></i>
         Payment sheet
       </a>
-      <a routerLink="/enrollments/bulk" class="btn-secondary">
+      <a
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_ENROLLMENT_BULK)"
+        routerLink="/enrollments/bulk"
+        class="btn-secondary"
+      >
         <i class="fa-solid fa-users" aria-hidden="true"></i>
         Bulk enroll
       </a>

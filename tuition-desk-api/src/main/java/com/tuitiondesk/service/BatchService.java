@@ -5,6 +5,7 @@ import com.tuitiondesk.view.PageResponseView;
 import com.tuitiondesk.entity.Batch;
 import com.tuitiondesk.entity.Course;
 import com.tuitiondesk.entity.Tenant;
+import com.tuitiondesk.entitlement.FeatureCodes;
 import com.tuitiondesk.repository.BatchRepository;
 import com.tuitiondesk.repository.CourseRepository;
 import com.tuitiondesk.repository.TenantRepository;
@@ -30,16 +31,20 @@ public class BatchService {
     private final BatchRepository batchRepository;
     private final CourseRepository courseRepository;
     private final TenantRepository tenantRepository;
+    private final EntitlementService entitlementService;
 
     public BatchService(BatchRepository batchRepository,
                         CourseRepository courseRepository,
-                        TenantRepository tenantRepository) {
+                        TenantRepository tenantRepository,
+                        EntitlementService entitlementService) {
         this.batchRepository = batchRepository;
         this.courseRepository = courseRepository;
         this.tenantRepository = tenantRepository;
+        this.entitlementService = entitlementService;
     }
 
     public BatchView createBatch(BatchView dto) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_BATCHES, true);
         Long tenantId = TenantContext.requireTenantId();
         Tenant tenant = requireTenant(tenantId);
         Course course = requireCourse(dto.getCourseId(), tenantId);
@@ -55,6 +60,7 @@ public class BatchService {
     }
 
     public List<BatchView> getAllBatches() {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_BATCHES, false);
         Long tenantId = TenantContext.requireTenantId();
         return batchRepository.findByTenantIdOrderByNameAsc(tenantId).stream()
                 .map(this::toDTO)
@@ -63,6 +69,7 @@ public class BatchService {
 
     public PageResponseView<BatchView> searchBatches(
             int page, int size, String name, String code, Long courseId, boolean includeInactive) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_BATCHES, false);
         Long tenantId = TenantContext.requireTenantId();
         int pageIndex = Math.max(page, 0);
         int pageSize = size > 0 ? Math.min(size, 100) : 20;
@@ -81,6 +88,7 @@ public class BatchService {
     }
 
     public List<BatchView> getActiveBatches() {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_BATCHES, false);
         Long tenantId = TenantContext.requireTenantId();
         return batchRepository.findByTenantIdAndStatusOrderByNameAsc(tenantId, "ACTIVE").stream()
                 .map(this::toDTO)
@@ -88,6 +96,7 @@ public class BatchService {
     }
 
     public List<BatchView> getBatchesByCourse(Long courseId) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_BATCHES, false);
         Long tenantId = TenantContext.requireTenantId();
         requireCourse(courseId, tenantId);
         return batchRepository.findByTenantIdAndCourseIdOrderByNameAsc(tenantId, courseId).stream()
@@ -96,10 +105,12 @@ public class BatchService {
     }
 
     public BatchView getBatchById(Long id) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_BATCHES, false);
         return toDTO(requireBatch(id));
     }
 
     public BatchView updateBatch(Long id, BatchView dto) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_BATCHES, true);
         Long tenantId = TenantContext.requireTenantId();
         Batch existing = requireBatch(id);
         Course course = requireCourse(dto.getCourseId(), tenantId);
@@ -124,6 +135,7 @@ public class BatchService {
     }
 
     public void deactivateBatch(Long id) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_BATCHES, true);
         Batch batch = requireBatch(id);
         batch.setStatus("INACTIVE");
         batchRepository.save(batch);

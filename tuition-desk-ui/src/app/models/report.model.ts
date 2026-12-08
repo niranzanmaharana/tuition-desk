@@ -63,6 +63,28 @@ export interface PaymentSheetQuery {
   enrollmentStatus?: 'ALL' | 'ENROLLED' | 'REGISTERED' | string;
 }
 
+export interface SalarySheetRow {
+  teacherId: number;
+  teacherName: string;
+  contactNumber?: string | null;
+  joinDate?: string | null;
+  salaryStartMonth?: string | null;
+  monthlySalary?: number | null;
+  cells: PaymentSheetCell[];
+  outsideYearPaidCount?: number;
+  outsideYearAmount?: number;
+  outsideYearMonths?: string[];
+}
+
+export interface SalarySheet {
+  year: number;
+  monthLabels: string[];
+  rows: SalarySheetRow[];
+  paidCellCount: number;
+  partialCellCount?: number;
+  pendingCellCount: number;
+}
+
 export interface DashboardMonthSnapshot {
   month: string;
   monthLabel: string;

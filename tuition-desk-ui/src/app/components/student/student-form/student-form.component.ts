@@ -6,6 +6,7 @@ import { switchMap, of } from 'rxjs';
 import { Student } from '../../../models/student.model';
 import { AuthService } from '../../../services/auth.service';
 import { StudentService } from '../../../services/student.service';
+import { ToastService } from '../../../services/toast.service';
 import { DateInputComponent } from '../../../shared/date-input/date-input.component';
 import { StudentAvatarComponent } from '../../../shared/student-avatar/student-avatar.component';
 
@@ -29,7 +30,6 @@ export class StudentFormComponent implements OnInit {
   uploadingPhoto = false;
   isEdit = false;
   studentId: number | null = null;
-  errorMessage = '';
   photoUrl: string | null = null;
   pendingPhoto: File | null = null;
   previewObjectUrl: string | null = null;
@@ -40,7 +40,8 @@ export class StudentFormComponent implements OnInit {
     private studentService: StudentService,
     private router: Router,
     private route: ActivatedRoute,
-    public auth: AuthService
+    public auth: AuthService,
+    private toast: ToastService
   ) {
     this.studentForm = this.fb.group({
       fullName: ['', Validators.required],
@@ -91,7 +92,7 @@ export class StudentFormComponent implements OnInit {
         this.loading = false;
       },
       error: (error) => {
-        this.errorMessage = error.error?.message || 'Could not load student';
+        this.toast.error(error.error?.message || 'Could not load student');
         this.loading = false;
       }
     });
@@ -101,16 +102,15 @@ export class StudentFormComponent implements OnInit {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
-    if (!file) {
+    if (!file || !this.auth.canWriteFeature(this.auth.features.FEATURE_STUDENT_PHOTO)) {
       return;
     }
-    this.errorMessage = '';
     if (file.size > 2 * 1024 * 1024) {
-      this.errorMessage = 'Photo must be 2 MB or smaller';
+      this.toast.error('Photo must be 2 MB or smaller');
       return;
     }
     if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type)) {
-      this.errorMessage = 'Photo must be a PNG, JPEG, WEBP, or GIF image';
+      this.toast.error('Photo must be a PNG, JPEG, WEBP, or GIF image');
       return;
     }
 
@@ -129,14 +129,13 @@ export class StudentFormComponent implements OnInit {
         },
         error: (error) => {
           this.uploadingPhoto = false;
-          this.errorMessage = error.error?.message || 'Could not upload photo';
+          this.toast.error(error.error?.message || 'Could not upload photo');
         }
       });
     }
   }
 
   removePhoto(): void {
-    this.errorMessage = '';
     this.pendingPhoto = null;
     this.clearPreviewUrl();
 
@@ -144,7 +143,7 @@ export class StudentFormComponent implements OnInit {
       this.photoUrl = null;
       return;
     }
-    if (!this.auth.canManageOps()) {
+    if (!this.auth.canWriteFeature(this.auth.features.FEATURE_STUDENT_PHOTO)) {
       return;
     }
 
@@ -156,14 +155,13 @@ export class StudentFormComponent implements OnInit {
       },
       error: (error) => {
         this.uploadingPhoto = false;
-        this.errorMessage = error.error?.message || 'Could not remove photo';
+        this.toast.error(error.error?.message || 'Could not remove photo');
       }
     });
   }
 
   onSubmit(): void {
     this.submitted = true;
-    this.errorMessage = '';
     if (this.studentForm.invalid) {
       return;
     }
@@ -192,7 +190,7 @@ export class StudentFormComponent implements OnInit {
       .subscribe({
         next: () => this.router.navigate(['/students']),
         error: (error) => {
-          this.errorMessage = error.error?.message || error.error || 'Error saving student';
+          this.toast.error(error.error?.message || error.error || 'Error saving student');
           this.loading = false;
         }
       });

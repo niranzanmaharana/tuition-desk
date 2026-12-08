@@ -26,16 +26,19 @@ public class TenantService {
     private final UserAccountRepository userAccountRepository;
     private final PasswordEncoder passwordEncoder;
     private final LogoStorageService logoStorageService;
+    private final EntitlementService entitlementService;
 
     public TenantService(
             TenantRepository tenantRepository,
             UserAccountRepository userAccountRepository,
             PasswordEncoder passwordEncoder,
-            LogoStorageService logoStorageService) {
+            LogoStorageService logoStorageService,
+            EntitlementService entitlementService) {
         this.tenantRepository = tenantRepository;
         this.userAccountRepository = userAccountRepository;
         this.passwordEncoder = passwordEncoder;
         this.logoStorageService = logoStorageService;
+        this.entitlementService = entitlementService;
     }
 
     @Transactional(readOnly = true)
@@ -56,7 +59,9 @@ public class TenantService {
         Tenant tenant = new Tenant(name, code);
         tenant.setStatus("ACTIVE");
         applyContactFields(tenant, request);
-        return toDto(tenantRepository.save(tenant));
+        Tenant saved = tenantRepository.save(tenant);
+        entitlementService.grantCoreToTenant(saved);
+        return toDto(saved);
     }
 
     /**

@@ -1,0 +1,114 @@
+<div class="et-form-page">
+  <div class="et-form-page__frame">
+    <header class="et-form-page__hero">
+      <div>
+        <a routerLink="/tenants" class="et-form-page__back">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Institutes
+        </a>
+        <h2>Module access</h2>
+        <p class="et-form-page__lede" *ngIf="tenant">
+          Enable packages for <strong>{{ tenant.name }}</strong>
+          <code class="code-pill" *ngIf="tenant.code">{{ tenant.code }}</code>
+        </p>
+        <p class="et-form-page__lede" *ngIf="!tenant && !loading">
+          Enable or disable purchased packages for this institute.
+        </p>
+      </div>
+      <div class="et-form-page__meta" *ngIf="tenant">
+        <a class="btn-secondary" [routerLink]="['/tenants', tenantId, 'edit']">
+          <i class="fa-solid fa-pen" aria-hidden="true"></i>
+          Edit institute
+        </a>
+      </div>
+    </header>
+
+    <div *ngIf="loading" class="muted banner">Loading module access…</div>
+
+    <section class="et-form-shell" *ngIf="!loading && tenant">
+      <div class="et-form-section__head">
+        <h3>Packages</h3>
+        <p>
+          Turn modules on or off for this institute. Sub-features are not configured here —
+          Org Admin decides which Staff users get access to each entitled feature.
+        </p>
+      </div>
+
+      <div class="entitlement-group" *ngIf="alwaysOnModules.length">
+        <h4 class="entitlement-group__title">Always on</h4>
+        <p class="muted entitlement-group__hint">Included for every institute and cannot be turned off.</p>
+        <div class="entitlement-module" *ngFor="let module of alwaysOnModules">
+          <div class="entitlement-module__row">
+            <label class="entitlement-toggle is-locked">
+              <input type="checkbox" [checked]="true" disabled />
+              <span>
+                <strong>{{ module.name }}</strong>
+                <span class="kind-pill">Always on</span>
+              </span>
+            </label>
+          </div>
+          <p class="muted entitlement-desc" *ngIf="module.description">{{ module.description }}</p>
+        </div>
+      </div>
+
+      <div class="entitlement-group" *ngIf="coreModules.length">
+        <h4 class="entitlement-group__title">Core</h4>
+        <p class="muted entitlement-group__hint">Enabled by default. Turn off only for dormant institutes.</p>
+        <div class="entitlement-module" *ngFor="let module of coreModules">
+          <div class="entitlement-module__row">
+            <label class="entitlement-toggle">
+              <input
+                type="checkbox"
+                [checked]="!!module.enabled"
+                (change)="onModuleToggle(module, $event)"
+              />
+              <span>
+                <strong>{{ module.name }}</strong>
+                <span class="kind-pill" *ngIf="module.defaultEnabled">Default on</span>
+              </span>
+            </label>
+          </div>
+          <p class="muted entitlement-desc" *ngIf="module.description">{{ module.description }}</p>
+        </div>
+      </div>
+
+      <div class="entitlement-group" *ngIf="addonModules.length">
+        <h4 class="entitlement-group__title">Add-ons</h4>
+        <p class="muted entitlement-group__hint">Disabled by default. Turn on only what this institute has purchased.</p>
+        <div class="entitlement-module" *ngFor="let module of addonModules">
+          <div class="entitlement-module__row">
+            <label class="entitlement-toggle">
+              <input
+                type="checkbox"
+                [checked]="!!module.enabled"
+                (change)="onModuleToggle(module, $event)"
+              />
+              <span>
+                <strong>{{ module.name }}</strong>
+                <span class="kind-pill kind-pill--advanced">Add-on</span>
+              </span>
+            </label>
+          </div>
+          <p class="muted entitlement-desc" *ngIf="module.description">{{ module.description }}</p>
+        </div>
+      </div>
+
+      <div class="et-form-footer">
+        <button type="button" class="btn-primary" [disabled]="saving" (click)="save()">
+          <i
+            class="fa-solid"
+            [class.fa-spinner]="saving"
+            [class.fa-spin]="saving"
+            [class.fa-floppy-disk]="!saving"
+            aria-hidden="true"
+          ></i>
+          {{ saving ? 'Saving…' : 'Save module access' }}
+        </button>
+        <a routerLink="/tenants" class="btn-cancel">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          Back to institutes
+        </a>
+      </div>
+    </section>
+  </div>
+</div>

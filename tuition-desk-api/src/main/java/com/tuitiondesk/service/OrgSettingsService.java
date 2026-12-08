@@ -5,6 +5,7 @@ import com.tuitiondesk.view.OrgSettingsResponseView;
 import com.tuitiondesk.view.UpdateOrgSettingsRequestView;
 import com.tuitiondesk.entity.Tenant;
 import com.tuitiondesk.entity.UserAccount;
+import com.tuitiondesk.entitlement.FeatureCodes;
 import com.tuitiondesk.repository.TenantRepository;
 import com.tuitiondesk.repository.UserAccountRepository;
 import com.tuitiondesk.security.JwtService;
@@ -21,25 +22,30 @@ public class OrgSettingsService {
     private final UserAccountRepository userAccountRepository;
     private final JwtService jwtService;
     private final LogoStorageService logoStorageService;
+    private final EntitlementService entitlementService;
 
     public OrgSettingsService(
             TenantRepository tenantRepository,
             UserAccountRepository userAccountRepository,
             JwtService jwtService,
-            LogoStorageService logoStorageService) {
+            LogoStorageService logoStorageService,
+            EntitlementService entitlementService) {
         this.tenantRepository = tenantRepository;
         this.userAccountRepository = userAccountRepository;
         this.jwtService = jwtService;
         this.logoStorageService = logoStorageService;
+        this.entitlementService = entitlementService;
     }
 
     @Transactional(readOnly = true)
     public OrgSettingsResponseView getSettings() {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_INSTITUTE_PROFILE, false);
         return toDto(requireTenant(), logoStorageService);
     }
 
     @Transactional
     public AuthResponseView updateSettings(UpdateOrgSettingsRequestView request) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_INSTITUTE_PROFILE, true);
         Tenant tenant = requireTenant();
         applyDetails(tenant, request);
         tenantRepository.save(tenant);
@@ -48,6 +54,7 @@ public class OrgSettingsService {
 
     @Transactional
     public AuthResponseView uploadLogo(MultipartFile file) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_INSTITUTE_LOGO, true);
         Tenant tenant = requireTenant();
         logoStorageService.storeLogo(tenant, file);
         tenantRepository.save(tenant);
@@ -56,6 +63,7 @@ public class OrgSettingsService {
 
     @Transactional
     public AuthResponseView clearLogo() {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_INSTITUTE_LOGO, true);
         Tenant tenant = requireTenant();
         logoStorageService.clearLogo(tenant);
         tenantRepository.save(tenant);
@@ -64,6 +72,9 @@ public class OrgSettingsService {
 
     @Transactional(readOnly = true)
     public LogoPayload getLogo() {
+        entitlementService.requireAnyFeature(false,
+                FeatureCodes.FEATURE_INSTITUTE_LOGO,
+                FeatureCodes.FEATURE_INSTITUTE_PROFILE);
         Tenant tenant = requireTenant();
         return new LogoPayload(
                 logoStorageService.readLogoBytes(tenant),
@@ -125,6 +136,10 @@ public class OrgSettingsService {
         response.setTenantName(tenant.getName());
         response.setHasLogo(tenant.hasLogo());
         response.setLogoUrl(logoStorageService.toPublicUrl(tenant.getLogoPath()));
+        response.setHasPhoto(user.hasPhoto());
+        var access = entitlementService.resolveFeatureAccessForUser(user);
+        response.setFeatureAccess(access);
+        response.setEntitledFeatures(new java.util.ArrayList<>(access.keySet()));
         response.setToken(jwtService.generateToken(refreshed));
         return response;
     }

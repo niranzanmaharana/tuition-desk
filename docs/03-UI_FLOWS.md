@@ -12,6 +12,8 @@ Canonical permissions: [05-AUTH_RBAC.md](05-AUTH_RBAC.md).
 | Reports / dashboard | — | Read | Read | Read |
 | Subjects / courses / batches | — | Full | Full | Read |
 | Students | — | Full | Full | Register + view enrolled |
+| Teachers | — | Full | Full | Read |
+| Salary payments | — | Full | Full | Record |
 | Enrollments | — | Full | Full | — |
 | Fee payments | — | Full | Full | Record |
 | Activity logs | — | All | Own only | Own only |
@@ -25,7 +27,7 @@ Header shows **tenant name** for tenant users. Unauthenticated users see only Lo
 ### 2.1 Auth & platform
 - **Login** — username, password (tenant inferred); tenant users → Students; PLATFORM_ADMIN → Tenants.
 - **Tenants** (PLATFORM_ADMIN) — list/create/deactivate; action to set first ORG_ADMIN credentials.
-- **Update profile** (`/profile`) — page showing all account fields; **first/last name** editable; username, role, tenant name/code **read-only**. Opened from the account menu.
+- **Update profile** (`/profile`) — page showing all account fields; **first/last name** and **profile photo** editable; username, role, tenant name/code **read-only**. Opened from the account menu.
 - **Change password** (`/change-password`) — dedicated page (not a dialog) from the account menu.
 
 ### 2.2 Masters
@@ -40,9 +42,14 @@ Header shows **tenant name** for tenant users. Unauthenticated users see only Lo
 - **History** — table of FeePayments for that student (from list action or detail)
 
 ### 2.4 Teachers
-- **List** — name, contact, monthly salary, batches taught, status; actions: View, Edit, **History**, Deactivate
-- **Form** — profile + monthlySalary
-- **History** — SalaryPayment table
+- **List** (`/teachers`) — name, contact, join date, monthly salary, status; actions: View, Edit, Deactivate
+- **Form** (`/teachers/new`, `/teachers/:id/edit`) — profile + monthlySalary (required, ≥ 0) + status on edit
+- **Detail** (`/teachers/:id`) — profile + salary history table; action to record salary
+
+### 2.4b Salary payments
+- **List** (`/salaries`) — teacher, date, month, amount, method, reference; actions: View, Delete (latest month only)
+- **Form** (`/salaries/new`) — teacher + amount (defaults to monthlySalary) + method; months auto-allocated like fees with open-month preview
+- **Detail** (`/salaries/:id`) — read-only payment fields with link to teacher
 
 ### 2.5 Payment sheet (attendance-sheet style)
 
@@ -62,9 +69,12 @@ Month: [ 2026-11 ▼ ]     [ Save all changes ]
 4. Save sends bulk upsert for changed rows (or row-level save).
 5. Unpaid rows with no prior record are left empty (no create).
 
-### 2.6 Salary sheet
+### 2.6 Salary sheet (`/salary-sheet`)
 
-Same pattern for teachers using `monthlySalary` and SalaryPayment.
+Year grid for active teachers (mirrors student fee payment sheet):
+- Rows: teachers with monthly salary / join meta
+- Columns: Jan–Dec with PAID / PARTIAL / PENDING / N/A (before join)
+- Click Due/Partial to record salary with open-month allocation preview
 
 ### 2.7 Monthly summary
 

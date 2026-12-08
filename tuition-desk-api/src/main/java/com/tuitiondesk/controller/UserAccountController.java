@@ -1,5 +1,7 @@
 package com.tuitiondesk.controller;
 
+import com.tuitiondesk.view.EntitlementFeatureView;
+import com.tuitiondesk.view.StaffFeatureGrantView;
 import com.tuitiondesk.view.UserAccountView;
 import com.tuitiondesk.service.UserAccountService;
 import jakarta.validation.Valid;
@@ -25,6 +27,11 @@ public class UserAccountController {
         return ResponseEntity.ok(userAccountService.listUsers());
     }
 
+    @GetMapping("/assignable-features")
+    public ResponseEntity<List<EntitlementFeatureView>> assignableFeatures() {
+        return ResponseEntity.ok(userAccountService.listAssignableFeatures());
+    }
+
     @PostMapping
     public ResponseEntity<UserAccountView> create(@Valid @RequestBody UserAccountView request) {
         return new ResponseEntity<>(userAccountService.createUser(request), HttpStatus.CREATED);
@@ -33,6 +40,18 @@ public class UserAccountController {
     @PutMapping("/{id}")
     public ResponseEntity<UserAccountView> update(@PathVariable Long id, @RequestBody UserAccountView request) {
         return ResponseEntity.ok(userAccountService.updateUser(id, request));
+    }
+
+    @GetMapping("/{id}/permissions")
+    public ResponseEntity<List<StaffFeatureGrantView>> getPermissions(@PathVariable Long id) {
+        return ResponseEntity.ok(userAccountService.getPermissions(id));
+    }
+
+    @PutMapping("/{id}/permissions")
+    public ResponseEntity<List<StaffFeatureGrantView>> setPermissions(
+            @PathVariable Long id,
+            @RequestBody List<StaffFeatureGrantView> grants) {
+        return ResponseEntity.ok(userAccountService.setPermissions(id, grants));
     }
 
     @PutMapping("/{id}/password")

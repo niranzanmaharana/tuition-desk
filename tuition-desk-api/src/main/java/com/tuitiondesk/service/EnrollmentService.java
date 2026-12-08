@@ -9,6 +9,7 @@ import com.tuitiondesk.entity.Course;
 import com.tuitiondesk.entity.Enrollment;
 import com.tuitiondesk.entity.Student;
 import com.tuitiondesk.entity.Tenant;
+import com.tuitiondesk.entitlement.FeatureCodes;
 import com.tuitiondesk.repository.BatchRepository;
 import com.tuitiondesk.repository.CourseRepository;
 import com.tuitiondesk.repository.EnrollmentRepository;
@@ -34,21 +35,25 @@ public class EnrollmentService {
     private final CourseRepository courseRepository;
     private final BatchRepository batchRepository;
     private final TenantRepository tenantRepository;
+    private final EntitlementService entitlementService;
 
     public EnrollmentService(
             EnrollmentRepository enrollmentRepository,
             StudentRepository studentRepository,
             CourseRepository courseRepository,
             BatchRepository batchRepository,
-            TenantRepository tenantRepository) {
+            TenantRepository tenantRepository,
+            EntitlementService entitlementService) {
         this.enrollmentRepository = enrollmentRepository;
         this.studentRepository = studentRepository;
         this.courseRepository = courseRepository;
         this.batchRepository = batchRepository;
         this.tenantRepository = tenantRepository;
+        this.entitlementService = entitlementService;
     }
 
     public EnrollmentView enroll(EnrollmentView dto) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_ENROLLMENT, true);
         Long tenantId = TenantContext.requireTenantId();
         Tenant tenant = tenantRepository.findById(tenantId)
                 .orElseThrow(() -> new RuntimeException("Tenant not found"));
@@ -95,6 +100,7 @@ public class EnrollmentService {
     }
 
     public BulkEnrollmentResultView bulkEnroll(BulkEnrollmentRequestView request) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_ENROLLMENT_BULK, true);
         Long tenantId = TenantContext.requireTenantId();
         Tenant tenant = tenantRepository.findById(tenantId)
                 .orElseThrow(() -> new RuntimeException("Tenant not found"));
@@ -172,6 +178,7 @@ public class EnrollmentService {
     }
 
     public List<EnrollmentView> getAllEnrollments() {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_ENROLLMENT, false);
         Long tenantId = TenantContext.requireTenantId();
         return enrollmentRepository.findByTenantIdOrderByEnrolledDateDesc(tenantId).stream()
                 .map(this::convertToDTO)
@@ -179,6 +186,7 @@ public class EnrollmentService {
     }
 
     public List<EnrollmentView> getEnrollmentsByStudent(Long studentId) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_ENROLLMENT, false);
         Long tenantId = TenantContext.requireTenantId();
         studentRepository.findByIdAndTenantId(studentId, tenantId)
                 .orElseThrow(() -> new RuntimeException("Student not found"));
@@ -188,6 +196,7 @@ public class EnrollmentService {
     }
 
     public List<EnrollmentView> getEnrollmentsByBatch(Long batchId) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_ENROLLMENT, false);
         Long tenantId = TenantContext.requireTenantId();
         batchRepository.findByIdAndTenantId(batchId, tenantId)
                 .orElseThrow(() -> new RuntimeException("Batch not found"));
@@ -199,10 +208,12 @@ public class EnrollmentService {
     }
 
     public EnrollmentView getEnrollmentById(Long id) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_ENROLLMENT, false);
         return convertToDTO(requireEnrollment(id));
     }
 
     public EnrollmentView updateEnrollment(Long id, EnrollmentView dto) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_ENROLLMENT, true);
         Long tenantId = TenantContext.requireTenantId();
         Enrollment enrollment = requireEnrollment(id);
 
@@ -243,6 +254,7 @@ public class EnrollmentService {
     }
 
     public void deactivateEnrollment(Long id) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_ENROLLMENT, true);
         Enrollment enrollment = requireEnrollment(id);
         enrollment.setStatus("INACTIVE");
         enrollmentRepository.save(enrollment);

@@ -1,18 +1,18 @@
 export type UserRole =
   | 'PLATFORM_ADMIN'
   | 'ORG_ADMIN'
-  | 'MANAGER'
-  | 'REGISTRAR';
+  | 'STAFF';
 
-/** Tenant staff roles an Org Admin may assign. */
-export const TENANT_ASSIGNABLE_ROLES: UserRole[] = ['ORG_ADMIN', 'MANAGER', 'REGISTRAR'];
+/** Roles an Org Admin may assign when creating staff. */
+export const TENANT_ASSIGNABLE_ROLES: UserRole[] = ['STAFF'];
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   PLATFORM_ADMIN: 'Platform Admin',
   ORG_ADMIN: 'Org Admin',
-  MANAGER: 'Manager',
-  REGISTRAR: 'Registrar'
+  STAFF: 'Staff'
 };
+
+export type FeatureAccess = 'READ' | 'WRITE';
 
 export interface LoginRequest {
   username: string;
@@ -31,6 +31,13 @@ export interface AuthSession {
   hasLogo?: boolean;
   /** Public path to logo file, e.g. `/uploads/logos/tenant-1.png`. */
   logoUrl?: string | null;
+  hasPhoto?: boolean;
+  /** Public path to profile photo, e.g. `/uploads/users/user-12.jpg`. */
+  photoUrl?: string | null;
+  /** Feature codes the user may use (Phase 4). */
+  entitledFeatures?: string[];
+  /** Per-feature access for the current user (Phase 4). */
+  featureAccess?: Record<string, FeatureAccess>;
 }
 
 export interface Tenant {
@@ -65,4 +72,10 @@ export interface UserAccount {
   status?: string;
   tenantId?: number;
   createdDate?: string;
+  permissions?: StaffFeatureGrant[];
+}
+
+export interface StaffFeatureGrant {
+  featureCode: string;
+  access: FeatureAccess;
 }

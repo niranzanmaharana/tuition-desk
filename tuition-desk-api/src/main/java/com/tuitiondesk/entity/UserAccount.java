@@ -40,6 +40,13 @@ public class UserAccount extends BaseEntity {
     @Column(nullable = false, length = 20)
     private String status = "ACTIVE";
 
+    @Column(name = "photo_path", length = 500)
+    private String photoPath;
+
+    public boolean hasPhoto() {
+        return photoPath != null && !photoPath.isBlank();
+    }
+
     @PrePersist
     public void onCreate() {
         if (status == null) {

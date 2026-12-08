@@ -1,0 +1,129 @@
+<div class="et-form-page">
+  <div class="et-form-page__frame">
+    <header class="et-form-page__hero">
+      <div>
+        <a routerLink="/salaries" class="et-form-page__back">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Salaries
+        </a>
+        <h2>Record salary</h2>
+        <p class="et-form-page__lede">
+          Record a payment for the teacher's open month only. Close that month before recording the next.
+        </p>
+      </div>
+    </header>
+
+    <form class="et-form-shell" [formGroup]="paymentForm" (ngSubmit)="onSubmit()">
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Payment details</h3>
+          <p>Choose the teacher and enter the amount paid.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="teacherId">Teacher *</label>
+          <select id="teacherId" formControlName="teacherId" class="form-control">
+            <option value="">Select teacher</option>
+            <option *ngFor="let teacher of teachers" [value]="teacher.id">
+              {{ teacher.fullName }}
+              <ng-container *ngIf="teacher.monthlySalary != null">
+                — {{ teacher.monthlySalary | number:'1.2-2' }}/mo
+              </ng-container>
+            </option>
+          </select>
+          <div *ngIf="submitted && paymentForm.get('teacherId')?.errors?.['required']" class="error">
+            Teacher is required
+          </div>
+        </div>
+
+        <div class="allocation-panel" *ngIf="allocation">
+          <div class="allocation-row">
+            <span class="label">Monthly salary</span>
+            <span class="value">{{ allocation.monthlySalary | number:'1.2-2' }}</span>
+          </div>
+          <div class="allocation-row">
+            <span class="label">Last fully paid</span>
+            <span class="value">{{ allocation.lastPaidMonth ? formatMonthLabel(allocation.lastPaidMonth) : 'None' }}</span>
+          </div>
+          <div class="allocation-row">
+            <span class="label">Open month</span>
+            <span class="value">{{ formatMonthLabel(allocation.nextPaymentMonth) }}</span>
+          </div>
+          <div class="allocation-row" *ngIf="allocation.openMonthRemaining != null && allocation.openMonthRemaining > 0">
+            <span class="label">Still due this month</span>
+            <span class="value">{{ allocation.openMonthRemaining | number:'1.2-2' }}</span>
+          </div>
+          <div class="allocation-row" *ngIf="allocation.previewMonths?.length">
+            <span class="label">Will apply to</span>
+            <span class="value months">
+              <span class="month-chip" *ngFor="let month of allocation.previewMonths">
+                {{ formatMonthLabel(month) }}
+              </span>
+            </span>
+          </div>
+          <p class="field-note">
+            Amount cannot exceed what is still due for the open month.
+            Record this month first, then record the next month separately. Payment date is today.
+          </p>
+          <p class="error" *ngIf="amountExceedsRemaining">
+            Amount cannot exceed ₹{{ maxAmount | number:'1.2-2' }} still due for
+            {{ formatMonthLabel(allocation.nextPaymentMonth) }}.
+          </p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="amountPaid">Amount paid *</label>
+            <input
+              type="number"
+              id="amountPaid"
+              formControlName="amountPaid"
+              class="form-control"
+              step="0.01"
+              min="0.01"
+              [attr.max]="maxAmount || null"
+            />
+            <div *ngIf="submitted && paymentForm.get('amountPaid')?.errors?.['required']" class="error">
+              Amount is required
+            </div>
+            <div *ngIf="submitted && paymentForm.get('amountPaid')?.errors?.['min']" class="error">
+              Amount must be greater than zero
+            </div>
+            <div *ngIf="submitted && paymentForm.get('amountPaid')?.errors?.['max']" class="error">
+              Amount cannot exceed ₹{{ maxAmount | number:'1.2-2' }} still due this month
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="paymentMethod">Payment method *</label>
+            <select id="paymentMethod" formControlName="paymentMethod" class="form-control">
+              <option value="CASH">Cash</option>
+              <option value="ONLINE">Online</option>
+              <option value="BANK_TRANSFER">Bank Transfer</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="referenceNumber">Reference number</label>
+          <input type="text" id="referenceNumber" formControlName="referenceNumber" class="form-control" />
+        </div>
+
+        <div class="form-group">
+          <label for="notes">Notes</label>
+          <textarea id="notes" formControlName="notes" class="form-control" rows="3"></textarea>
+        </div>
+      </section>
+
+      <div class="et-form-footer">
+        <button type="submit" [disabled]="loading || allocationLoadFailed || amountExceedsRemaining" class="btn-primary">
+          <i class="fa-solid" [class.fa-spinner]="loading" [class.fa-spin]="loading" [class.fa-money-check-dollar]="!loading" aria-hidden="true"></i>
+          {{ loading ? 'Recording...' : 'Record salary' }}
+        </button>
+        <a routerLink="/salaries" class="btn-cancel">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
