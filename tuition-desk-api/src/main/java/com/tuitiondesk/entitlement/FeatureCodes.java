@@ -12,8 +12,11 @@ public final class FeatureCodes {
     public static final String MODULE_INSTITUTE = "MODULE_INSTITUTE";
     public static final String MODULE_ACADEMIC = "MODULE_ACADEMIC";
     public static final String MODULE_STUDENT = "MODULE_STUDENT";
+    /** @deprecated Retired — faculty are STAFF with designations. */
     public static final String MODULE_TEACHER = "MODULE_TEACHER";
     public static final String MODULE_STAFF = "MODULE_STAFF";
+    /** Common salary package for all STAFF with monthly salary. */
+    public static final String MODULE_SALARY = "MODULE_SALARY";
     public static final String MODULE_BULK_UPLOAD = "MODULE_BULK_UPLOAD";
     public static final String MODULE_EXPORT = "MODULE_EXPORT";
     public static final String MODULE_IMAGE_UPLOAD = "MODULE_IMAGE_UPLOAD";
@@ -61,6 +64,8 @@ public final class FeatureCodes {
     public static final String FEATURE_SALARY_RECORD = "FEATURE_SALARY_RECORD";
     public static final String FEATURE_SALARY_EDIT = "FEATURE_SALARY_EDIT";
     public static final String FEATURE_SALARY_SHEET = "FEATURE_SALARY_SHEET";
+    /** Staff views their own salary sheet when MODULE_SALARY is entitled. */
+    public static final String FEATURE_OWN_SALARY = "FEATURE_OWN_SALARY";
 
     public static final String FEATURE_EXPORT = "FEATURE_EXPORT";
 

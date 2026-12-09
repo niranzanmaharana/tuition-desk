@@ -59,20 +59,26 @@ public class EntitlementCatalogSeeder implements CommandLineRunner {
                 FeatureCodes.KIND_CORE, 35, true, false, true, true);
 
         // --- Add-ons (disabled by default) ---
-        EntitlementModule teacher = upsertModule(
-                FeatureCodes.MODULE_TEACHER,
-                "Teacher",
-                "Teachers, salaries, and salary reports.",
-                FeatureCodes.KIND_ADVANCED, 40, true, false, false, true);
         EntitlementModule staff = upsertModule(
                 FeatureCodes.MODULE_STAFF,
                 "Staff",
-                "Staff users and permission grants.",
-                FeatureCodes.KIND_ADVANCED, 50, true, false, false, true);
+                "Staff users, designations, and people profiles (including teaching staff).",
+                FeatureCodes.KIND_ADVANCED, 40, true, false, false, true);
+        EntitlementModule salary = upsertModule(
+                FeatureCodes.MODULE_SALARY,
+                "Salary",
+                "Salary recording and reports for all staff with a monthly salary.",
+                FeatureCodes.KIND_ADVANCED, 45, true, false, false, true);
+        // Retired: faculty are STAFF + designation (e.g. TEACHER)
+        EntitlementModule teacher = upsertModule(
+                FeatureCodes.MODULE_TEACHER,
+                "Teacher (legacy)",
+                "Replaced by Staff + Salary. Faculty are staff accounts with a designation.",
+                FeatureCodes.KIND_ADVANCED, 200, false, false, false, false);
         EntitlementModule bulkUpload = upsertModule(
                 FeatureCodes.MODULE_BULK_UPLOAD,
                 "Bulk upload",
-                "Bulk import for students and teachers.",
+                "Bulk import for students (and staff later).",
                 FeatureCodes.KIND_ADVANCED, 60, true, false, false, true);
         EntitlementModule export = upsertModule(
                 FeatureCodes.MODULE_EXPORT,
@@ -121,25 +127,33 @@ public class EntitlementCatalogSeeder implements CommandLineRunner {
         upsertFeature(activity, FeatureCodes.FEATURE_ACTIVITY_ORG, "Organization activity logs",
                 "View activity across the institute.", true, true, true, false, null, 20, true, false, false);
 
-        upsertFeature(teacher, FeatureCodes.FEATURE_TEACHER_CRUD, "Teacher", null, true, true, true, true, null, 10, true, false, false);
-        upsertFeature(teacher, FeatureCodes.FEATURE_TEACHER_BATCH_ASSIGN, "Teacher batch assignment", null, true, true, true, true, FeatureCodes.FEATURE_BATCHES, 20, true, false, false);
-        upsertFeature(teacher, FeatureCodes.FEATURE_SALARY_RECORD, "Salary recording", null, true, true, true, true, null, 30, true, false, false);
-        upsertFeature(teacher, FeatureCodes.FEATURE_SALARY_EDIT, "Salary payment edit / delete", null, true, true, true, true, null, 40, true, false, false);
-        upsertFeature(teacher, FeatureCodes.FEATURE_SALARY_SHEET, "Salary report", null, true, true, true, false, null, 50, true, false, false);
+        upsertFeature(salary, FeatureCodes.FEATURE_SALARY_RECORD, "Salary recording", null, true, true, true, true, null, 10, true, false, false);
+        upsertFeature(salary, FeatureCodes.FEATURE_SALARY_EDIT, "Salary payment edit / delete", null, true, true, true, true, null, 20, true, false, false);
+        upsertFeature(salary, FeatureCodes.FEATURE_SALARY_SHEET, "Salary report", null, true, true, true, false, null, 30, true, false, false);
+        upsertFeature(salary, FeatureCodes.FEATURE_OWN_SALARY, "Own salary report",
+                "Staff can view their own salary sheet when Salary is entitled. Not designation-gated.",
+                true, false, true, false, null, 40, true, false, false);
+
+        upsertFeature(teacher, FeatureCodes.FEATURE_TEACHER_CRUD, "Teacher (legacy)",
+                "Replaced by Staff users.", true, true, true, true, null, 10, false, false, false);
+        upsertFeature(teacher, FeatureCodes.FEATURE_TEACHER_BATCH_ASSIGN, "Teacher batch assignment (legacy)",
+                null, true, true, true, true, FeatureCodes.FEATURE_BATCHES, 20, false, false, false);
 
         upsertFeature(staff, FeatureCodes.FEATURE_STAFF_USERS, "Staff", null, true, false, true, true, null, 10, true, false, false);
-        upsertFeature(staff, FeatureCodes.FEATURE_STAFF_PERMISSIONS, "Staff permissions", null, true, false, true, true, null, 20, true, false, false);
+        upsertFeature(staff, FeatureCodes.FEATURE_STAFF_PERMISSIONS, "Designations",
+                "Org Admin only. Create designations and map feature access for Staff.",
+                true, false, true, true, null, 20, true, false, false);
         upsertFeature(staff, FeatureCodes.FEATURE_STAFF_EXTRA_SEATS, "Extra seats", null, true, false, true, false, null, 30, true, false, false);
 
         upsertFeature(bulkUpload, FeatureCodes.FEATURE_STUDENT_BULK_UPLOAD, "Student bulk upload", null, true, true, true, true, null, 10, true, false, false);
-        upsertFeature(bulkUpload, FeatureCodes.FEATURE_TEACHER_BULK_UPLOAD, "Teacher bulk upload",
-                "Catalog ready; UI later.", true, true, true, true, null, 20, true, false, false);
+        upsertFeature(bulkUpload, FeatureCodes.FEATURE_TEACHER_BULK_UPLOAD, "Teacher bulk upload (legacy)",
+                "Replaced by staff profiles.", true, true, true, true, null, 20, false, false, false);
 
         upsertFeature(export, FeatureCodes.FEATURE_EXPORT, "Export to Excel / PDF", null, true, true, true, false, null, 10, true, false, false);
 
         upsertFeature(imageUpload, FeatureCodes.FEATURE_STUDENT_PHOTO, "Student picture", null, true, true, true, true, null, 10, true, false, false);
-        upsertFeature(imageUpload, FeatureCodes.FEATURE_TEACHER_PHOTO, "Teacher picture",
-                "Catalog ready; UI later.", true, true, true, true, null, 20, true, false, false);
+        upsertFeature(imageUpload, FeatureCodes.FEATURE_TEACHER_PHOTO, "Teacher picture (legacy)",
+                "Use Staff picture.", true, true, true, true, null, 20, false, false, false);
         upsertFeature(imageUpload, FeatureCodes.FEATURE_INSTITUTE_LOGO, "Institute logo", null, true, false, true, true, null, 30, true, false, false);
         upsertFeature(imageUpload, FeatureCodes.FEATURE_OWN_PHOTO, "Profile picture", null, true, true, true, true, null, 40, true, false, false);
         upsertFeature(imageUpload, FeatureCodes.FEATURE_STAFF_PHOTO, "Staff picture", null, true, true, true, true, null, 50, true, false, false);

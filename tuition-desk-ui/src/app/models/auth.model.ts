@@ -25,6 +25,11 @@ export interface AuthSession {
   username: string;
   fullName?: string;
   role: UserRole;
+  designationId?: number | null;
+  designationName?: string | null;
+  contactNumber?: string | null;
+  email?: string | null;
+  address?: string | null;
   tenantId?: number | null;
   tenantCode?: string | null;
   tenantName?: string | null;
@@ -68,10 +73,20 @@ export interface UserAccount {
   username: string;
   password?: string;
   fullName?: string;
+  /** Lifetime institute staff code, e.g. PROD26E0001. */
+  staffCode?: string | null;
   role: UserRole | string;
   status?: string;
   tenantId?: number;
   createdDate?: string;
+  designationId?: number | null;
+  designationName?: string | null;
+  contactNumber?: string | null;
+  email?: string | null;
+  address?: string | null;
+  joinDate?: string | null;
+  qualification?: string | null;
+  monthlySalary?: number | null;
   permissions?: StaffFeatureGrant[];
 }
 

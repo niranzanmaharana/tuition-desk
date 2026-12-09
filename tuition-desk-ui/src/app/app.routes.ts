@@ -138,21 +138,13 @@ export const routes: Routes = [
       },
       {
         path: 'teachers',
-        loadComponent: () => import('./components/teacher/teacher-list/teacher-list.component').then(m => m.TeacherListComponent)
-      },
-      {
-        path: 'teachers/new',
-        canActivate: [roleGuard('ORG_ADMIN', 'STAFF')],
-        loadComponent: () => import('./components/teacher/teacher-form/teacher-form.component').then(m => m.TeacherFormComponent)
-      },
-      {
-        path: 'teachers/:id/edit',
-        canActivate: [roleGuard('ORG_ADMIN', 'STAFF')],
-        loadComponent: () => import('./components/teacher/teacher-form/teacher-form.component').then(m => m.TeacherFormComponent)
+        redirectTo: 'users',
+        pathMatch: 'full'
       },
       {
         path: 'teachers/:id',
-        loadComponent: () => import('./components/teacher/teacher-detail/teacher-detail.component').then(m => m.TeacherDetailComponent)
+        redirectTo: 'users',
+        pathMatch: 'prefix'
       },
       {
         path: 'salaries',
@@ -196,6 +188,54 @@ export const routes: Routes = [
           )
       },
       {
+        path: 'designations/new',
+        canActivate: [roleGuard('ORG_ADMIN')],
+        loadComponent: () =>
+          import('./components/designations/designation-form/designation-form.component').then(
+            (m) => m.DesignationFormComponent
+          )
+      },
+      {
+        path: 'designations/:id/edit',
+        canActivate: [roleGuard('ORG_ADMIN')],
+        loadComponent: () =>
+          import('./components/designations/designation-form/designation-form.component').then(
+            (m) => m.DesignationFormComponent
+          )
+      },
+      {
+        path: 'designations',
+        canActivate: [roleGuard('ORG_ADMIN')],
+        loadComponent: () =>
+          import('./components/designations/designation-list/designation-list.component').then(
+            (m) => m.DesignationListComponent
+          )
+      },
+      {
+        path: 'users/new',
+        canActivate: [roleGuard('ORG_ADMIN')],
+        loadComponent: () =>
+          import('./components/users/staff-user-form/staff-user-form.component').then(
+            (m) => m.StaffUserFormComponent
+          )
+      },
+      {
+        path: 'users/:id/edit',
+        canActivate: [roleGuard('ORG_ADMIN')],
+        loadComponent: () =>
+          import('./components/users/staff-user-form/staff-user-form.component').then(
+            (m) => m.StaffUserFormComponent
+          )
+      },
+      {
+        path: 'users/:id/permissions',
+        canActivate: [roleGuard('ORG_ADMIN')],
+        loadComponent: () =>
+          import('./components/users/staff-permissions/staff-permissions.component').then(
+            (m) => m.StaffPermissionsComponent
+          )
+      },
+      {
         path: 'users',
         canActivate: [roleGuard('ORG_ADMIN')],
         loadComponent: () =>
@@ -231,6 +271,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./components/reports/salary-sheet/salary-sheet.component').then(
             (m) => m.SalarySheetComponent
+          )
+      },
+      {
+        path: 'my-salary',
+        loadComponent: () =>
+          import('./components/reports/my-salary-calendar/my-salary-calendar.component').then(
+            (m) => m.MySalaryCalendarComponent
           )
       },
       {

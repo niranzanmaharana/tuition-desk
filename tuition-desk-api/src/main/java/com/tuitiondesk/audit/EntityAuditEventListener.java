@@ -28,7 +28,8 @@ public class EntityAuditEventListener
             "updatedBy",
             "passwordHash",
             "hibernateLazyInitializer",
-            "handler"
+            "handler",
+            "active"
     );
 
     private static final int MAX_VALUE_LENGTH = 4000;
@@ -50,6 +51,7 @@ public class EntityAuditEventListener
         String[] propertyNames = event.getPersister().getPropertyNames();
         Object[] state = event.getState();
 
+        boolean wroteField = false;
         for (int i = 0; i < propertyNames.length; i++) {
             String field = propertyNames[i];
             if (IGNORED_FIELDS.contains(field)) {
@@ -60,6 +62,11 @@ public class EntityAuditEventListener
                 continue;
             }
             enqueue(entityName, entityId, "CREATE", field, null, newValue);
+            wroteField = true;
+        }
+        // Ensure at least one CREATE row even if every field was null/ignored
+        if (!wroteField) {
+            enqueue(entityName, entityId, "CREATE", null, null, null);
         }
     }
 
@@ -104,23 +111,8 @@ public class EntityAuditEventListener
         }
         String entityName = entity.getClass().getSimpleName();
         String entityId = resolveEntityId(entity, event.getId());
-        String[] propertyNames = event.getPersister().getPropertyNames();
-        Object[] deletedState = event.getDeletedState();
-        if (deletedState == null) {
-            enqueue(entityName, entityId, "DELETE", null, null, null);
-            return;
-        }
-        for (int i = 0; i < propertyNames.length; i++) {
-            String field = propertyNames[i];
-            if (IGNORED_FIELDS.contains(field)) {
-                continue;
-            }
-            String oldValue = stringify(deletedState[i]);
-            if (oldValue == null) {
-                continue;
-            }
-            enqueue(entityName, entityId, "DELETE", field, oldValue, null);
-        }
+        // One summary row only — no field dump on delete
+        enqueue(entityName, entityId, "DELETE", null, null, null);
     }
 
     @Override

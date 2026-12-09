@@ -42,4 +42,8 @@ export class UserAccountService {
   setPermissions(userId: number, grants: StaffFeatureGrant[]): Observable<StaffFeatureGrant[]> {
     return this.http.put<StaffFeatureGrant[]>(`${this.apiUrl}/${userId}/permissions`, grants);
   }
+
+  changeDesignation(userId: number, designationId: number): Observable<UserAccount> {
+    return this.http.put<UserAccount>(`${this.apiUrl}/${userId}/designation`, { designationId });
+  }
 }

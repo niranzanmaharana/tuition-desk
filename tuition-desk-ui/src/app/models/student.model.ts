@@ -1,6 +1,8 @@
 export interface Student {
   id?: number;
   fullName: string;
+  /** Lifetime institute registration number, e.g. DCOA26S0001. */
+  registrationNumber?: string | null;
   dateOfBirth?: string;
   gender?: string;
   parentName?: string;

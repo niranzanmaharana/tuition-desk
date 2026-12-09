@@ -58,7 +58,7 @@ export class SalaryPaymentEditComponent implements OnInit {
     this.saving = true;
     const raw = this.editForm.getRawValue();
     const payload: SalaryPayment = {
-      teacherId: this.payment.teacherId,
+      staffUserId: this.payment.staffUserId,
       amountPaid: Number(raw.amountPaid),
       paymentDate: toApiDate(raw.paymentDate) || this.payment.paymentDate,
       paymentMethod: raw.paymentMethod,
@@ -102,10 +102,10 @@ export class SalaryPaymentEditComponent implements OnInit {
   }
 
   private resolveMaxAmount(payment: SalaryPayment): void {
-    this.salaryPaymentService.getAllocationInfo(payment.teacherId).subscribe({
+    this.salaryPaymentService.getAllocationInfo(payment.staffUserId).subscribe({
       next: (allocation) => {
         const monthlySalary = Number(allocation.monthlySalary) || 0;
-        this.salaryPaymentService.getPaymentsByTeacherId(payment.teacherId).subscribe({
+        this.salaryPaymentService.getPaymentsByStaffUserId(payment.staffUserId).subscribe({
           next: (payments) => {
             const otherPaid = payments
               .filter((row) => row.paymentMonth === payment.paymentMonth && row.id !== payment.id)

@@ -15,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.stream.Collectors;
 
 @Service
@@ -27,18 +26,21 @@ public class TenantService {
     private final PasswordEncoder passwordEncoder;
     private final LogoStorageService logoStorageService;
     private final EntitlementService entitlementService;
+    private final InstituteCodeService instituteCodeService;
 
     public TenantService(
             TenantRepository tenantRepository,
             UserAccountRepository userAccountRepository,
             PasswordEncoder passwordEncoder,
             LogoStorageService logoStorageService,
-            EntitlementService entitlementService) {
+            EntitlementService entitlementService,
+            InstituteCodeService instituteCodeService) {
         this.tenantRepository = tenantRepository;
         this.userAccountRepository = userAccountRepository;
         this.passwordEncoder = passwordEncoder;
         this.logoStorageService = logoStorageService;
         this.entitlementService = entitlementService;
+        this.instituteCodeService = instituteCodeService;
     }
 
     @Transactional(readOnly = true)
@@ -55,61 +57,13 @@ public class TenantService {
 
     public TenantView createTenant(TenantView request) {
         String name = request.getName().trim();
-        String code = generateTenantCode(name);
+        String code = instituteCodeService.nextTenantCode(name);
         Tenant tenant = new Tenant(name, code);
         tenant.setStatus("ACTIVE");
         applyContactFields(tenant, request);
         Tenant saved = tenantRepository.save(tenant);
         entitlementService.grantCoreToTenant(saved);
         return toDto(saved);
-    }
-
-    /**
-     * Builds an alphanumeric prefix from the institute name and appends a 4-digit serial,
-     * e.g. "Bright Minds" → bright0001.
-     */
-    private String generateTenantCode(String name) {
-        String prefix = deriveCodePrefix(name);
-        int serial = nextSerialNumber();
-        String code;
-        do {
-            if (serial > 9999) {
-                throw new RuntimeException("Tenant code serial limit reached");
-            }
-            code = prefix + String.format("%04d", serial);
-            serial++;
-        } while (tenantRepository.existsByCodeIgnoreCase(code)
-                || AuthService.PLATFORM_TENANT_CODE.equalsIgnoreCase(code));
-        return code;
-    }
-
-    private String deriveCodePrefix(String name) {
-        String cleaned = name == null ? "" : name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "");
-        if (cleaned.isEmpty()) {
-            cleaned = "inst";
-        }
-        if (cleaned.length() > 8) {
-            cleaned = cleaned.substring(0, 8);
-        }
-        if (AuthService.PLATFORM_TENANT_CODE.equals(cleaned)
-                || cleaned.startsWith(AuthService.PLATFORM_TENANT_CODE)) {
-            cleaned = "inst";
-        }
-        return cleaned;
-    }
-
-    private int nextSerialNumber() {
-        int max = 0;
-        for (String existing : tenantRepository.findAllCodes()) {
-            if (existing == null || existing.length() < 4) {
-                continue;
-            }
-            String tail = existing.substring(existing.length() - 4);
-            if (tail.chars().allMatch(Character::isDigit)) {
-                max = Math.max(max, Integer.parseInt(tail));
-            }
-        }
-        return max + 1;
     }
 
     public TenantView updateTenant(Long id, TenantView request) {
@@ -161,7 +115,8 @@ public class TenantService {
 
         String username = request.getUsername().trim();
         if (userAccountRepository.existsByUsernameIgnoreCase(username)) {
-            throw new RuntimeException("Username already exists");
+            throw new RuntimeException(
+                    "Username '" + username + "' is already taken. Choose a different username.");
         }
 
         UserAccount user = new UserAccount();
@@ -173,6 +128,8 @@ public class TenantService {
                 : username);
         user.setRole(Role.ORG_ADMIN);
         user.setStatus("ACTIVE");
+        // First org admin is staff #0001 for the institute
+        user.setStaffCode(instituteCodeService.nextStaffCode(tenant));
 
         return toUserDto(userAccountRepository.save(user));
     }
@@ -223,6 +180,7 @@ public class TenantService {
         dto.setId(user.getId());
         dto.setUsername(user.getUsername());
         dto.setFullName(user.getFullName());
+        dto.setStaffCode(user.getStaffCode());
         dto.setRole(user.getRole().name());
         dto.setStatus(user.getStatus());
         dto.setTenantId(user.getTenant() != null ? user.getTenant().getId() : null);

@@ -59,6 +59,13 @@ export class StudentListComponent implements OnInit {
       resizable: false
     },
     {
+      key: 'registrationNumber',
+      header: 'Regd No.',
+      filterPlaceholder: 'Filter regd no…',
+      value: (row) => row.registrationNumber || '',
+      width: '9.5rem'
+    },
+    {
       key: 'rollNumber',
       header: 'Roll No.',
       sortKind: 'number',

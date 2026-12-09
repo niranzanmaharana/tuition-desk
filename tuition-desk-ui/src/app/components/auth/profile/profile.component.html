@@ -4,27 +4,29 @@
       <div>
         <p class="eyebrow">Account</p>
         <h2>Update profile</h2>
-        <p class="et-form-page__lede">View your account details. Update your name and profile picture here.</p>
+        <p class="et-form-page__lede" *ngIf="!isStaff">
+          Update your name, contact details, and profile picture.
+        </p>
+        <p class="et-form-page__lede" *ngIf="isStaff">
+          Update your contact details and profile picture. Name and role are managed by your administrator.
+        </p>
       </div>
     </header>
 
     <form class="et-form-shell" [formGroup]="form" (ngSubmit)="save()">
-      <section class="et-form-section">
+      <section class="et-form-section" *ngIf="auth.canManageOwnPhoto() || displayPhotoUrl">
         <div class="et-form-section__head">
-          <h3>Editable</h3>
-          <p>Update how your name and photo appear across the app.</p>
+          <h3>Photo</h3>
+          <p>How you appear across the app.</p>
         </div>
 
-        <div
-          class="photo-card"
-          *ngIf="auth.canWriteFeature(auth.features.FEATURE_OWN_PHOTO) || displayPhotoUrl"
-        >
+        <div class="photo-card">
           <app-student-avatar
             [photoUrl]="displayPhotoUrl"
             [name]="previewName"
             size="lg"
           ></app-student-avatar>
-          <div class="photo-copy" *ngIf="auth.canWriteFeature(auth.features.FEATURE_OWN_PHOTO)">
+          <div class="photo-copy" *ngIf="auth.canManageOwnPhoto()">
             <strong>Profile photo</strong>
             <p class="photo-hint">PNG, JPEG, WEBP, or GIF up to 2 MB. A default avatar is used when no photo is set.</p>
             <div class="photo-buttons">
@@ -51,23 +53,65 @@
             </div>
           </div>
         </div>
+      </section>
+
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Contact</h3>
+          <p>Mobile, email, and address you can update yourself.</p>
+        </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label for="firstName">First name *</label>
-            <input id="firstName" class="form-control" formControlName="firstName" autocomplete="given-name" />
+            <label for="contactNumber">Mobile</label>
+            <input id="contactNumber" type="tel" class="form-control" formControlName="contactNumber" autocomplete="tel" />
           </div>
           <div class="form-group">
-            <label for="lastName">Last name</label>
-            <input id="lastName" class="form-control" formControlName="lastName" autocomplete="family-name" />
+            <label for="email">Email</label>
+            <input id="email" type="email" class="form-control" formControlName="email" autocomplete="email" />
+            <div *ngIf="form.controls.email.touched && form.controls.email.errors?.['email']" class="error">
+              Invalid email format
+            </div>
           </div>
+        </div>
+
+        <div class="form-group">
+          <label for="address">Address</label>
+          <textarea id="address" class="form-control" rows="3" formControlName="address"></textarea>
         </div>
       </section>
 
       <section class="et-form-section">
         <div class="et-form-section__head">
           <h3>Account</h3>
-          <p>These fields are managed by your administrator.</p>
+          <p *ngIf="isStaff">Name, designation, and role are managed by your administrator. Username cannot be changed.</p>
+          <p *ngIf="!isStaff">Username cannot be changed once created.</p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="firstName">{{ canEditName ? 'First name *' : 'First name' }}</label>
+            <input
+              id="firstName"
+              class="form-control"
+              formControlName="firstName"
+              autocomplete="given-name"
+              [attr.readonly]="canEditName ? null : true"
+            />
+            <div *ngIf="canEditName && form.controls.firstName.touched && form.controls.firstName.invalid" class="error">
+              First name is required
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="lastName">Last name</label>
+            <input
+              id="lastName"
+              class="form-control"
+              formControlName="lastName"
+              autocomplete="family-name"
+              [attr.readonly]="canEditName ? null : true"
+            />
+          </div>
         </div>
 
         <div class="form-row">
@@ -78,6 +122,13 @@
           <div class="form-group">
             <label for="role">Role</label>
             <input id="role" class="form-control" formControlName="role" readonly />
+          </div>
+        </div>
+
+        <div class="form-row" *ngIf="showDesignation">
+          <div class="form-group">
+            <label for="designationName">Designation</label>
+            <input id="designationName" class="form-control" formControlName="designationName" readonly />
           </div>
         </div>
 

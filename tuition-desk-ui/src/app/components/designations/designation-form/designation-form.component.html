@@ -1,0 +1,108 @@
+<div class="et-form-page">
+  <div class="et-form-page__frame">
+    <header class="et-form-page__hero">
+      <div>
+        <a routerLink="/designations" class="et-form-page__back">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Designations
+        </a>
+        <h2>{{ isEdit ? 'Edit designation' : 'Add designation' }}</h2>
+        <p class="et-form-page__lede">
+          {{
+            isEdit
+              ? 'Update this permission template. Changes re-apply to all staff on this designation.'
+              : 'Name a role for your institute and choose which entitled features it may use.'
+          }}
+        </p>
+      </div>
+    </header>
+
+    <div *ngIf="loading" class="muted banner">Loading designation…</div>
+
+    <form
+      class="et-form-shell"
+      *ngIf="!loading"
+      [formGroup]="form"
+      (ngSubmit)="onSubmit()"
+    >
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Details</h3>
+          <p>Names are local to this institute (e.g. Registrar, Manager, Front Desk).</p>
+        </div>
+
+        <div class="form-group">
+          <label for="desigName">Name *</label>
+          <input id="desigName" type="text" class="form-control" formControlName="name" />
+          <div *ngIf="submitted && form.get('name')?.errors?.['required']" class="error">
+            Name is required
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="desigDescription">Description</label>
+          <textarea
+            id="desigDescription"
+            class="form-control"
+            rows="3"
+            formControlName="description"
+          ></textarea>
+        </div>
+
+        <div class="form-group" *ngIf="isEdit">
+          <label for="desigStatus">Status</label>
+          <select id="desigStatus" class="form-control" formControlName="status">
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Feature access</h3>
+          <p>Off / READ / WRITE for each entitled feature assignable to staff.</p>
+        </div>
+
+        <div class="perm-list" *ngIf="assignableFeatures.length; else noFeatures">
+          <div class="perm-row" *ngFor="let feature of assignableFeatures">
+            <div class="perm-label">
+              <strong>{{ feature.name }}</strong>
+              <span class="muted" *ngIf="feature.description">{{ feature.description }}</span>
+            </div>
+            <select
+              class="form-control perm-select"
+              [ngModel]="accessFor(feature.code)"
+              [ngModelOptions]="{ standalone: true }"
+              (ngModelChange)="setAccess(feature.code, $event)"
+            >
+              <option value="">Off</option>
+              <option value="READ" *ngIf="feature.supportsRead !== false">READ</option>
+              <option value="WRITE" *ngIf="feature.supportsWrite">WRITE</option>
+            </select>
+          </div>
+        </div>
+        <ng-template #noFeatures>
+          <p class="muted">No assignable features are entitled for this institute yet.</p>
+        </ng-template>
+      </section>
+
+      <div class="et-form-footer">
+        <button type="submit" class="btn-primary" [disabled]="saving">
+          <i
+            class="fa-solid"
+            [class.fa-spinner]="saving"
+            [class.fa-spin]="saving"
+            [class.fa-floppy-disk]="!saving"
+            aria-hidden="true"
+          ></i>
+          {{ saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create designation' }}
+        </button>
+        <a routerLink="/designations" class="btn-cancel">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</div>

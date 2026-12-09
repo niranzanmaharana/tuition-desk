@@ -8,7 +8,7 @@
         </a>
         <h2>Record salary</h2>
         <p class="et-form-page__lede">
-          Record a payment for the teacher's open month only. Close that month before recording the next.
+          Record a payment for the staff member's open month only. Close that month before recording the next.
         </p>
       </div>
     </header>
@@ -17,23 +17,26 @@
       <section class="et-form-section">
         <div class="et-form-section__head">
           <h3>Payment details</h3>
-          <p>Choose the teacher and enter the amount paid.</p>
+          <p>Choose the staff member and enter the amount paid.</p>
         </div>
 
         <div class="form-group">
-          <label for="teacherId">Teacher *</label>
-          <select id="teacherId" formControlName="teacherId" class="form-control">
-            <option value="">Select teacher</option>
-            <option *ngFor="let teacher of teachers" [value]="teacher.id">
-              {{ teacher.fullName }}
-              <ng-container *ngIf="teacher.monthlySalary != null">
-                — {{ teacher.monthlySalary | number:'1.2-2' }}/mo
+          <label for="staffUserId">Staff *</label>
+          <select id="staffUserId" formControlName="staffUserId" class="form-control">
+            <option value="">Select staff</option>
+            <option *ngFor="let staff of staffMembers" [value]="staff.id">
+              {{ staff.fullName || staff.username }}
+              <ng-container *ngIf="staff.monthlySalary != null">
+                — {{ staff.monthlySalary | number:'1.2-2' }}/mo
               </ng-container>
             </option>
           </select>
-          <div *ngIf="submitted && paymentForm.get('teacherId')?.errors?.['required']" class="error">
-            Teacher is required
+          <div *ngIf="submitted && paymentForm.get('staffUserId')?.errors?.['required']" class="error">
+            Staff is required
           </div>
+          <p class="muted" *ngIf="!staffMembers.length">
+            No staff with a monthly salary yet. Set monthly salary on Staff users first.
+          </p>
         </div>
 
         <div class="allocation-panel" *ngIf="allocation">

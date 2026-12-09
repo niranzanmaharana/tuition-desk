@@ -14,9 +14,18 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
 
     List<UserAccount> findByTenantIdOrderByUsernameAsc(Long tenantId);
 
+    boolean existsByTenantIdAndStaffCodeIgnoreCase(Long tenantId, String staffCode);
+
     List<UserAccount> findByTenantIdAndRoleOrderByUsernameAsc(Long tenantId, Role role);
 
     long countByTenantIdAndRole(Long tenantId, Role role);
 
     boolean existsByTenantIdAndRole(Long tenantId, Role role);
+
+    List<UserAccount> findByDesignationIdOrderByUsernameAsc(Long designationId);
+
+    long countByDesignationId(Long designationId);
+
+    List<UserAccount> findByTenantIdAndRoleAndStatusOrderByFullNameAscUsernameAsc(
+            Long tenantId, Role role, String status);
 }

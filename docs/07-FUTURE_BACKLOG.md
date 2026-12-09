@@ -26,13 +26,14 @@ Record ideas **now**, implement **later**. These are **not** in v2 scope.
 
 | Idea | Notes |
 |------|--------|
+| Per-staff permission overrides | After designations ship: allow rare exceptions on top of a designation without forking a whole new template. Designation remains default source of truth — see [09-TENANT_ENTITLEMENTS.md](09-TENANT_ENTITLEMENTS.md). |
 | SMS / email reminders | Fee due, salary paid |
 | PDF / Excel export | Summary and history |
 | Online payment gateways | Receipts still needed offline |
 | Partial / installment payments | Multiple receipts per student-month |
 | File-based or PostgreSQL persistence | Replace H2 in-memory for real use |
 | Refresh tokens / password reset email | Auth hardening |
-| Multi-role per user | v2 is one role per user |
+| Multi-role per user | One system role per user; use designations for Staff capability sets |
 | Tenant billing / self-signup / custom domains | Beyond row-level tenancy in [08-MULTI_TENANT.md](08-MULTI_TENANT.md) |
 | Platform impersonate-tenant | Convenience for support |
 

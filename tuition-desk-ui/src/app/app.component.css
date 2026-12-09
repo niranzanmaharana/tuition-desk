@@ -113,34 +113,26 @@
   padding: 0.35rem 0.15rem 1rem;
 }
 
-.nav-section {
-  margin: 0.55rem 0.65rem 0.3rem;
-  font-size: var(--et-text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--et-sidebar-muted);
-  font-weight: 700;
-}
-
-.nav-section--spaced {
-  margin-top: 1rem;
-  padding-top: 0.7rem;
-  border-top: 1px solid color-mix(in srgb, var(--et-sidebar-muted) 28%, transparent);
-}
-
-.sidebar-nav a {
+.sidebar-nav a,
+.nav-menu__toggle {
   position: relative;
   display: flex;
   align-items: center;
   gap: 0.7rem;
+  width: 100%;
   min-height: 38px;
+  margin: 0;
   padding: 0.45rem 0.7rem;
   border-radius: var(--et-radius);
   color: var(--et-sidebar-ink);
   text-decoration: none;
   font-size: var(--et-text-md);
   font-weight: 500;
+  font-family: inherit;
+  text-align: left;
+  background: transparent;
   border: 1px solid transparent;
+  cursor: pointer;
   transition:
     background var(--et-duration) var(--et-ease),
     color var(--et-duration) var(--et-ease),
@@ -149,20 +141,24 @@
     transform var(--et-duration) var(--et-ease);
 }
 
-.sidebar-nav a i {
+.sidebar-nav a i,
+.nav-menu__toggle i:first-child {
   width: 1.1rem;
   text-align: center;
   opacity: 0.85;
   color: inherit;
   font-size: 0.9rem;
+  flex-shrink: 0;
 }
 
-.sidebar-nav a:hover {
+.sidebar-nav a:hover,
+.nav-menu__toggle:hover {
   background: var(--et-sidebar-hover);
   border-color: rgba(255, 255, 255, 0.06);
 }
 
-.sidebar-nav a.active {
+.sidebar-nav a.active,
+.nav-menu__toggle.active {
   background: var(--et-sidebar-active);
   color: #fff;
   font-weight: 600;
@@ -170,7 +166,8 @@
   box-shadow: none;
 }
 
-.sidebar-nav a.active::before {
+.sidebar-nav a.active::before,
+.nav-menu__toggle.active::before {
   content: '';
   position: absolute;
   left: 0;
@@ -182,19 +179,62 @@
   opacity: 0.9;
 }
 
-.sidebar-nav a.active i {
+.sidebar-nav a.active i,
+.nav-menu__toggle.active i {
   color: #fff;
   opacity: 1;
 }
 
+.nav-menu {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.nav-menu__chevron {
+  margin-left: auto;
+  width: auto !important;
+  font-size: 0.65rem !important;
+  opacity: 0.65;
+  transition: transform 0.18s ease;
+}
+
+.nav-menu.open .nav-menu__chevron {
+  transform: rotate(180deg);
+}
+
+.nav-submenu {
+  display: none;
+  gap: 0.05rem;
+  padding: 0.15rem 0 0.25rem 0.55rem;
+  margin-left: 0.55rem;
+  border-left: 1px solid color-mix(in srgb, var(--et-sidebar-muted) 32%, transparent);
+}
+
+.nav-menu.open .nav-submenu {
+  display: grid;
+}
+
+.nav-submenu a {
+  min-height: 34px;
+  padding: 0.35rem 0.65rem;
+  font-size: var(--et-text-sm);
+  font-weight: 500;
+}
+
+.nav-submenu a i {
+  font-size: 0.8rem;
+}
+
 .sidebar-collapsed .brand-text,
-.sidebar-collapsed .nav-section,
-.sidebar-collapsed .sidebar-nav a span {
+.sidebar-collapsed .sidebar-nav a span,
+.sidebar-collapsed .nav-menu__toggle span,
+.sidebar-collapsed .nav-menu__chevron {
   display: none;
 }
 
 .sidebar-collapsed .sidebar-brand,
-.sidebar-collapsed .sidebar-nav a {
+.sidebar-collapsed .sidebar-nav a,
+.sidebar-collapsed .nav-menu__toggle {
   justify-content: center;
 }
 
@@ -203,10 +243,21 @@
   padding-right: 0.75rem;
 }
 
-.sidebar-collapsed .sidebar-nav a {
+.sidebar-collapsed .sidebar-nav a,
+.sidebar-collapsed .nav-menu__toggle {
   padding-left: 0.5rem;
   padding-right: 0.5rem;
   gap: 0;
+}
+
+.sidebar-collapsed .nav-submenu {
+  padding-left: 0;
+  margin-left: 0;
+  border-left: 0;
+}
+
+.sidebar-collapsed .nav-submenu a {
+  justify-content: center;
 }
 
 .shell-main {
@@ -428,13 +479,19 @@
   }
 
   .sidebar-collapsed .brand-text,
-  .sidebar-collapsed .nav-section,
-  .sidebar-collapsed .sidebar-nav a span {
+  .sidebar-collapsed .sidebar-nav a span,
+  .sidebar-collapsed .nav-menu__toggle span,
+  .sidebar-collapsed .nav-menu__chevron {
     display: initial;
   }
 
+  .sidebar-collapsed .nav-menu__chevron {
+    display: inline-block;
+  }
+
   .sidebar-collapsed .sidebar-brand,
-  .sidebar-collapsed .sidebar-nav a {
+  .sidebar-collapsed .sidebar-nav a,
+  .sidebar-collapsed .nav-menu__toggle {
     justify-content: flex-start;
   }
 
@@ -443,10 +500,21 @@
     padding-right: 0.85rem;
   }
 
-  .sidebar-collapsed .sidebar-nav a {
+  .sidebar-collapsed .sidebar-nav a,
+  .sidebar-collapsed .nav-menu__toggle {
     padding-left: 0.7rem;
     padding-right: 0.7rem;
     gap: 0.7rem;
+  }
+
+  .sidebar-collapsed .nav-submenu {
+    padding-left: 0.55rem;
+    margin-left: 0.55rem;
+    border-left: 1px solid color-mix(in srgb, var(--et-sidebar-muted) 32%, transparent);
+  }
+
+  .sidebar-collapsed .nav-submenu a {
+    justify-content: flex-start;
   }
 }
 

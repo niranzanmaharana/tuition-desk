@@ -30,6 +30,7 @@ export class StudentFormComponent implements OnInit {
   uploadingPhoto = false;
   isEdit = false;
   studentId: number | null = null;
+  registrationNumber: string | null = null;
   photoUrl: string | null = null;
   pendingPhoto: File | null = null;
   previewObjectUrl: string | null = null;
@@ -88,6 +89,7 @@ export class StudentFormComponent implements OnInit {
           classGrade: student.classGrade || '',
           status: student.status || 'ACTIVE'
         });
+        this.registrationNumber = student.registrationNumber || null;
         this.photoUrl = student.photoUrl || null;
         this.loading = false;
       },

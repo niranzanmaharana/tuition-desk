@@ -440,10 +440,6 @@ public class EntitlementService {
                 && !moduleEnabled(tenantId, FeatureCodes.MODULE_ACADEMIC)) {
             throw new RuntimeException("Student module requires Academic module");
         }
-        if (moduleEnabled(tenantId, FeatureCodes.MODULE_TEACHER)
-                && !moduleEnabled(tenantId, FeatureCodes.MODULE_ACADEMIC)) {
-            throw new RuntimeException("Teacher module requires Academic module");
-        }
     }
 
     private boolean moduleEnabled(Long tenantId, String moduleCode) {

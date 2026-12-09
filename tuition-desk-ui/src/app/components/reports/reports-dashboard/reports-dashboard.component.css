@@ -7,6 +7,14 @@
   backdrop-filter: blur(14px);
 }
 
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
 .header h2 {
   margin: 0;
   font-family: var(--et-font-display);
@@ -19,32 +27,21 @@
   gap: 0.55rem;
 }
 
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+}
+
 .lede {
-  margin: 0.4rem 0 1.25rem;
+  margin: 0.4rem 0 0.85rem;
   color: var(--et-muted);
 }
 
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.85rem;
-  align-items: end;
-  margin-bottom: 1.25rem;
-  padding: 1rem;
-  border: 1px solid var(--et-glass-border, var(--et-line));
-  border-radius: var(--et-radius-lg);
-  background:
-    var(--et-glass-highlight, none),
-    var(--et-glass-bg-soft, var(--et-surface-2));
-  box-shadow: var(--et-shadow-glow, none), var(--et-shadow-soft, none);
-  backdrop-filter: blur(var(--et-blur));
-  -webkit-backdrop-filter: blur(var(--et-blur));
-}
-
-.filter-group {
-  display: grid;
-  gap: 0.35rem;
-  min-width: 160px;
+.list-meta__hint {
+  color: var(--et-muted);
+  font-size: 0.86rem;
 }
 
 .year-group {
@@ -573,10 +570,14 @@
 .pay-overlay {
   position: fixed;
   inset: 0;
-  z-index: 40;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(1rem, env(safe-area-inset-top, 0px)) 1rem max(1rem, env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
   background: var(--et-overlay, rgba(20, 16, 28, 0.45));
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -585,8 +586,10 @@
 
 .pay-panel {
   width: min(440px, 100%);
-  max-height: min(90vh, 720px);
+  max-height: min(calc(100dvh - 2rem), 720px);
+  margin: auto;
   overflow: auto;
+  flex-shrink: 0;
   background:
     var(--et-glass-highlight, none),
     var(--et-glass-bg, var(--et-surface-solid));
@@ -596,7 +599,7 @@
   backdrop-filter: blur(var(--et-blur-strong, 24px));
   -webkit-backdrop-filter: blur(var(--et-blur-strong, 24px));
   padding: 1.1rem 1.15rem 1.2rem;
-  animation: et-fade-up var(--et-duration-slow) var(--et-ease);
+  animation: et-fade-in var(--et-duration) var(--et-ease);
 }
 
 .pay-panel__header {
@@ -777,14 +780,15 @@
   }
 
   .pay-overlay {
-    align-items: end;
-    place-items: end center;
+    align-items: flex-end;
+    justify-content: center;
     padding: 0;
   }
 
   .pay-panel {
     width: 100%;
-    max-height: min(92vh, 760px);
+    max-height: min(92dvh, 760px);
+    margin: 0;
     border-radius: var(--et-radius-lg) var(--et-radius-lg) 0 0;
     padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
   }

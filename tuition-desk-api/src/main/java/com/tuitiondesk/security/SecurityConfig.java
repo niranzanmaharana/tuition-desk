@@ -1,5 +1,6 @@
 package com.tuitiondesk.security;
 
+import com.tuitiondesk.config.CorsProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -16,8 +17,6 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.List;
-
 /**
  * HTTP authorization aligned with docs/05-AUTH_RBAC.md.
  */
@@ -28,13 +27,14 @@ public class SecurityConfig {
 
     private static final String ORG_ADMIN = "ORG_ADMIN";
     private static final String STAFF = "STAFF";
-    /** Temporary: fine-grained feature checks land in Phase 5. */
     private static final String[] TENANT_USERS = {ORG_ADMIN, STAFF};
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final CorsProperties corsProperties;
 
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter, CorsProperties corsProperties) {
         this.jwtAuthFilter = jwtAuthFilter;
+        this.corsProperties = corsProperties;
     }
 
     @Bean
@@ -52,6 +52,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/entitlements/**").hasRole("PLATFORM_ADMIN")
 
                         .requestMatchers("/api/users/**").hasRole(ORG_ADMIN)
+                        .requestMatchers("/api/designations/**").hasRole(ORG_ADMIN)
 
                         .requestMatchers(HttpMethod.GET, "/api/org/logo")
                             .hasAnyRole(TENANT_USERS)
@@ -60,7 +61,6 @@ public class SecurityConfig {
                         .requestMatchers("/api/subjects/**", "/api/courses/**", "/api/batches/**")
                             .hasAnyRole(TENANT_USERS)
                         .requestMatchers("/api/students/**").hasAnyRole(TENANT_USERS)
-                        .requestMatchers("/api/teachers/**").hasAnyRole(TENANT_USERS)
                         .requestMatchers("/api/enrollments/**").hasAnyRole(TENANT_USERS)
                         .requestMatchers("/api/fees/**").hasAnyRole(TENANT_USERS)
                         .requestMatchers("/api/salaries/**").hasAnyRole(TENANT_USERS)
@@ -84,10 +84,10 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:4200"));
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("*"));
-        config.setAllowCredentials(true);
+        config.setAllowedOrigins(corsProperties.getAllowedOrigins());
+        config.setAllowedMethods(corsProperties.getAllowedMethods());
+        config.setAllowedHeaders(corsProperties.getAllowedHeaders());
+        config.setAllowCredentials(corsProperties.isAllowCredentials());
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;

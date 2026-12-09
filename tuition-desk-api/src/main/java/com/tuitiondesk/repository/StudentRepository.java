@@ -17,6 +17,8 @@ public interface StudentRepository extends JpaRepository<Student, Long>, JpaSpec
 
     Optional<Student> findByIdAndTenantId(Long id, Long tenantId);
 
+    boolean existsByTenantIdAndRegistrationNumberIgnoreCase(Long tenantId, String registrationNumber);
+
     long countByTenantIdAndStatus(Long tenantId, String status);
 
     long countByTenantIdAndStatusAndRegistrationDateBetween(

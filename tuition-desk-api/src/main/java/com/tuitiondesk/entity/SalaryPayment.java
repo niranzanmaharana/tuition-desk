@@ -24,9 +24,10 @@ public class SalaryPayment extends BaseEntity {
     @JoinColumn(name = "tenant_id", nullable = false)
     private Tenant tenant;
 
+    /** Payable STAFF user. Required for new payments; nullable during teacher→staff migration. */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "teacher_id", nullable = false)
-    private Teacher teacher;
+    @JoinColumn(name = "staff_user_id")
+    private UserAccount staffUser;
 
     @Column(name = "amount_paid", nullable = false, precision = 12, scale = 2)
     private BigDecimal amountPaid;

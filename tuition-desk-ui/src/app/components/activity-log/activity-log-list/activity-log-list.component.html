@@ -3,8 +3,9 @@
     <div>
       <h2>Activity logs</h2>
       <p class="lede">
-        Changes recorded in the last {{ maxLookbackDays }} days.
-        <ng-container *ngIf="isAdmin">You can switch between your own activity and the whole organization.</ng-container>
+        Related changes from the same request are grouped. Open a change for full details.
+        Filter by date within the last {{ maxLookbackDays }} days.
+        <ng-container *ngIf="isAdmin">Switch to organization scope to view or filter by a staff member.</ng-container>
         <ng-container *ngIf="!isAdmin">You can view your own activity only.</ng-container>
       </p>
     </div>
@@ -27,14 +28,47 @@
     [active]="hasActiveListFilters()"
     (apply)="applyFilters()"
     (clear)="clearFilters()"
+    (openedChange)="onFilterPanelOpened($event)"
   >
     <div class="list-filters__grid" [formGroup]="filterForm">
       <div class="list-filters__field" *ngIf="isAdmin">
         <label for="logScope">Scope</label>
-        <select id="logScope" class="form-control form-control--sm" formControlName="scope">
+        <select
+          id="logScope"
+          class="form-control form-control--sm"
+          formControlName="scope"
+          (change)="onScopeChange()"
+        >
           <option value="MINE">My activity</option>
           <option value="ORG">Organization</option>
         </select>
+      </div>
+      <div class="list-filters__field" *ngIf="showUserFilter">
+        <label for="userId">Staff / user</label>
+        <select id="userId" class="form-control form-control--sm" formControlName="userId">
+          <option value="">All users</option>
+          <option *ngFor="let actor of actors" [value]="actor.id">{{ actorOptionLabel(actor) }}</option>
+        </select>
+      </div>
+      <div class="list-filters__field">
+        <label for="startDate">Start date</label>
+        <app-date-input
+          id="startDate"
+          formControlName="startDate"
+          size="sm"
+          [min]="minFilterDate"
+          [max]="maxFilterDate"
+        ></app-date-input>
+      </div>
+      <div class="list-filters__field">
+        <label for="endDate">End date</label>
+        <app-date-input
+          id="endDate"
+          formControlName="endDate"
+          size="sm"
+          [min]="minFilterDate"
+          [max]="maxFilterDate"
+        ></app-date-input>
       </div>
       <div class="list-filters__field">
         <label for="entityName">Entity</label>
@@ -51,12 +85,14 @@
 
   <div class="activity-feed">
     <p class="activity-feed__count" *ngIf="logs.length">
-      Showing {{ logs.length }} of {{ totalElements }} events
+      Showing {{ sessionCount }} {{ sessionCount === 1 ? 'activity' : 'activities' }}
+      ({{ logs.length }} log {{ logs.length === 1 ? 'row' : 'rows' }} loaded
+      of {{ totalElements }})
     </p>
 
     <div class="activity-empty" *ngIf="!loading && logs.length === 0">
       <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
-      <p>No activity found for the selected filters in the last {{ maxLookbackDays }} days.</p>
+      <p>No activity found for the selected filters.</p>
     </div>
 
     <section class="activity-day" *ngFor="let group of dayGroups">
@@ -65,57 +101,84 @@
       <ol class="activity-timeline">
         <li
           class="activity-item"
-          *ngFor="let log of group.items"
-          [attr.data-action]="log.action"
+          *ngFor="let session of group.sessions"
+          [attr.data-action]="session.primaryAction"
         >
           <div class="activity-rail" aria-hidden="true">
-            <span class="activity-avatar" [attr.data-action]="log.action">
-              <i class="fa-solid" [ngClass]="actionIcon(log)"></i>
+            <span class="activity-avatar" [attr.data-action]="session.primaryAction">
+              <i class="fa-solid" [ngClass]="actionIcon(session.primaryAction)"></i>
             </span>
           </div>
 
           <div class="activity-body">
-            <p class="activity-sentence">
-              <strong class="activity-actor">{{ actorName(log) }}</strong>
-              <span>{{ actionVerb(log) }}</span>
-              <strong class="activity-entity">{{ entityLabel(log) }}</strong>
-              <ng-container *ngIf="log.action === 'UPDATE' && log.fieldName">
-                <span>: {{ fieldLabel(log) }} from</span>
-                <span class="activity-old">{{ displayValue(log.oldValue) }}</span>
-                <span>to</span>
-                <span class="activity-new">{{ displayValue(log.newValue) }}</span>
-              </ng-container>
-              <ng-container *ngIf="log.action === 'CREATE' && log.fieldName">
-                <span>with</span>
-                <strong>{{ fieldLabel(log) }}</strong>
-                <span class="activity-new">{{ displayValue(log.newValue) }}</span>
-              </ng-container>
-              <ng-container *ngIf="log.action === 'DELETE' && log.fieldName">
-                <span>(</span>
-                <strong>{{ fieldLabel(log) }}</strong>
-                <span class="activity-old">{{ displayValue(log.oldValue) }}</span>
-                <span>)</span>
-              </ng-container>
-            </p>
-
-            <div class="activity-meta">
-              <time [attr.datetime]="log.createdAt" [title]="formatDateTime(log.createdAt)">
-                {{ formatTime(log.createdAt) }}
-              </time>
-              <span class="action-badge" [attr.data-action]="log.action">{{ log.action }}</span>
-            </div>
-
-            <div
-              class="activity-change"
-              *ngIf="log.fieldName && (log.oldValue || log.newValue) && log.action === 'UPDATE'"
+            <button
+              type="button"
+              class="activity-session-toggle"
+              [attr.aria-expanded]="session.expanded"
+              (click)="toggleSession(session, $event)"
             >
-              <div class="activity-change__row">
-                <span class="activity-change__label">{{ fieldLabel(log) }}</span>
-                <span class="activity-change__values">
-                  <span class="old" [title]="log.oldValue || ''">{{ displayValue(log.oldValue) }}</span>
-                  <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-                  <span class="new" [title]="log.newValue || ''">{{ displayValue(log.newValue) }}</span>
+              <p class="activity-sentence">
+                <strong class="activity-actor">{{ actorName(session) }}</strong>
+                <span>{{ sessionSummary(session) }}</span>
+              </p>
+              <div class="activity-meta">
+                <time [attr.datetime]="session.createdAt" [title]="formatDateTime(session.createdAt)">
+                  {{ formatTime(session.createdAt) }}
+                </time>
+                <span class="action-badge" [attr.data-action]="session.primaryAction">
+                  {{ session.primaryAction }}
                 </span>
+                <span class="activity-change-count">
+                  {{ session.changeCount }}
+                  {{ session.changeCount === 1 ? 'change' : 'changes' }}
+                </span>
+                <i
+                  class="fa-solid activity-chevron"
+                  [class.fa-chevron-down]="!session.expanded"
+                  [class.fa-chevron-up]="session.expanded"
+                  aria-hidden="true"
+                ></i>
+              </div>
+            </button>
+
+            <div class="activity-session-details" *ngIf="session.expanded">
+              <div class="activity-entity-block" *ngFor="let block of session.entities">
+                <button
+                  type="button"
+                  class="activity-entity-block__head"
+                  [class.is-static]="block.action === 'UPDATE' && block.logs.length > 1"
+                  (click)="openEntityChange(session, block, $event)"
+                >
+                  <strong>{{ block.headline }}</strong>
+                  <span class="action-badge" [attr.data-action]="block.action">{{ block.action }}</span>
+                  <i
+                    class="fa-solid fa-chevron-right activity-open-hint"
+                    *ngIf="!(block.action === 'UPDATE' && block.logs.length > 1)"
+                    aria-hidden="true"
+                  ></i>
+                </button>
+
+                <ul class="activity-change-list" *ngIf="block.details.length">
+                  <li *ngFor="let detail of block.details">
+                    <button
+                      type="button"
+                      class="activity-change-line"
+                      (click)="openLineChange(session, block, detail, $event)"
+                    >
+                      <ng-container *ngIf="detail.kind === 'update'; else plainDetail">
+                        <span class="activity-change__label">{{ detail.text }}</span>
+                        <span class="activity-change__values">
+                          <span class="old" [title]="detail.oldValue || ''">{{ displayValue(detail.oldValue) }}</span>
+                          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                          <span class="new" [title]="detail.newValue || ''">{{ displayValue(detail.newValue) }}</span>
+                        </span>
+                      </ng-container>
+                      <ng-template #plainDetail>
+                        <span class="activity-change__nested">{{ detail.text }}</span>
+                      </ng-template>
+                    </button>
+                  </li>
+                </ul>
               </div>
             </div>
           </div>
@@ -140,4 +203,101 @@
     </div>
   </div>
   </ng-container>
+
+  <div
+    #detailOverlay
+    class="activity-detail-overlay"
+    *ngIf="selectedChange as change"
+    (click)="closeChange()"
+  >
+    <div
+      class="activity-detail"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="activityDetailTitle"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="activity-detail__header">
+        <div>
+          <h3 id="activityDetailTitle">{{ change.title }}</h3>
+          <p class="activity-detail__sub">
+            {{ actorName(change) }} · {{ formatDateTime(change.createdAt) }}
+          </p>
+        </div>
+        <button type="button" class="activity-detail__close" aria-label="Close" (click)="closeChange()">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="activity-detail__meta">
+        <div class="activity-detail__meta-item">
+          <span>Updated by</span>
+          <strong>{{ actorName(change) }}</strong>
+        </div>
+        <div class="activity-detail__meta-item" *ngIf="change.createdBy != null">
+          <span>User id</span>
+          <strong>{{ change.createdBy }}</strong>
+        </div>
+        <div class="activity-detail__meta-item">
+          <span>Table</span>
+          <strong>{{ entityLabel(change.entityName) }}</strong>
+        </div>
+        <div class="activity-detail__meta-item" *ngIf="change.entityId">
+          <span>Record id</span>
+          <strong>{{ change.entityId }}</strong>
+        </div>
+        <div class="activity-detail__meta-item">
+          <span>Action</span>
+          <strong>
+            <span class="action-badge" [attr.data-action]="change.action">{{ change.action }}</span>
+          </strong>
+        </div>
+      </div>
+
+      <div class="activity-detail__section">
+        <div class="activity-detail__table-wrap">
+          <table class="activity-detail__table" *ngIf="change.action === 'CREATE'; else changeTable">
+            <thead>
+              <tr>
+                <th>Field</th>
+                <th>Value</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let log of change.logs">
+                <td data-label="Field">{{ fieldLabel(log.fieldName) }}</td>
+                <td data-label="Value" [title]="log.newValue || ''">{{ displayValue(log.newValue) }}</td>
+                <td data-label="Time">{{ formatDateTime(log.createdAt) }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <ng-template #changeTable>
+            <table class="activity-detail__table">
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Old value</th>
+                  <th>New value</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let log of change.logs">
+                  <td data-label="Field">{{ fieldLabel(log.fieldName) }}</td>
+                  <td data-label="Old value" [title]="log.oldValue || ''">{{ displayValue(log.oldValue) }}</td>
+                  <td data-label="New value" [title]="log.newValue || ''">{{ displayValue(log.newValue) }}</td>
+                  <td data-label="Time">{{ formatDateTime(log.createdAt) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </ng-template>
+        </div>
+      </div>
+
+      <div class="activity-detail__actions">
+        <button type="button" class="btn-cancel" (click)="closeChange()">Close</button>
+      </div>
+    </div>
+  </div>
 </div>

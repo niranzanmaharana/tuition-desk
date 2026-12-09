@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_ORIGIN } from '../core/api-base';
-import { ActivityLog, ActivityLogSearchParams } from '../models/activity-log.model';
+import { ActivityActor, ActivityLog, ActivityLogSearchParams } from '../models/activity-log.model';
 import { LIST_PAGE_SIZE, PageResponse } from '../models/page.model';
 
 @Injectable({
@@ -27,6 +27,13 @@ export class ActivityLogService {
     if (params.entityName?.trim()) {
       httpParams = httpParams.set('entityName', params.entityName.trim());
     }
+    if (params.userId != null) {
+      httpParams = httpParams.set('userId', String(params.userId));
+    }
     return this.http.get<PageResponse<ActivityLog>>(this.apiUrl, { params: httpParams });
+  }
+
+  listActors(): Observable<ActivityActor[]> {
+    return this.http.get<ActivityActor[]>(`${this.apiUrl}/actors`);
   }
 }

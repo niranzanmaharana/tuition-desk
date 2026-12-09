@@ -25,11 +25,27 @@ export class ProfileComponent implements OnInit, OnDestroy {
   form = this.fb.nonNullable.group({
     firstName: ['', Validators.required],
     lastName: [''],
+    contactNumber: [''],
+    email: ['', Validators.email],
+    address: [''],
     username: [{ value: '', disabled: true }],
     role: [{ value: '', disabled: true }],
+    designationName: [{ value: '', disabled: true }],
     tenantName: [{ value: '', disabled: true }],
     tenantCode: [{ value: '', disabled: true }]
   });
+
+  get isStaff(): boolean {
+    return this.auth.isStaff();
+  }
+
+  get showDesignation(): boolean {
+    return this.isStaff;
+  }
+
+  get canEditName(): boolean {
+    return !this.isStaff;
+  }
 
   get displayPhotoUrl(): string | null {
     return this.previewObjectUrl || this.photoUrl;
@@ -45,6 +61,12 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadSession();
+    this.auth.refreshSession().subscribe({
+      next: () => this.loadSession(),
+      error: () => {
+        /* keep cached session fields if refresh fails */
+      }
+    });
   }
 
   ngOnDestroy(): void {
@@ -52,23 +74,36 @@ export class ProfileComponent implements OnInit, OnDestroy {
   }
 
   save(): void {
-    if (this.form.controls.firstName.invalid) {
+    if (this.canEditName && this.form.controls.firstName.invalid) {
       this.form.controls.firstName.markAsTouched();
       return;
     }
+    if (this.form.controls.email.invalid) {
+      this.form.controls.email.markAsTouched();
+      return;
+    }
+
     this.saving = true;
-    const { firstName, lastName } = this.form.getRawValue();
-    this.auth.updateProfile(firstName.trim(), lastName.trim()).subscribe({
-      next: () => {
-        this.saving = false;
-        this.toast.success('Profile saved');
-        this.loadSession();
-      },
-      error: err => {
-        this.saving = false;
-        this.toast.error(err?.error?.message || 'Could not save profile');
-      }
-    });
+    const raw = this.form.getRawValue();
+    this.auth
+      .updateProfile({
+        firstName: this.canEditName ? raw.firstName.trim() : undefined,
+        lastName: this.canEditName ? raw.lastName.trim() : undefined,
+        contactNumber: raw.contactNumber.trim(),
+        email: raw.email.trim(),
+        address: raw.address.trim()
+      })
+      .subscribe({
+        next: () => {
+          this.saving = false;
+          this.toast.success('Profile saved');
+          this.loadSession();
+        },
+        error: err => {
+          this.saving = false;
+          this.toast.error(err?.error?.message || 'Could not save profile');
+        }
+      });
   }
 
   onPhotoSelected(event: Event): void {
@@ -133,11 +168,24 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.form.reset({
       firstName,
       lastName,
+      contactNumber: session.contactNumber || '',
+      email: session.email || '',
+      address: session.address || '',
       username: session.username,
       role: this.formatRole(session.role),
+      designationName: session.designationName?.trim() || '—',
       tenantName: session.tenantName || (session.role === 'PLATFORM_ADMIN' ? 'Platform' : '—'),
       tenantCode: session.tenantCode || '—'
     });
+
+    if (this.isStaff) {
+      this.form.controls.firstName.disable({ emitEvent: false });
+      this.form.controls.lastName.disable({ emitEvent: false });
+    } else {
+      this.form.controls.firstName.enable({ emitEvent: false });
+      this.form.controls.lastName.enable({ emitEvent: false });
+    }
+
     this.photoUrl = session.photoUrl || null;
   }
 

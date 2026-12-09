@@ -62,8 +62,6 @@ export class DataGridComponent<T = unknown>
   @Input() showFooterStatus = true;
   /** Footer “Showing …” label. When empty, falls back to visible/loaded counts. */
   @Input() showingLabel: string | null = null;
-  /** When true, Columns control renders in the grid toolbar. Prefer embedding `columnPickerTpl` beside page-size instead. */
-  @Input() showColumnPicker = false;
   /** Prepend a 1-based serial number column for the currently visible rows. */
   @Input() showSerialNumber = true;
   readonly serialColumnWidthPx = 64;
@@ -72,7 +70,6 @@ export class DataGridComponent<T = unknown>
   @Output() loadMore = new EventEmitter<void>();
   @Output() viewChange = new EventEmitter<{ visible: number; loaded: number; filtered: boolean }>();
 
-  @ViewChild('columnPickerTpl', { static: true }) columnPickerTpl!: TemplateRef<unknown>;
   @ContentChildren(DataGridCellDirective) cellTemplates!: QueryList<DataGridCellDirective>;
   @ContentChild(DataGridContextMenuDirective) contextMenuDir?: DataGridContextMenuDirective;
 
@@ -118,11 +115,6 @@ export class DataGridComponent<T = unknown>
     { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 6 },
     { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -6 },
     { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -6 }
-  ];
-
-  readonly columnsMenuPositions: ConnectedPosition[] = [
-    { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 6 },
-    { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -6 }
   ];
 
   readonly rowMenuPositions: ConnectedPosition[] = [
@@ -239,6 +231,10 @@ export class DataGridComponent<T = unknown>
     return this.columns.filter(
       (column) => this.isHideable(column) && !!column.header?.trim()
     );
+  }
+
+  get hasHiddenColumns(): boolean {
+    return this.pickableColumns.some((column) => this.hiddenKeys.has(column.key));
   }
 
   isResizable(column: DataGridColumn<T>): boolean {

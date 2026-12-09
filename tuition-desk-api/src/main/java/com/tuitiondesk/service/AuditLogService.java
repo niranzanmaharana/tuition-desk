@@ -1,5 +1,6 @@
 package com.tuitiondesk.service;
 
+import com.tuitiondesk.view.ActivityActorView;
 import com.tuitiondesk.view.AuditLogResponseView;
 import com.tuitiondesk.view.PageResponseView;
 import com.tuitiondesk.entity.AuditLog;
@@ -50,6 +51,7 @@ public class AuditLogService {
             LocalDateTime from,
             LocalDateTime to,
             String entityName,
+            Long userId,
             int page,
             int size) {
         entitlementService.requireAnyFeature(false,
@@ -80,7 +82,12 @@ public class AuditLogService {
             rangeFrom = earliest;
         }
 
-        Long filterUserId = orgScope ? null : principal.userId();
+        Long filterUserId;
+        if (orgScope) {
+            filterUserId = resolveOrgUserFilter(principal.tenantId(), userId);
+        } else {
+            filterUserId = principal.userId();
+        }
         String entityFilter = entityName != null && !entityName.isBlank() ? entityName.trim() : null;
 
         int pageIndex = Math.max(page, 0);
@@ -99,6 +106,42 @@ public class AuditLogService {
                 .map(log -> toDto(log, usernames))
                 .collect(Collectors.toList());
         return PageResponseView.map(result, content);
+    }
+
+    /**
+     * Staff / org users available for ORG activity filtering.
+     */
+    public List<ActivityActorView> listActors() {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_ACTIVITY_ORG, false);
+        TenantContext.AuthPrincipal principal = TenantContext.get();
+        if (principal == null || principal.tenantId() == null) {
+            throw new RuntimeException("Activity actors are only available for organization users");
+        }
+        return userAccountRepository.findByTenantIdOrderByUsernameAsc(principal.tenantId()).stream()
+                .map(this::toActorView)
+                .collect(Collectors.toList());
+    }
+
+    private Long resolveOrgUserFilter(Long tenantId, Long userId) {
+        if (userId == null) {
+            return null;
+        }
+        UserAccount user = userAccountRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("Selected user was not found"));
+        Long userTenantId = user.getTenant() != null ? user.getTenant().getId() : null;
+        if (!Objects.equals(tenantId, userTenantId)) {
+            throw new RuntimeException("Selected user is not part of this organization");
+        }
+        return userId;
+    }
+
+    private ActivityActorView toActorView(UserAccount user) {
+        ActivityActorView view = new ActivityActorView();
+        view.setId(user.getId());
+        view.setUsername(user.getUsername());
+        view.setFullName(user.getFullName());
+        view.setRole(user.getRole() != null ? user.getRole().name() : null);
+        return view;
     }
 
     private Map<Long, String> loadUsernames(List<AuditLog> logs) {

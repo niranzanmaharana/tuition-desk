@@ -17,15 +17,16 @@ erDiagram
     Tenant ||--o{ Subject : owns
     Tenant ||--o{ Batch : owns
     Tenant ||--o{ Student : owns
-    Tenant ||--o{ Teacher : owns
     Tenant ||--o{ User : owns
+    Tenant ||--o{ Designation : owns
     TuitionClass ||--o{ Batch : has
     Subject ||--o{ Batch : taught_in
-    Teacher ||--o{ Batch : "optional teaches"
     Student ||--o{ Enrollment : has
     Batch ||--o{ Enrollment : includes
     Student ||--o{ FeePayment : pays
-    Teacher ||--o{ SalaryPayment : receives
+    User ||--o{ SalaryPayment : "STAFF receives"
+    Designation ||--o{ User : "templates STAFF"
+    Designation ||--o{ DesignationFeature : has
 
     Tenant {
         Long id
@@ -59,18 +60,25 @@ erDiagram
         BigDecimal monthlyCourseFee
         String status
     }
-    Teacher {
+    Designation {
         Long id
         Long tenantId
-        String fullName
-        BigDecimal monthlySalary
+        String name
         String status
+    }
+    DesignationFeature {
+        Long designationId
+        Long featureId
+        String access
     }
     User {
         Long id
         Long tenantId
         String username
         String role
+        Long designationId
+        BigDecimal monthlySalary
+        LocalDate joinDate
     }
     FeePayment {
         Long id
@@ -153,19 +161,9 @@ Unique: `(studentId, batchId)` (both already tenant-scoped).
 | classGrade | **Deprecated** — migrate to batches |
 | enrollments | Via Enrollment |
 
-### 2.6 Teacher (new)
+### 2.6 Teacher (retired)
 
-| Field | Type | Notes |
-|-------|------|-------|
-| id | Long | PK |
-| tenantId | FK | Required |
-| fullName | String | Required |
-| contactNumber | String | Optional |
-| email | String | Optional |
-| address | String | Optional |
-| joinDate | LocalDate | Default today |
-| monthlySalary | BigDecimal | Required, ≥ 0 |
-| status | String | ACTIVE / INACTIVE |
+Faculty are **STAFF** `UserAccount` rows (often with a designation named Teacher). Profile fields (`contactNumber`, `email`, `address`, `joinDate`, `qualification`, `monthlySalary`) live on the user. There is no separate Teacher entity in the product model.
 
 ### 2.7 FeePayment (evolved)
 
@@ -173,13 +171,13 @@ Keep existing shape; add `tenantId`. Amount typically defaults from `student.mon
 
 Unique business key: `(studentId, paymentMonth)`.
 
-### 2.8 SalaryPayment (new)
+### 2.8 SalaryPayment
 
 | Field | Type | Notes |
 |-------|------|-------|
 | id | Long | PK |
 | tenantId | FK | Required |
-| teacherId | FK | Required |
+| staffUserId | FK → UserAccount (STAFF) | Required |
 | amountPaid | BigDecimal | Required |
 | paymentDate | LocalDate | Required |
 | paymentMonth | String | YYYY-MM |
@@ -188,7 +186,7 @@ Unique business key: `(studentId, paymentMonth)`.
 | notes | String | Optional |
 | createdDate | LocalDateTime | |
 
-Allocation: months are filled sequentially from `joinDate` (fee-style); multiple receipts may exist for a partially paid month.
+Allocation: months are filled sequentially from staff `joinDate` (fee-style); multiple receipts may exist for a partially paid month. Common to all payable staff under `MODULE_SALARY`.
 
 ### 2.9 User & Role (auth)
 
@@ -196,16 +194,35 @@ Allocation: months are filled sequentially from `joinDate` (fee-style); multiple
 |-------|------|-------|
 | id | Long | PK |
 | tenantId | FK | **Null** only for PLATFORM_ADMIN |
-| username | String | Unique with tenant: `(tenantId, username)`; platform users unique among null-tenant |
+| username | String | Globally unique |
 | passwordHash | String | BCrypt |
 | fullName | String | |
-| role | Enum | PLATFORM_ADMIN, ORG_ADMIN, MANAGER, REGISTRAR (see [05-AUTH_RBAC.md](05-AUTH_RBAC.md)) |
+| role | Enum | **Only** PLATFORM_ADMIN, ORG_ADMIN, STAFF (see [05-AUTH_RBAC.md](05-AUTH_RBAC.md)) |
+| designationId | FK → Designation | Required for STAFF when Staff module is in use; null for Org Admin / Platform Admin |
+| contactNumber / email / address | String | Staff profile |
+| joinDate | LocalDate | Staff employment start |
+| qualification | String | Optional |
+| monthlySalary | BigDecimal | Optional; &gt; 0 required to appear on salary sheet |
 | status | String | ACTIVE / INACTIVE |
 | createdDate | LocalDateTime | |
 
+### 2.10 Designation (Staff permission template)
+
+Tenant-local named template of feature grants for **STAFF** logins. Not a system role. Org Admin may create a designation named Teacher for faculty. Invisible to other organizations. Details: [09-TENANT_ENTITLEMENTS.md](09-TENANT_ENTITLEMENTS.md).
+
+| Field | Type | Notes |
+|-------|------|-------|
+| id | Long | PK |
+| tenantId | FK | Owning institute |
+| name | String | Unique per tenant (e.g. Registrar, Manager, Front Desk) |
+| description | String | Optional |
+| status | String | ACTIVE / INACTIVE |
+
+**DesignationFeature:** `(designationId, featureId)` unique; `access` = READ or WRITE. Copied into `staff_feature` when a Staff user is assigned or the designation is updated.
+
 ## 3. Status Conventions
 
-- Soft deactivate preferred for Tenants, Students, Teachers, Classes, Subjects, Batches, Users.
+- Soft deactivate preferred for Tenants, Students, Classes, Subjects, Batches, Users, Designations.
 - Hard delete only when no dependent history (or forbid delete when FeePayment/SalaryPayment exists).
 - Inactive tenant blocks login for its users.
 

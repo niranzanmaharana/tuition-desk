@@ -1,0 +1,375 @@
+.my-salary {
+  background: var(--et-surface);
+  border: 1px solid var(--et-line);
+  border-radius: var(--et-radius);
+  padding: clamp(1.2rem, 3vw, 2rem);
+  box-shadow: var(--et-shadow);
+  backdrop-filter: blur(14px);
+}
+
+.my-salary__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.my-salary__header h2 {
+  margin: 0;
+  font-family: var(--et-font-display);
+  font-size: var(--et-page-title-size);
+  font-weight: var(--et-page-title-weight);
+  letter-spacing: -0.02em;
+  color: var(--et-ink);
+}
+
+.my-salary__header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.lede {
+  margin: 0.4rem 0 0;
+  color: var(--et-muted);
+}
+
+.cal-yearbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 1.1rem;
+  padding: 0.35rem;
+  border: 1px solid var(--et-line);
+  border-radius: var(--et-radius-lg);
+  background: var(--et-surface-2, color-mix(in srgb, var(--et-surface) 88%, var(--et-ink) 4%));
+}
+
+.cal-yearbar__step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 1px solid transparent;
+  border-radius: var(--et-radius);
+  background: transparent;
+  color: var(--et-ink);
+  cursor: pointer;
+}
+
+.cal-yearbar__step:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--et-accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--et-accent) 30%, transparent);
+}
+
+.cal-yearbar__step:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.cal-yearbar__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 6.5rem;
+  justify-content: center;
+  font-family: var(--et-font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--et-ink);
+}
+
+.cal-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.cal-summary__item {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--et-line);
+  border-radius: var(--et-radius);
+  background: color-mix(in srgb, var(--et-accent) 5%, transparent);
+}
+
+.cal-summary__item span {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--et-muted);
+}
+
+.cal-summary__item strong {
+  color: var(--et-ink);
+  font-size: 1.05rem;
+}
+
+.cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.1rem;
+  margin-bottom: 0.9rem;
+  color: var(--et-muted);
+  font-size: 0.86rem;
+}
+
+.cal-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--et-line);
+}
+
+.swatch.paid {
+  background: color-mix(in srgb, var(--et-success) 75%, transparent);
+  border-color: color-mix(in srgb, var(--et-success) 55%, transparent);
+}
+
+.swatch.partial {
+  background: color-mix(in srgb, var(--et-warning) 75%, transparent);
+  border-color: color-mix(in srgb, var(--et-warning) 55%, transparent);
+}
+
+.swatch.pending {
+  background: color-mix(in srgb, var(--et-danger) 55%, transparent);
+  border-color: color-mix(in srgb, var(--et-danger) 45%, transparent);
+}
+
+.swatch.na {
+  background: color-mix(in srgb, var(--et-muted) 25%, transparent);
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.cal-month {
+  position: relative;
+  display: grid;
+  gap: 0.2rem;
+  align-content: start;
+  min-height: 7.2rem;
+  padding: 0.85rem 0.9rem;
+  text-align: left;
+  border: 1px solid var(--et-line);
+  border-radius: var(--et-radius-lg);
+  background: var(--et-surface-2, var(--et-surface));
+  color: var(--et-ink);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+
+.cal-month:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--et-accent) 40%, var(--et-line));
+  transform: translateY(-1px);
+}
+
+.cal-month.is-selected {
+  border-color: var(--et-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--et-accent) 22%, transparent);
+}
+
+.cal-month.is-paid {
+  background: color-mix(in srgb, var(--et-success) 12%, var(--et-surface));
+}
+
+.cal-month.is-partial {
+  background: color-mix(in srgb, var(--et-warning) 12%, var(--et-surface));
+}
+
+.cal-month.is-pending {
+  background: color-mix(in srgb, var(--et-danger) 10%, var(--et-surface));
+}
+
+.cal-month.is-na {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.cal-month__name {
+  font-family: var(--et-font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.cal-month__year {
+  font-size: 0.8rem;
+  color: var(--et-muted);
+}
+
+.cal-month__status {
+  margin-top: 0.55rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--et-muted);
+}
+
+.cal-month.is-paid .cal-month__status {
+  color: var(--et-success);
+}
+
+.cal-month.is-partial .cal-month__status {
+  color: var(--et-warning);
+}
+
+.cal-month.is-pending .cal-month__status {
+  color: var(--et-danger);
+}
+
+.cal-month__amount {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.cal-month__join {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--et-accent) 18%, transparent);
+  color: var(--et-accent);
+}
+
+.cal-spill {
+  margin: 1rem 0 0;
+  color: var(--et-muted);
+  font-size: 0.88rem;
+}
+
+.empty-state,
+.loading {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--et-muted);
+}
+
+.cal-detail-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: max(1rem, env(safe-area-inset-top, 0px)) 1rem;
+  background: var(--et-overlay, rgba(20, 16, 28, 0.45));
+  backdrop-filter: blur(6px);
+}
+
+.cal-detail {
+  width: min(400px, 100%);
+  margin: auto;
+  padding: 1.1rem 1.15rem 1.2rem;
+  border: 1px solid var(--et-glass-border, var(--et-line));
+  border-radius: var(--et-radius-xl);
+  background:
+    var(--et-glass-highlight, none),
+    var(--et-glass-bg, var(--et-surface-solid, var(--et-surface)));
+  box-shadow: var(--et-shadow);
+}
+
+.cal-detail__header {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin-bottom: 0.9rem;
+}
+
+.cal-detail__header h3 {
+  margin: 0;
+  font-family: var(--et-font-display);
+  font-size: 1.25rem;
+  color: var(--et-ink);
+}
+
+.cal-detail__sub {
+  margin: 0.25rem 0 0;
+  color: var(--et-muted);
+  font-size: 0.88rem;
+}
+
+.cal-detail__close {
+  border: 1px solid var(--et-line);
+  background: transparent;
+  color: var(--et-ink);
+  width: 2rem;
+  height: 2rem;
+  cursor: pointer;
+}
+
+.cal-detail__list {
+  display: grid;
+  gap: 0.15rem;
+  margin-bottom: 1rem;
+}
+
+.cal-detail__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--et-line);
+  color: var(--et-muted);
+  font-size: 0.9rem;
+}
+
+.cal-detail__row:last-child {
+  border-bottom: none;
+}
+
+.cal-detail__row strong {
+  color: var(--et-ink);
+}
+
+.cal-detail__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 900px) {
+  .cal-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .cal-summary {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .cal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cal-month {
+    min-height: 6.4rem;
+  }
+}

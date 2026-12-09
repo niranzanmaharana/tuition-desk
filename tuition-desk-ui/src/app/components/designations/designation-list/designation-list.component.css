@@ -1,4 +1,4 @@
-.teacher-list-container {
+.designation-list-container {
   background: var(--et-surface);
   border: 1px solid var(--et-line);
   border-radius: var(--et-radius);
@@ -25,7 +25,33 @@
   color: var(--et-ink);
 }
 
+.lede {
+  margin: 0.35rem 0 0;
+  max-width: 36rem;
+  color: var(--et-muted);
+  font-size: var(--et-text-md);
+  line-height: 1.45;
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.list-meta {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.55rem;
+}
+
+.list-meta__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .loading {
-  padding: 1rem 0;
+  padding: 1.5rem 0;
   color: var(--et-muted);
 }

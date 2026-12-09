@@ -54,6 +54,13 @@ public class UserAccountController {
         return ResponseEntity.ok(userAccountService.setPermissions(id, grants));
     }
 
+    @PutMapping("/{id}/designation")
+    public ResponseEntity<UserAccountView> changeDesignation(
+            @PathVariable Long id,
+            @RequestBody Map<String, Long> body) {
+        return ResponseEntity.ok(userAccountService.changeDesignation(id, body.get("designationId")));
+    }
+
     @PutMapping("/{id}/password")
     public ResponseEntity<Void> resetPassword(
             @PathVariable Long id,

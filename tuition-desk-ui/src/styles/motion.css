@@ -10,7 +10,8 @@
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    /* `none` (not translateY(0)) so fixed dialogs are not trapped in this box */
+    transform: none;
   }
 }
 
@@ -36,8 +37,9 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Opacity-only on route hosts — transform would trap position:fixed dialogs. */
   .main-content > *:not(router-outlet) {
-    animation: et-fade-up var(--et-duration-slow) var(--et-ease) both;
+    animation: et-fade-in var(--et-duration-slow) var(--et-ease) both;
   }
 
   .summary-cards .summary-card:nth-child(1) { animation: et-fade-up 360ms var(--et-ease) 40ms both; }

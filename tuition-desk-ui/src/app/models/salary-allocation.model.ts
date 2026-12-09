@@ -1,10 +1,9 @@
 export interface SalaryAllocationInfo {
-  teacherId: number;
-  teacherName: string;
+  staffUserId: number;
+  staffUserName: string;
   monthlySalary: number;
-  lastPaidMonth?: string | null;
+  lastPaidMonth: string | null;
   nextPaymentMonth: string;
-  /** Amount still needed to complete nextPaymentMonth. */
-  openMonthRemaining?: number | null;
+  openMonthRemaining: number;
   previewMonths: string[];
 }

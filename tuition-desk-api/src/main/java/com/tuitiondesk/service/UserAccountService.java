@@ -14,6 +14,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -30,16 +33,22 @@ public class UserAccountService {
     private final TenantRepository tenantRepository;
     private final PasswordEncoder passwordEncoder;
     private final EntitlementService entitlementService;
+    private final DesignationService designationService;
+    private final InstituteCodeService instituteCodeService;
 
     public UserAccountService(
             UserAccountRepository userAccountRepository,
             TenantRepository tenantRepository,
             PasswordEncoder passwordEncoder,
-            EntitlementService entitlementService) {
+            EntitlementService entitlementService,
+            DesignationService designationService,
+            InstituteCodeService instituteCodeService) {
         this.userAccountRepository = userAccountRepository;
         this.tenantRepository = tenantRepository;
         this.passwordEncoder = passwordEncoder;
         this.entitlementService = entitlementService;
+        this.designationService = designationService;
+        this.instituteCodeService = instituteCodeService;
     }
 
     public List<UserAccountView> listUsers() {
@@ -59,8 +68,9 @@ public class UserAccountService {
         if (request.getPassword() == null || request.getPassword().isBlank()) {
             throw new RuntimeException("Password is required");
         }
-        if (userAccountRepository.existsByUsernameIgnoreCase(username)) {
-            throw new RuntimeException("Username already exists");
+        requireUniqueUsername(username);
+        if (request.getDesignationId() == null) {
+            throw new RuntimeException("Designation is required");
         }
 
         Tenant tenant = tenantRepository.findById(tenantId)
@@ -73,12 +83,12 @@ public class UserAccountService {
         user.setFullName(request.getFullName() != null ? request.getFullName().trim() : username);
         user.setRole(role);
         user.setStatus("ACTIVE");
+        user.setStaffCode(instituteCodeService.nextStaffCode(tenant));
+        applyProfileFields(user, request, true);
         UserAccount saved = userAccountRepository.save(user);
 
-        if (request.getPermissions() != null) {
-            entitlementService.requireFeature(FeatureCodes.FEATURE_STAFF_PERMISSIONS, true);
-            entitlementService.replaceStaffPermissions(saved.getId(), request.getPermissions());
-        }
+        designationService.assignToStaff(saved, request.getDesignationId());
+        saved = userAccountRepository.save(saved);
 
         return toDtoWithPermissions(saved);
     }
@@ -90,6 +100,11 @@ public class UserAccountService {
                 .orElseThrow(() -> new RuntimeException("User not found"));
         if (user.getTenant() == null || !tenantId.equals(user.getTenant().getId())) {
             throw new RuntimeException("User not found");
+        }
+
+        if (request.getUsername() != null && !request.getUsername().isBlank()
+                && !request.getUsername().trim().equalsIgnoreCase(user.getUsername())) {
+            throw new RuntimeException("Username cannot be changed once the account is created");
         }
 
         boolean self = isCurrentUser(id);
@@ -108,11 +123,21 @@ public class UserAccountService {
             }
             user.setStatus(request.getStatus().trim().toUpperCase());
         }
-        UserAccount saved = userAccountRepository.save(user);
+        applyProfileFields(user, request, false);
 
-        if (request.getPermissions() != null && saved.getRole() == Role.STAFF) {
-            entitlementService.requireFeature(FeatureCodes.FEATURE_STAFF_PERMISSIONS, true);
-            entitlementService.replaceStaffPermissions(saved.getId(), request.getPermissions());
+        boolean designationChanged = false;
+        if (request.getDesignationId() != null && user.getRole() == Role.STAFF) {
+            Long currentId = user.getDesignation() != null ? user.getDesignation().getId() : null;
+            if (!request.getDesignationId().equals(currentId)) {
+                designationService.assignToStaff(user, request.getDesignationId());
+                designationChanged = true;
+            }
+        }
+
+        UserAccount saved = userAccountRepository.save(user);
+        if (!designationChanged && request.getPermissions() != null && saved.getRole() == Role.STAFF) {
+            // Free-form permission edits are no longer supported; ignore or reject.
+            throw new RuntimeException("Staff permissions are managed through designations");
         }
 
         return toDtoWithPermissions(saved);
@@ -155,15 +180,53 @@ public class UserAccountService {
     }
 
     public List<StaffFeatureGrantView> setPermissions(Long id, List<StaffFeatureGrantView> grants) {
+        throw new RuntimeException("Staff permissions are managed through designations");
+    }
+
+    public UserAccountView changeDesignation(Long id, Long designationId) {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_STAFF_USERS, true);
         entitlementService.requireFeature(FeatureCodes.FEATURE_STAFF_PERMISSIONS, true);
-        entitlementService.replaceStaffPermissions(id, grants);
-        return entitlementService.listStaffPermissions(id);
+        Long tenantId = TenantContext.requireTenantId();
+        UserAccount user = userAccountRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        if (user.getTenant() == null || !tenantId.equals(user.getTenant().getId())) {
+            throw new RuntimeException("User not found");
+        }
+        if (user.getRole() != Role.STAFF) {
+            throw new RuntimeException("Only STAFF accounts use designations");
+        }
+        if (designationId == null) {
+            throw new RuntimeException("Designation is required");
+        }
+        designationService.assignToStaff(user, designationId);
+        UserAccount saved = userAccountRepository.save(user);
+        return toDtoWithPermissions(saved);
     }
 
     @Transactional(readOnly = true)
     public List<EntitlementFeatureView> listAssignableFeatures() {
         entitlementService.requireFeature(FeatureCodes.FEATURE_STAFF_PERMISSIONS, false);
         return entitlementService.listAssignableFeaturesForTenant(TenantContext.requireTenantId());
+    }
+
+    /** Active STAFF with monthlySalary &gt; 0 for salary recording. */
+    @Transactional(readOnly = true)
+    public List<UserAccountView> listPayableStaff() {
+        entitlementService.requireFeature(FeatureCodes.FEATURE_SALARY_RECORD, false);
+        Long tenantId = TenantContext.requireTenantId();
+        return userAccountRepository
+                .findByTenantIdAndRoleAndStatusOrderByFullNameAscUsernameAsc(tenantId, Role.STAFF, "ACTIVE")
+                .stream()
+                .filter(u -> u.getMonthlySalary() != null && u.getMonthlySalary().compareTo(BigDecimal.ZERO) > 0)
+                .map(this::toDto)
+                .collect(Collectors.toList());
+    }
+
+    private void requireUniqueUsername(String username) {
+        if (userAccountRepository.existsByUsernameIgnoreCase(username)) {
+            throw new RuntimeException(
+                    "Username '" + username + "' is already taken. Choose a different username.");
+        }
     }
 
     private boolean isCurrentUser(Long userId) {
@@ -182,16 +245,61 @@ public class UserAccountService {
         return role;
     }
 
+    private void applyProfileFields(UserAccount user, UserAccountView request, boolean isCreate) {
+        if (request.getContactNumber() != null || isCreate) {
+            user.setContactNumber(trimToNull(request.getContactNumber()));
+        }
+        if (request.getEmail() != null || isCreate) {
+            user.setEmail(trimToNull(request.getEmail()));
+        }
+        if (request.getAddress() != null || isCreate) {
+            user.setAddress(trimToNull(request.getAddress()));
+        }
+        if (request.getQualification() != null || isCreate) {
+            user.setQualification(trimToNull(request.getQualification()));
+        }
+        if (request.getJoinDate() != null) {
+            user.setJoinDate(request.getJoinDate());
+        } else if (isCreate && user.getJoinDate() == null) {
+            user.setJoinDate(LocalDate.now());
+        }
+        if (request.getMonthlySalary() != null) {
+            if (request.getMonthlySalary().compareTo(BigDecimal.ZERO) < 0) {
+                throw new RuntimeException("Monthly salary must be 0 or greater");
+            }
+            user.setMonthlySalary(request.getMonthlySalary().setScale(2, RoundingMode.HALF_UP));
+        }
+    }
+
     private UserAccountView toDto(UserAccount user) {
         UserAccountView dto = new UserAccountView();
         dto.setId(user.getId());
         dto.setUsername(user.getUsername());
         dto.setFullName(user.getFullName());
+        dto.setStaffCode(user.getStaffCode());
         dto.setRole(user.getRole().name());
         dto.setStatus(user.getStatus());
         dto.setTenantId(user.getTenant() != null ? user.getTenant().getId() : null);
         dto.setCreatedDate(user.getCreatedAt());
+        dto.setContactNumber(user.getContactNumber());
+        dto.setEmail(user.getEmail());
+        dto.setAddress(user.getAddress());
+        dto.setJoinDate(user.getJoinDate());
+        dto.setQualification(user.getQualification());
+        dto.setMonthlySalary(user.getMonthlySalary());
+        if (user.getDesignation() != null) {
+            dto.setDesignationId(user.getDesignation().getId());
+            dto.setDesignationName(user.getDesignation().getName());
+        }
         return dto;
+    }
+
+    private static String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private UserAccountView toDtoWithPermissions(UserAccount user) {

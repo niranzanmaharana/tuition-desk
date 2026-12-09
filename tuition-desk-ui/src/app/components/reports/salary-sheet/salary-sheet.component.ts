@@ -10,6 +10,7 @@ import { ReportService } from '../../../services/report.service';
 import { SalaryPaymentService } from '../../../services/salary-payment.service';
 import { ToastService } from '../../../services/toast.service';
 import { formatEtDate, toApiDate } from '../../../shared/date/date-format';
+import { FloatingFilterPanelComponent } from '../../../shared/floating-filter-panel/floating-filter-panel.component';
 
 interface PayDialogContext {
   row: SalarySheetRow;
@@ -23,7 +24,7 @@ interface PayDialogContext {
 @Component({
   selector: 'app-salary-sheet',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, FloatingFilterPanelComponent],
   templateUrl: './salary-sheet.component.html',
   styleUrls: [
     '../reports-dashboard/reports-dashboard.component.css',
@@ -33,7 +34,8 @@ interface PayDialogContext {
 export class SalarySheetComponent implements OnInit {
   salarySheet: SalarySheet | null = null;
   loading = false;
-  teacherColWidthPx = 160;
+  staffColWidthPx = 160;
+  appliedYear = new Date().getFullYear();
 
   filterForm: FormGroup;
   payForm: FormGroup;
@@ -63,6 +65,19 @@ export class SalarySheetComponent implements OnInit {
     this.loadSalarySheet();
   }
 
+  hasActiveListFilters(): boolean {
+    return this.currentFilterYear() !== new Date().getFullYear();
+  }
+
+  applyFilters(): void {
+    this.reload();
+  }
+
+  clearFilters(): void {
+    this.filterForm.reset({ year: new Date().getFullYear() });
+    this.reload();
+  }
+
   reload(): void {
     this.loadSalarySheet();
   }
@@ -70,11 +85,12 @@ export class SalarySheetComponent implements OnInit {
   loadSalarySheet(): void {
     this.loading = true;
     const year = Number(this.filterForm.get('year')?.value) || new Date().getFullYear();
+    this.appliedYear = year;
 
     this.reportService.getSalarySheet(year).subscribe({
       next: (data) => {
         this.salarySheet = data;
-        this.teacherColWidthPx = this.computeTeacherColWidth(data?.rows ?? []);
+        this.staffColWidthPx = this.computeStaffColWidth(data?.rows ?? []);
         this.loading = false;
       },
       error: (error) => {
@@ -97,7 +113,7 @@ export class SalarySheetComponent implements OnInit {
     return formatEtDate(date) || date || '—';
   }
 
-  teacherMeta(row: SalarySheetRow): string {
+  staffMeta(row: SalarySheetRow): string {
     const parts: string[] = [];
     if (row.monthlySalary != null) {
       parts.push(`₹${Number(row.monthlySalary).toFixed(0)}/mo`);
@@ -140,7 +156,6 @@ export class SalarySheetComponent implements OnInit {
       return;
     }
     this.filterForm.patchValue({ year: this.currentFilterYear() + delta });
-    this.reload();
   }
 
   canPayCell(cell: PaymentSheetCell): boolean {
@@ -150,12 +165,12 @@ export class SalarySheetComponent implements OnInit {
     );
   }
 
-  openTeacherDetails(row: SalarySheetRow, event?: Event): void {
+  openStaffDetails(row: SalarySheetRow, event?: Event): void {
     event?.stopPropagation();
     this.detailRow = row;
   }
 
-  closeTeacherDetails(): void {
+  closeStaffDetails(): void {
     this.detailRow = null;
   }
 
@@ -166,7 +181,7 @@ export class SalarySheetComponent implements OnInit {
     }
 
     this.payOpening = true;
-    this.salaryPaymentService.getAllocationInfo(row.teacherId).subscribe({
+    this.salaryPaymentService.getAllocationInfo(row.staffUserId).subscribe({
       next: (allocation) => {
         this.payOpening = false;
         const openMonth = allocation.nextPaymentMonth;
@@ -177,13 +192,13 @@ export class SalarySheetComponent implements OnInit {
             : monthlySalary;
 
         if (!openMonth || monthlySalary <= 0) {
-          this.toast.error('Could not determine the open salary month for this teacher.');
+          this.toast.error('Could not determine the open salary month for this staff member.');
           return;
         }
 
         if (cell.month !== openMonth) {
           this.toast.error(
-            `${row.teacherName}: record ${this.formatMonthLabel(openMonth)} first` +
+            `${row.staffUserName}: record ${this.formatMonthLabel(openMonth)} first` +
               ` (₹${this.roundMoney(openRemaining).toFixed(2)} still due), then record later months separately.`
           );
           return;
@@ -237,7 +252,7 @@ export class SalarySheetComponent implements OnInit {
 
     this.payLoading = true;
     const payload: SalaryPayment = {
-      teacherId: this.payDialog.row.teacherId,
+      staffUserId: this.payDialog.row.staffUserId,
       amountPaid: Number(this.payForm.value.amountPaid),
       paymentMethod: this.payForm.value.paymentMethod,
       notes: this.payForm.value.notes || undefined,
@@ -275,7 +290,10 @@ export class SalarySheetComponent implements OnInit {
       const base = salary
         ? `${cell.monthLabel}: Partial ₹${amount} of ₹${salary}${joinNote}`
         : `${cell.monthLabel}: Partial ₹${amount}${joinNote}`;
-      return `${base} — click to pay`;
+      return !this.canPayCell(cell) ? base : `${base} — click to pay`;
+    }
+    if (!this.canPayCell(cell)) {
+      return `${cell.monthLabel}: Pending${joinNote}`;
     }
     return `${cell.monthLabel}: Pending — click to pay${joinNote}`;
   }
@@ -302,11 +320,11 @@ export class SalarySheetComponent implements OnInit {
     return Math.round((value + Number.EPSILON) * 100) / 100;
   }
 
-  private computeTeacherColWidth(rows: SalarySheetRow[]): number {
-    const header = 'Teacher';
+  private computeStaffColWidth(rows: SalarySheetRow[]): number {
+    const header = 'Staff';
     let longest = header.length;
     for (const row of rows) {
-      longest = Math.max(longest, (row.teacherName || '').length);
+      longest = Math.max(longest, (row.staffUserName || '').length);
     }
     const px = Math.ceil(longest * 8.2) + 36;
     return Math.min(320, Math.max(132, px));

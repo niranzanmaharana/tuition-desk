@@ -1,5 +1,6 @@
 /** Backend origin used for API calls and static uploads (logos). */
-export const API_ORIGIN = 'http://localhost:8080';
+// TODO: Change to localhost:8080
+export const API_ORIGIN = 'http://192.168.31.123:8080';
 
 /** Turn a public path like `/uploads/logos/tenant-1.png` into an absolute URL. */
 export function resolveAssetUrl(path: string | null | undefined): string | null {

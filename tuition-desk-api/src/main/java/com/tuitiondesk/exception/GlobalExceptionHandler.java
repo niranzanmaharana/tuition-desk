@@ -1,5 +1,6 @@
 package com.tuitiondesk.exception;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -24,10 +25,26 @@ public class GlobalExceptionHandler {
             status = HttpStatus.UNAUTHORIZED;
         } else if (lower.contains("inactive")) {
             status = HttpStatus.FORBIDDEN;
-        } else if (lower.contains("already")) {
+        } else if (lower.contains("already") || lower.contains("already taken") || lower.contains("cannot be changed")) {
             status = HttpStatus.CONFLICT;
         }
         return ResponseEntity.status(status).body(Map.of("message", message));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, String>> handleDataIntegrity(DataIntegrityViolationException ex) {
+        String raw = ex.getMostSpecificCause() != null
+                ? ex.getMostSpecificCause().getMessage()
+                : ex.getMessage();
+        String lower = raw != null ? raw.toLowerCase() : "";
+        if (lower.contains("username") || (lower.contains("user_account") && lower.contains("unique"))) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                    "message",
+                    "Username is already taken. Choose a different username."));
+        }
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                "message",
+                "Could not save because of a data conflict. Please check your input and try again."));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

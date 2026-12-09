@@ -6,6 +6,7 @@ import com.tuitiondesk.entity.UserAccount;
 import com.tuitiondesk.repository.TenantRepository;
 import com.tuitiondesk.repository.UserAccountRepository;
 import com.tuitiondesk.service.EntitlementService;
+import com.tuitiondesk.service.InstituteCodeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -24,16 +25,19 @@ public class DataInitializer implements CommandLineRunner {
     private final TenantRepository tenantRepository;
     private final PasswordEncoder passwordEncoder;
     private final EntitlementService entitlementService;
+    private final InstituteCodeService instituteCodeService;
 
     public DataInitializer(
             UserAccountRepository userAccountRepository,
             TenantRepository tenantRepository,
             PasswordEncoder passwordEncoder,
-            EntitlementService entitlementService) {
+            EntitlementService entitlementService,
+            InstituteCodeService instituteCodeService) {
         this.userAccountRepository = userAccountRepository;
         this.tenantRepository = tenantRepository;
         this.passwordEncoder = passwordEncoder;
         this.entitlementService = entitlementService;
+        this.instituteCodeService = instituteCodeService;
     }
 
     @Override
@@ -52,7 +56,8 @@ public class DataInitializer implements CommandLineRunner {
         platform.setStatus("ACTIVE");
         userAccountRepository.save(platform);
 
-        Tenant demo = new Tenant("Demo Tuition Center", "demo");
+        String demoName = "Demo Tuition Center";
+        Tenant demo = new Tenant(demoName, instituteCodeService.nextTenantCode(demoName));
         demo.setStatus("ACTIVE");
         demo = tenantRepository.save(demo);
         entitlementService.grantCoreToTenant(demo);
@@ -64,6 +69,7 @@ public class DataInitializer implements CommandLineRunner {
         demoAdmin.setFullName("Demo Admin");
         demoAdmin.setRole(Role.ORG_ADMIN);
         demoAdmin.setStatus("ACTIVE");
+        demoAdmin.setStaffCode(instituteCodeService.nextStaffCode(demo));
         userAccountRepository.save(demoAdmin);
 
         log.info("Seeded PLATFORM_ADMIN (platform/platform123) and demo ORG_ADMIN (admin/admin123)");

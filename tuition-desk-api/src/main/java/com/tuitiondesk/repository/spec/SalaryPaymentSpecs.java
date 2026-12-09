@@ -14,12 +14,12 @@ public final class SalaryPaymentSpecs {
         return (root, query, cb) -> cb.equal(root.get("tenant").get("id"), tenantId);
     }
 
-    public static Specification<SalaryPayment> teacherNameContains(String name) {
+    public static Specification<SalaryPayment> staffNameContains(String name) {
         if (name == null || name.isBlank()) {
             return Specification.unrestricted();
         }
         String pattern = "%" + name.trim().toLowerCase() + "%";
-        return (root, query, cb) -> cb.like(cb.lower(root.get("teacher").get("fullName")), pattern);
+        return (root, query, cb) -> cb.like(cb.lower(root.get("staffUser").get("fullName")), pattern);
     }
 
     public static Specification<SalaryPayment> referenceContains(String reference) {

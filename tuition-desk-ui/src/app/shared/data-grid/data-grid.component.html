@@ -1,36 +1,48 @@
-<ng-template #columnPickerTpl>
-  <span class="et-grid__columns-anchor" cdkOverlayOrigin #columnsOrigin="cdkOverlayOrigin">
-    <button
-      type="button"
-      class="btn-secondary btn-sm et-grid__columns-btn"
-      [class.is-open]="columnsMenuOpen"
-      [attr.aria-expanded]="columnsMenuOpen"
-      aria-haspopup="true"
-      (click)="toggleColumnsMenu($event)"
-    >
-      <i class="fa-solid fa-table-columns" aria-hidden="true"></i>
-      Columns
-      <i class="fa-solid fa-chevron-down et-grid__columns-caret" aria-hidden="true"></i>
-    </button>
-  </span>
-
-  <ng-template
-    cdkConnectedOverlay
-    [cdkConnectedOverlayOrigin]="columnsOrigin"
-    [cdkConnectedOverlayOpen]="columnsMenuOpen"
-    [cdkConnectedOverlayPositions]="columnsMenuPositions"
-    [cdkConnectedOverlayPush]="true"
-    [cdkConnectedOverlayViewportMargin]="8"
-    cdkConnectedOverlayPanelClass="et-grid__columns-overlay"
-    (overlayOutsideClick)="closeColumnsMenu()"
+<!-- Floating columns picker (mirrors the Filters FAB) -->
+<ng-container *ngIf="pickableColumns.length">
+  <button
+    type="button"
+    class="et-float-columns__fab"
+    [class.is-open]="columnsMenuOpen"
+    [class.has-active]="hasHiddenColumns"
+    [attr.aria-expanded]="columnsMenuOpen"
+    [attr.aria-controls]="'et-float-columns-panel'"
+    (click)="toggleColumnsMenu($event)"
+    title="Columns"
   >
-    <div class="et-grid__columns-panel" role="menu" aria-label="Show or hide columns" (click)="$event.stopPropagation()">
-      <div class="et-grid__columns-panel-head">
-        <span>Visible columns</span>
-        <button type="button" class="btn-secondary btn-sm" (click)="showAllColumns($event)">
-          Show all
-        </button>
+    <i class="fa-solid fa-table-columns" aria-hidden="true"></i>
+    <span class="et-float-columns__fab-label" aria-hidden="true">Columns</span>
+    <span class="sr-only">{{ columnsMenuOpen ? 'Close column picker' : 'Choose visible columns' }}</span>
+    <span class="et-float-columns__dot" *ngIf="hasHiddenColumns && !columnsMenuOpen" aria-hidden="true"></span>
+  </button>
+
+  <div
+    class="et-float-columns__backdrop"
+    *ngIf="columnsMenuOpen"
+    (click)="closeColumnsMenu()"
+    aria-hidden="true"
+  ></div>
+
+  <aside
+    *ngIf="columnsMenuOpen"
+    id="et-float-columns-panel"
+    class="et-float-columns__panel"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Show or hide columns"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="et-float-columns__header">
+      <div>
+        <h3>Columns</h3>
+        <p class="et-float-columns__hint">Choose which columns stay visible in the grid.</p>
       </div>
+      <button type="button" class="et-float-columns__close" (click)="closeColumnsMenu()" aria-label="Close columns">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="et-float-columns__body">
       <label
         class="et-grid__columns-item et-check"
         *ngFor="let column of pickableColumns; trackBy: trackColumn"
@@ -45,24 +57,24 @@
         <span class="et-grid__columns-item-label">{{ column.header }}</span>
       </label>
     </div>
-  </ng-template>
-</ng-template>
+
+    <footer class="et-float-columns__footer">
+      <button type="button" class="btn-secondary btn-sm" (click)="showAllColumns($event)">Show all</button>
+      <button type="button" class="btn-primary btn-sm" (click)="closeColumnsMenu()">Done</button>
+    </footer>
+  </aside>
+</ng-container>
 
 <div class="et-grid" *ngIf="rows.length > 0; else emptyState" [class.is-resizing]="resizing">
-  <div class="et-grid__toolbar" *ngIf="hasActiveFilters() || showColumnPicker">
+  <div class="et-grid__toolbar" *ngIf="hasActiveFilters()">
     <div class="et-grid__toolbar-start">
       <button
-        *ngIf="hasActiveFilters()"
         type="button"
         class="btn-secondary btn-sm"
         (click)="clearFilters()"
       >
         Clear column filters
       </button>
-    </div>
-
-    <div class="et-grid__toolbar-end" *ngIf="showColumnPicker">
-      <ng-container *ngTemplateOutlet="columnPickerTpl"></ng-container>
     </div>
   </div>
 

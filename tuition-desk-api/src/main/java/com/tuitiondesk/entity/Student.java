@@ -30,6 +30,10 @@ public class Student extends BaseEntity {
     @Column(name = "full_name", nullable = false)
     private String fullName;
 
+    /** Lifetime institute registration number, e.g. {@code DCOA26S0001}. */
+    @Column(name = "registration_number", length = 32)
+    private String registrationNumber;
+
     @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
 

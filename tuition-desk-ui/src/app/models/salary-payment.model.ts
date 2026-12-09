@@ -1,7 +1,7 @@
 export interface SalaryPayment {
   id?: number;
-  teacherId: number;
-  teacherName?: string;
+  staffUserId: number;
+  staffUserName?: string;
   amountPaid: number;
   paymentDate: string;
   paymentMonth?: string;
@@ -9,6 +9,6 @@ export interface SalaryPayment {
   referenceNumber?: string | null;
   notes?: string | null;
   createdDate?: string;
-  /** Only the teacher's latest payment month can be deleted. */
+  /** Only the staff member's latest payment month can be deleted. */
   deletable?: boolean;
 }

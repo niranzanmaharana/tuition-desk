@@ -8,6 +8,7 @@ import {
   PaymentSheet,
   PaymentSheetQuery,
   DashboardSummary,
+  MySalaryReport,
   SalarySheet
 } from '../models/report.model';
 import { FeePayment } from '../models/fee-payment.model';
@@ -54,6 +55,14 @@ export class ReportService {
       params = params.set('year', String(year));
     }
     return this.http.get<SalarySheet>(`${this.apiUrl}/salary-sheet`, { params });
+  }
+
+  getMySalarySheet(year?: number): Observable<MySalaryReport> {
+    let params = new HttpParams();
+    if (year != null) {
+      params = params.set('year', String(year));
+    }
+    return this.http.get<MySalaryReport>(`${this.apiUrl}/my-salary-sheet`, { params });
   }
 
   getPaymentStatusReport(month?: string, year?: number): Observable<PaymentStatusReport[]> {

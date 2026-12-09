@@ -14,6 +14,11 @@ public class AuthResponseView {
     private String username;
     private String fullName;
     private String role;
+    private Long designationId;
+    private String designationName;
+    private String contactNumber;
+    private String email;
+    private String address;
     private Long tenantId;
     private String tenantCode;
     private String tenantName;

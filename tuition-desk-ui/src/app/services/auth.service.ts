@@ -117,14 +117,38 @@ export class AuthService {
     return session.featureAccess?.[code] === 'WRITE';
   }
 
+  /** Own profile photo — Platform Admin always; tenants need Image upload entitlement. */
+  canManageOwnPhoto(): boolean {
+    const session = this.sessionSubject.value;
+    if (!session) {
+      return false;
+    }
+    if (session.role === 'PLATFORM_ADMIN') {
+      return true;
+    }
+    return this.canWriteFeature(FeatureCodes.FEATURE_OWN_PHOTO);
+  }
+
   /** Persist session updates (profile / institute) and refresh logo when needed. */
   applySession(session: AuthSession): void {
     this.persist(session);
     this.syncLogoFromSession(session);
   }
 
-  updateProfile(firstName: string, lastName: string): Observable<AuthSession> {
-    return this.http.put<AuthSession>(`${this.apiUrl}/profile`, { firstName, lastName }).pipe(
+  refreshSession(): Observable<AuthSession> {
+    return this.http.get<AuthSession>(`${this.apiUrl}/me`).pipe(
+      tap(profile => this.mergeProfileIntoSession(profile))
+    );
+  }
+
+  updateProfile(payload: {
+    firstName?: string;
+    lastName?: string;
+    contactNumber?: string;
+    email?: string;
+    address?: string;
+  }): Observable<AuthSession> {
+    return this.http.put<AuthSession>(`${this.apiUrl}/profile`, payload).pipe(
       tap(profile => this.mergeProfileIntoSession(profile))
     );
   }
@@ -154,9 +178,16 @@ export class AuthService {
     }
     this.applySession({
       ...current,
-      fullName: profile.fullName,
-      username: profile.username,
-      role: profile.role,
+      ...profile,
+      token: current.token,
+      fullName: profile.fullName ?? current.fullName,
+      username: profile.username ?? current.username,
+      role: profile.role ?? current.role,
+      designationId: profile.designationId ?? current.designationId ?? null,
+      designationName: profile.designationName ?? current.designationName ?? null,
+      contactNumber: profile.contactNumber ?? null,
+      email: profile.email ?? null,
+      address: profile.address ?? null,
       tenantName: profile.tenantName ?? current.tenantName,
       hasLogo: profile.hasLogo ?? current.hasLogo,
       logoUrl: profile.logoUrl ?? current.logoUrl,

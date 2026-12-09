@@ -5,7 +5,7 @@
     <div class="header">
       <div>
         <h2>Salary {{ payment.paymentMonth }}</h2>
-        <p class="lede">Salary payment for {{ payment.teacherName }}</p>
+        <p class="lede">Salary payment for {{ payment.staffUserName }}</p>
       </div>
       <div class="header-actions">
         <a
@@ -17,12 +17,12 @@
           Edit
         </a>
         <a
-          *ngIf="payment.teacherId && auth.hasFeature(auth.features.FEATURE_TEACHER_CRUD)"
-          [routerLink]="['/teachers', payment.teacherId]"
+          *ngIf="payment.staffUserId && auth.hasFeature(auth.features.FEATURE_STAFF_USERS)"
+          [routerLink]="['/users', payment.staffUserId, 'edit']"
           class="btn-secondary"
         >
-          <i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i>
-          Teacher
+          <i class="fa-solid fa-user" aria-hidden="true"></i>
+          Staff
         </a>
         <button
           *ngIf="payment.deletable && auth.canWriteFeature(auth.features.FEATURE_SALARY_EDIT)"
@@ -44,12 +44,12 @@
       <h3>Payment details</h3>
       <div class="info-grid">
         <div class="info-item">
-          <label>Teacher</label>
+          <label>Staff</label>
           <span>
-            <a *ngIf="payment.teacherId" [routerLink]="['/teachers', payment.teacherId]">
-              {{ payment.teacherName }}
+            <a *ngIf="payment.staffUserId" [routerLink]="['/users', payment.staffUserId, 'edit']">
+              {{ payment.staffUserName }}
             </a>
-            <ng-container *ngIf="!payment.teacherId">{{ payment.teacherName || '—' }}</ng-container>
+            <ng-container *ngIf="!payment.staffUserId">{{ payment.staffUserName || '—' }}</ng-container>
           </span>
         </div>
         <div class="info-item">

@@ -8,13 +8,16 @@ import com.tuitiondesk.view.PaymentSheetCellView;
 import com.tuitiondesk.view.PaymentSheetView;
 import com.tuitiondesk.view.PaymentSheetRowView;
 import com.tuitiondesk.view.PaymentStatusReportResponseView;
+import com.tuitiondesk.view.MySalaryMonthView;
+import com.tuitiondesk.view.MySalaryReportView;
 import com.tuitiondesk.view.SalarySheetRowView;
 import com.tuitiondesk.view.SalarySheetView;
 import com.tuitiondesk.entity.Enrollment;
 import com.tuitiondesk.entity.FeePayment;
 import com.tuitiondesk.entity.SalaryPayment;
 import com.tuitiondesk.entity.Student;
-import com.tuitiondesk.entity.Teacher;
+import com.tuitiondesk.entity.Role;
+import com.tuitiondesk.entity.UserAccount;
 import com.tuitiondesk.entitlement.FeatureCodes;
 import com.tuitiondesk.repository.BatchRepository;
 import com.tuitiondesk.repository.CourseRepository;
@@ -22,9 +25,10 @@ import com.tuitiondesk.repository.EnrollmentRepository;
 import com.tuitiondesk.repository.FeePaymentRepository;
 import com.tuitiondesk.repository.SalaryPaymentRepository;
 import com.tuitiondesk.repository.StudentRepository;
-import com.tuitiondesk.repository.TeacherRepository;
+import com.tuitiondesk.repository.UserAccountRepository;
 import com.tuitiondesk.security.TenantContext;
 import com.tuitiondesk.util.AppDateFormats;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,7 +56,7 @@ public class ReportService {
     private final EnrollmentRepository enrollmentRepository;
     private final CourseRepository courseRepository;
     private final BatchRepository batchRepository;
-    private final TeacherRepository teacherRepository;
+    private final UserAccountRepository userAccountRepository;
     private final SalaryPaymentRepository salaryPaymentRepository;
     private final EntitlementService entitlementService;
 
@@ -64,7 +68,7 @@ public class ReportService {
             EnrollmentRepository enrollmentRepository,
             CourseRepository courseRepository,
             BatchRepository batchRepository,
-            TeacherRepository teacherRepository,
+            UserAccountRepository userAccountRepository,
             SalaryPaymentRepository salaryPaymentRepository,
             EntitlementService entitlementService) {
         this.studentRepository = studentRepository;
@@ -72,7 +76,7 @@ public class ReportService {
         this.enrollmentRepository = enrollmentRepository;
         this.courseRepository = courseRepository;
         this.batchRepository = batchRepository;
-        this.teacherRepository = teacherRepository;
+        this.userAccountRepository = userAccountRepository;
         this.salaryPaymentRepository = salaryPaymentRepository;
         this.entitlementService = entitlementService;
     }
@@ -231,23 +235,125 @@ public class ReportService {
     public SalarySheetView getSalarySheet(Integer year) {
         entitlementService.requireFeature(FeatureCodes.FEATURE_SALARY_SHEET, false);
         Long tenantId = TenantContext.requireTenantId();
+        List<UserAccount> activeStaff = userAccountRepository
+                .findByTenantIdAndRoleAndStatusOrderByFullNameAscUsernameAsc(tenantId, Role.STAFF, "ACTIVE");
+        return buildSalarySheet(year, activeStaff, tenantId);
+    }
+
+    /**
+     * Staff-only lean salary report: profile + paid/partial months for the year.
+     * Unpaid / before-join months are left for the UI calendar to derive.
+     */
+    public MySalaryReportView getMySalarySheet(Integer year) {
+        TenantContext.AuthPrincipal principal = TenantContext.get();
+        if (principal == null || principal.role() != Role.STAFF) {
+            throw new AccessDeniedException("Only staff can view their own salary report");
+        }
+        Long tenantId = TenantContext.requireTenantId();
+        if (!entitlementService.isFeatureEnabled(tenantId, FeatureCodes.FEATURE_OWN_SALARY)) {
+            throw new AccessDeniedException("Own salary report is not entitled for this organization");
+        }
+        UserAccount self = userAccountRepository.findById(principal.userId())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        if (self.getTenant() == null || !tenantId.equals(self.getTenant().getId())) {
+            throw new AccessDeniedException("Access denied");
+        }
+
+        int reportYear = year != null ? year : YearMonth.now().getYear();
+        String yearPrefix = reportYear + "-";
+        YearMonth salaryStartMonth = self.getJoinDate() != null
+                ? YearMonth.from(self.getJoinDate())
+                : YearMonth.now();
+        BigDecimal monthlySalary = self.getMonthlySalary() != null
+                ? self.getMonthlySalary()
+                : BigDecimal.ZERO;
+
+        List<SalaryPayment> payments =
+                salaryPaymentRepository.findByTenantIdAndStaffUserId(tenantId, self.getId());
+
+        Map<String, BigDecimal> amountByMonth = new HashMap<>();
+        for (SalaryPayment payment : payments) {
+            if (payment.getPaymentMonth() == null || payment.getAmountPaid() == null) {
+                continue;
+            }
+            amountByMonth.merge(payment.getPaymentMonth(), payment.getAmountPaid(), BigDecimal::add);
+        }
+
+        MySalaryReportView report = new MySalaryReportView();
+        report.setYear(reportYear);
+        report.setStaffUserId(self.getId());
+        report.setStaffUserName(
+                self.getFullName() != null && !self.getFullName().isBlank()
+                        ? self.getFullName()
+                        : self.getUsername());
+        report.setContactNumber(self.getContactNumber());
+        report.setJoinDate(self.getJoinDate());
+        report.setSalaryStartMonth(salaryStartMonth.format(MONTH_FORMATTER));
+        report.setMonthlySalary(monthlySalary);
+
+        List<MySalaryMonthView> paidMonths = new ArrayList<>();
+        for (int m = 1; m <= 12; m++) {
+            YearMonth cellMonth = YearMonth.of(reportYear, m);
+            if (cellMonth.isBefore(salaryStartMonth)) {
+                continue;
+            }
+            String monthKey = cellMonth.format(MONTH_FORMATTER);
+            BigDecimal sum = amountByMonth.getOrDefault(monthKey, BigDecimal.ZERO);
+            if (sum.compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+            MySalaryMonthView month = new MySalaryMonthView();
+            month.setMonth(monthKey);
+            month.setMonthLabel(Month.of(m).getDisplayName(TextStyle.SHORT, Locale.ENGLISH));
+            month.setAmountPaid(sum);
+            month.setJoinMonth(salaryStartMonth.equals(cellMonth));
+            if (monthlySalary.compareTo(BigDecimal.ZERO) > 0 && sum.compareTo(monthlySalary) < 0) {
+                month.setStatus("PARTIAL");
+            } else {
+                month.setStatus("PAID");
+            }
+            paidMonths.add(month);
+        }
+        report.setPaidMonths(paidMonths);
+
+        TreeSet<String> outsideMonths = new TreeSet<>();
+        BigDecimal outsideAmount = BigDecimal.ZERO;
+        long outsideCount = 0;
+        for (SalaryPayment payment : payments) {
+            String month = payment.getPaymentMonth();
+            if (month == null || month.startsWith(yearPrefix) || payment.getAmountPaid() == null) {
+                continue;
+            }
+            YearMonth ym = YearMonth.parse(month);
+            if (ym.isBefore(salaryStartMonth)) {
+                continue;
+            }
+            outsideMonths.add(month);
+            outsideAmount = outsideAmount.add(payment.getAmountPaid());
+            outsideCount++;
+        }
+        report.setOutsideYearMonths(new ArrayList<>(outsideMonths));
+        report.setOutsideYearAmount(outsideAmount);
+        report.setOutsideYearPaidCount(outsideCount);
+        return report;
+    }
+
+    private SalarySheetView buildSalarySheet(Integer year, List<UserAccount> staffList, Long tenantId) {
         int reportYear = year != null ? year : YearMonth.now().getYear();
         String yearPrefix = reportYear + "-";
 
-        List<Teacher> activeTeachers = teacherRepository
-                .findByTenantIdAndStatusOrderByFullNameAsc(tenantId, "ACTIVE");
         List<SalaryPayment> allPayments =
                 salaryPaymentRepository.findByTenantIdOrderByPaymentDateDesc(tenantId);
 
         Map<String, BigDecimal> amountIndex = new HashMap<>();
-        Map<Long, List<SalaryPayment>> paymentsByTeacher = new HashMap<>();
+        Map<Long, List<SalaryPayment>> paymentsByStaff = new HashMap<>();
         for (SalaryPayment payment : allPayments) {
-            if (payment.getTeacher() == null || payment.getPaymentMonth() == null || payment.getAmountPaid() == null) {
+            if (payment.getStaffUser() == null || payment.getPaymentMonth() == null || payment.getAmountPaid() == null) {
                 continue;
             }
-            Long teacherId = payment.getTeacher().getId();
-            amountIndex.merge(teacherId + "|" + payment.getPaymentMonth(), payment.getAmountPaid(), BigDecimal::add);
-            paymentsByTeacher.computeIfAbsent(teacherId, id -> new ArrayList<>()).add(payment);
+            Long staffUserId = payment.getStaffUser().getId();
+            amountIndex.merge(staffUserId + "|" + payment.getPaymentMonth(), payment.getAmountPaid(), BigDecimal::add);
+            paymentsByStaff.computeIfAbsent(staffUserId, id -> new ArrayList<>()).add(payment);
         }
 
         SalarySheetView sheet = new SalarySheetView();
@@ -267,19 +373,22 @@ public class ReportService {
         long pending = 0;
         List<SalarySheetRowView> rows = new ArrayList<>();
 
-        for (Teacher teacher : activeTeachers) {
-            YearMonth salaryStartMonth = teacher.getJoinDate() != null
-                    ? YearMonth.from(teacher.getJoinDate())
+        for (UserAccount staff : staffList) {
+            YearMonth salaryStartMonth = staff.getJoinDate() != null
+                    ? YearMonth.from(staff.getJoinDate())
                     : YearMonth.now();
-            BigDecimal monthlySalary = teacher.getMonthlySalary() != null
-                    ? teacher.getMonthlySalary()
+            BigDecimal monthlySalary = staff.getMonthlySalary() != null
+                    ? staff.getMonthlySalary()
                     : BigDecimal.ZERO;
 
             SalarySheetRowView row = new SalarySheetRowView();
-            row.setTeacherId(teacher.getId());
-            row.setTeacherName(teacher.getFullName());
-            row.setContactNumber(teacher.getContactNumber());
-            row.setJoinDate(teacher.getJoinDate());
+            row.setStaffUserId(staff.getId());
+            row.setStaffUserName(
+                    staff.getFullName() != null && !staff.getFullName().isBlank()
+                            ? staff.getFullName()
+                            : staff.getUsername());
+            row.setContactNumber(staff.getContactNumber());
+            row.setJoinDate(staff.getJoinDate());
             row.setSalaryStartMonth(salaryStartMonth.format(MONTH_FORMATTER));
             row.setMonthlySalary(monthlySalary);
 
@@ -297,7 +406,7 @@ public class ReportService {
                     cell.setStatus("NA");
                     cell.setAmountPaid(BigDecimal.ZERO);
                 } else {
-                    BigDecimal sum = amountIndex.getOrDefault(teacher.getId() + "|" + monthKey, BigDecimal.ZERO);
+                    BigDecimal sum = amountIndex.getOrDefault(staff.getId() + "|" + monthKey, BigDecimal.ZERO);
                     cell.setAmountPaid(sum);
                     if (sum.compareTo(BigDecimal.ZERO) <= 0) {
                         cell.setStatus("PENDING");
@@ -316,7 +425,7 @@ public class ReportService {
 
             applySalaryOutsideYearSpillover(
                     row,
-                    paymentsByTeacher.getOrDefault(teacher.getId(), List.of()),
+                    paymentsByStaff.getOrDefault(staff.getId(), List.of()),
                     yearPrefix,
                     salaryStartMonth);
 
@@ -324,7 +433,7 @@ public class ReportService {
         }
 
         rows.sort(Comparator.comparing(
-                SalarySheetRowView::getTeacherName,
+                SalarySheetRowView::getStaffUserName,
                 Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
 
         sheet.setRows(rows);

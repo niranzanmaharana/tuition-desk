@@ -1,9 +1,11 @@
 package com.tuitiondesk.controller;
 
 import com.tuitiondesk.service.SalaryPaymentService;
+import com.tuitiondesk.service.UserAccountService;
 import com.tuitiondesk.view.PageResponseView;
 import com.tuitiondesk.view.SalaryAllocationResponseView;
 import com.tuitiondesk.view.SalaryPaymentView;
+import com.tuitiondesk.view.UserAccountView;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -19,9 +21,17 @@ import java.util.List;
 public class SalaryPaymentController {
 
     private final SalaryPaymentService salaryPaymentService;
+    private final UserAccountService userAccountService;
 
-    public SalaryPaymentController(SalaryPaymentService salaryPaymentService) {
+    public SalaryPaymentController(
+            SalaryPaymentService salaryPaymentService, UserAccountService userAccountService) {
         this.salaryPaymentService = salaryPaymentService;
+        this.userAccountService = userAccountService;
+    }
+
+    @GetMapping("/payable-staff")
+    public ResponseEntity<List<UserAccountView>> listPayableStaff() {
+        return ResponseEntity.ok(userAccountService.listPayableStaff());
     }
 
     @PostMapping
@@ -29,24 +39,26 @@ public class SalaryPaymentController {
         return new ResponseEntity<>(salaryPaymentService.recordPayment(request), HttpStatus.CREATED);
     }
 
-    @GetMapping("/allocation/{teacherId}")
+    @GetMapping("/allocation/{staffUserId}")
     public ResponseEntity<SalaryAllocationResponseView> getAllocationInfo(
-            @PathVariable Long teacherId,
+            @PathVariable Long staffUserId,
             @RequestParam(required = false) BigDecimal amount) {
-        return ResponseEntity.ok(salaryPaymentService.getAllocationInfo(teacherId, amount));
+        return ResponseEntity.ok(salaryPaymentService.getAllocationInfo(staffUserId, amount));
     }
 
     @GetMapping(params = "page")
     public ResponseEntity<PageResponseView<SalaryPaymentView>> searchPayments(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String staffName,
             @RequestParam(required = false) String teacherName,
             @RequestParam(required = false) String referenceNumber,
             @RequestParam(required = false) String paymentMonth,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate paidFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate paidTo) {
+        String name = staffName != null ? staffName : teacherName;
         return ResponseEntity.ok(salaryPaymentService.searchPayments(
-                page, size, teacherName, referenceNumber, paymentMonth, paidFrom, paidTo));
+                page, size, name, referenceNumber, paymentMonth, paidFrom, paidTo));
     }
 
     @GetMapping
@@ -54,9 +66,15 @@ public class SalaryPaymentController {
         return ResponseEntity.ok(salaryPaymentService.getAllPayments());
     }
 
+    @GetMapping("/staff/{staffUserId}")
+    public ResponseEntity<List<SalaryPaymentView>> getPaymentsByStaffUserId(@PathVariable Long staffUserId) {
+        return ResponseEntity.ok(salaryPaymentService.getPaymentsByStaffUserId(staffUserId));
+    }
+
+    /** @deprecated Use {@code /staff/{staffUserId}}. */
     @GetMapping("/teacher/{teacherId}")
     public ResponseEntity<List<SalaryPaymentView>> getPaymentsByTeacherId(@PathVariable Long teacherId) {
-        return ResponseEntity.ok(salaryPaymentService.getPaymentsByTeacherId(teacherId));
+        return ResponseEntity.ok(salaryPaymentService.getPaymentsByStaffUserId(teacherId));
     }
 
     @GetMapping("/{id}")

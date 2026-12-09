@@ -64,8 +64,8 @@ export interface PaymentSheetQuery {
 }
 
 export interface SalarySheetRow {
-  teacherId: number;
-  teacherName: string;
+  staffUserId: number;
+  staffUserName: string;
   contactNumber?: string | null;
   joinDate?: string | null;
   salaryStartMonth?: string | null;
@@ -83,6 +83,29 @@ export interface SalarySheet {
   paidCellCount: number;
   partialCellCount?: number;
   pendingCellCount: number;
+}
+
+/** Lean own-salary API: profile + paid/partial months only. */
+export interface MySalaryMonth {
+  month: string;
+  monthLabel: string;
+  status: 'PAID' | 'PARTIAL' | string;
+  amountPaid?: number;
+  joinMonth?: boolean;
+}
+
+export interface MySalaryReport {
+  year: number;
+  staffUserId: number;
+  staffUserName: string;
+  contactNumber?: string | null;
+  joinDate?: string | null;
+  salaryStartMonth?: string | null;
+  monthlySalary?: number | null;
+  paidMonths: MySalaryMonth[];
+  outsideYearPaidCount?: number;
+  outsideYearAmount?: number;
+  outsideYearMonths?: string[];
 }
 
 export interface DashboardMonthSnapshot {

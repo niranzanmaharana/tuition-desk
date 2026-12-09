@@ -54,6 +54,18 @@
           </div>
         </div>
 
+        <div class="form-group" *ngIf="isEdit && registrationNumber">
+          <label for="registrationNumber">Regd No.</label>
+          <input
+            type="text"
+            id="registrationNumber"
+            class="form-control"
+            [value]="registrationNumber"
+            readonly
+          />
+          <p class="hint">Lifetime registration number — assigned automatically.</p>
+        </div>
+
         <div class="form-group">
           <label for="fullName">Full Name *</label>
           <input type="text" id="fullName" formControlName="fullName" class="form-control">

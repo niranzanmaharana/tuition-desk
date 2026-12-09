@@ -36,6 +36,10 @@
       </div>
       <div class="info-grid">
         <div class="info-item">
+          <label>Regd No.:</label>
+          <span>{{ student.registrationNumber || 'N/A' }}</span>
+        </div>
+        <div class="info-item">
           <label>Roll No.:</label>
           <span>{{ student.rollNumber != null ? student.rollNumber : 'N/A' }}</span>
         </div>

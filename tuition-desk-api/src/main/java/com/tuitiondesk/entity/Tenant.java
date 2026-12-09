@@ -18,6 +18,7 @@ public class Tenant extends BaseEntity {
     @Column(nullable = false)
     private String name;
 
+    /** Auto-generated institute code, e.g. {@code DCOA260001}. */
     @Column(nullable = false, unique = true, length = 64)
     private String code;
 

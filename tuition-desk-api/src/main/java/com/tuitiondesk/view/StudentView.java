@@ -17,6 +17,9 @@ public class StudentView {
     @NotBlank(message = "Full name is required")
     private String fullName;
 
+    /** Auto-generated lifetime registration number (read-only). */
+    private String registrationNumber;
+
     private LocalDate dateOfBirth;
     private String gender;
     private String parentName;

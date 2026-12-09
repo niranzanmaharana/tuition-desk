@@ -2,7 +2,7 @@
   <div class="header">
     <div>
       <h2>Salary payments</h2>
-      <p class="lede">Record and review teacher salary payments by month.</p>
+      <p class="lede">Record and review staff salary payments by month.</p>
     </div>
     <a
       *ngIf="auth.canWriteFeature(auth.features.FEATURE_SALARY_RECORD)"
@@ -20,7 +20,6 @@
     <div class="list-meta">
       <div class="list-meta__actions">
         <app-page-size-select id="salaryPageSize" [value]="pageSize" (valueChange)="onPageSizeChange($event)"></app-page-size-select>
-        <ng-container *ngIf="grid?.columnPickerTpl as columnsTpl" [ngTemplateOutlet]="columnsTpl"></ng-container>
       </div>
     </div>
 
@@ -31,8 +30,8 @@
     >
       <div class="list-filters__grid" [formGroup]="filterForm">
         <div class="list-filters__field">
-          <label for="salaryTeacherName">Teacher</label>
-          <input id="salaryTeacherName" type="text" class="form-control form-control--sm" formControlName="teacherName" placeholder="Teacher name">
+          <label for="salaryStaffName">Staff</label>
+          <input id="salaryStaffName" type="text" class="form-control form-control--sm" formControlName="staffName" placeholder="Staff name">
         </div>
         <div class="list-filters__field">
           <label for="referenceNumber">Reference</label>
@@ -72,8 +71,8 @@
       (loadMore)="loadMore()"
       (viewChange)="onGridViewChange($event)"
     >
-      <ng-template etGridCell="teacherName" let-row>
-        <a class="entity-link" [routerLink]="['/salaries', row.id]">{{ row.teacherName }}</a>
+      <ng-template etGridCell="staffUserName" let-row>
+        <a class="entity-link" [routerLink]="['/salaries', row.id]">{{ row.staffUserName }}</a>
       </ng-template>
 
       <ng-template etGridCell="amountPaid" let-row>
@@ -103,13 +102,13 @@
           <span>Edit</span>
         </a>
         <a
-          *ngIf="row.teacherId && auth.hasFeature(auth.features.FEATURE_TEACHER_CRUD)"
+          *ngIf="row.staffUserId && auth.hasFeature(auth.features.FEATURE_STAFF_USERS)"
           class="et-grid__ctx-item"
           role="menuitem"
-          [routerLink]="['/teachers', row.teacherId]"
+          [routerLink]="['/users', row.staffUserId, 'edit']"
         >
-          <i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i>
-          <span>Teacher</span>
+          <i class="fa-solid fa-user" aria-hidden="true"></i>
+          <span>Staff</span>
         </a>
         <button
           *ngIf="auth.canWriteFeature(auth.features.FEATURE_SALARY_EDIT)"

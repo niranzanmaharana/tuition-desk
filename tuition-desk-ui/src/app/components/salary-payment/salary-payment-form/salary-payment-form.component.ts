@@ -3,10 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
+import { UserAccount } from '../../../models/auth.model';
 import { SalaryAllocationInfo } from '../../../models/salary-allocation.model';
-import { Teacher } from '../../../models/teacher.model';
 import { SalaryPaymentService } from '../../../services/salary-payment.service';
-import { TeacherService } from '../../../services/teacher.service';
 import { ToastService } from '../../../services/toast.service';
 import { toApiDate } from '../../../shared/date/date-format';
 
@@ -19,7 +18,7 @@ import { toApiDate } from '../../../shared/date/date-format';
 })
 export class SalaryPaymentFormComponent implements OnInit, OnDestroy {
   paymentForm: FormGroup;
-  teachers: Teacher[] = [];
+  staffMembers: UserAccount[] = [];
   allocation: SalaryAllocationInfo | null = null;
   allocationLoadFailed = false;
   maxAmount: number | null = null;
@@ -38,13 +37,12 @@ export class SalaryPaymentFormComponent implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private salaryPaymentService: SalaryPaymentService,
-    private teacherService: TeacherService,
     private router: Router,
     private route: ActivatedRoute,
     private toast: ToastService
   ) {
     this.paymentForm = this.fb.group({
-      teacherId: ['', Validators.required],
+      staffUserId: ['', Validators.required],
       amountPaid: [null, [Validators.required, Validators.min(0.01)]],
       paymentMethod: ['CASH', Validators.required],
       referenceNumber: [''],
@@ -53,9 +51,9 @@ export class SalaryPaymentFormComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.loadTeachers();
+    this.loadStaff();
     this.subs.add(
-      this.paymentForm.get('teacherId')!.valueChanges.subscribe(() => this.refreshAllocation(true))
+      this.paymentForm.get('staffUserId')!.valueChanges.subscribe(() => this.refreshAllocation(true))
     );
     this.subs.add(
       this.paymentForm.get('amountPaid')!.valueChanges.pipe(
@@ -64,9 +62,11 @@ export class SalaryPaymentFormComponent implements OnInit, OnDestroy {
       ).subscribe(() => this.refreshAllocation(false))
     );
 
-    const preselectId = this.route.snapshot.queryParamMap.get('teacherId');
+    const preselectId =
+      this.route.snapshot.queryParamMap.get('staffUserId') ||
+      this.route.snapshot.queryParamMap.get('teacherId');
     if (preselectId) {
-      this.paymentForm.patchValue({ teacherId: preselectId });
+      this.paymentForm.patchValue({ staffUserId: preselectId });
     }
   }
 
@@ -74,25 +74,24 @@ export class SalaryPaymentFormComponent implements OnInit, OnDestroy {
     this.subs.unsubscribe();
   }
 
-  loadTeachers(): void {
-    this.teacherService.getActiveTeachers().subscribe({
+  loadStaff(): void {
+    this.salaryPaymentService.listPayableStaff().subscribe({
       next: (data) => {
-        this.teachers = data;
-        const teacherId = Number(this.paymentForm.get('teacherId')!.value);
-        if (teacherId) {
+        this.staffMembers = data;
+        const staffUserId = Number(this.paymentForm.get('staffUserId')!.value);
+        if (staffUserId) {
           this.refreshAllocation(true);
         }
       },
       error: (error) => {
-        console.error('Error loading teachers:', error);
-        this.toast.error(error.error?.message || 'Could not load teachers');
+        this.toast.error(error.error?.message || 'Could not load staff');
       }
     });
   }
 
   refreshAllocation(seedAmount: boolean): void {
-    const teacherId = Number(this.paymentForm.get('teacherId')!.value);
-    if (!teacherId) {
+    const staffUserId = Number(this.paymentForm.get('staffUserId')!.value);
+    if (!staffUserId) {
       this.allocation = null;
       this.allocationLoadFailed = false;
       this.maxAmount = null;
@@ -102,7 +101,7 @@ export class SalaryPaymentFormComponent implements OnInit, OnDestroy {
     const rawAmount = this.paymentForm.get('amountPaid')!.value;
     const amount = rawAmount !== '' && rawAmount != null ? Number(rawAmount) : null;
 
-    this.salaryPaymentService.getAllocationInfo(teacherId, amount && amount > 0 ? amount : null).subscribe({
+    this.salaryPaymentService.getAllocationInfo(staffUserId, amount && amount > 0 ? amount : null).subscribe({
       next: (info) => {
         this.allocation = info;
         this.allocationLoadFailed = false;
@@ -146,7 +145,7 @@ export class SalaryPaymentFormComponent implements OnInit, OnDestroy {
     this.loading = true;
     const raw = this.paymentForm.getRawValue();
     const payload = {
-      teacherId: Number(raw.teacherId),
+      staffUserId: Number(raw.staffUserId),
       amountPaid: Number(raw.amountPaid),
       paymentMethod: raw.paymentMethod,
       referenceNumber: raw.referenceNumber || null,

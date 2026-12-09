@@ -1,12 +1,13 @@
 package com.tuitiondesk.service;
 
+import com.tuitiondesk.entity.Role;
 import com.tuitiondesk.entity.SalaryPayment;
-import com.tuitiondesk.entity.Teacher;
 import com.tuitiondesk.entity.Tenant;
+import com.tuitiondesk.entity.UserAccount;
 import com.tuitiondesk.entitlement.FeatureCodes;
 import com.tuitiondesk.repository.SalaryPaymentRepository;
-import com.tuitiondesk.repository.TeacherRepository;
 import com.tuitiondesk.repository.TenantRepository;
+import com.tuitiondesk.repository.UserAccountRepository;
 import com.tuitiondesk.repository.spec.SalaryPaymentSpecs;
 import com.tuitiondesk.security.TenantContext;
 import com.tuitiondesk.view.PageResponseView;
@@ -23,7 +24,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -36,36 +36,36 @@ import java.util.stream.Collectors;
 public class SalaryPaymentService {
 
     private final SalaryPaymentRepository salaryPaymentRepository;
-    private final TeacherRepository teacherRepository;
+    private final UserAccountRepository userAccountRepository;
     private final TenantRepository tenantRepository;
     private final EntitlementService entitlementService;
 
     public SalaryPaymentService(
             SalaryPaymentRepository salaryPaymentRepository,
-            TeacherRepository teacherRepository,
+            UserAccountRepository userAccountRepository,
             TenantRepository tenantRepository,
             EntitlementService entitlementService) {
         this.salaryPaymentRepository = salaryPaymentRepository;
-        this.teacherRepository = teacherRepository;
+        this.userAccountRepository = userAccountRepository;
         this.tenantRepository = tenantRepository;
         this.entitlementService = entitlementService;
     }
 
-    public SalaryAllocationResponseView getAllocationInfo(Long teacherId, BigDecimal amount) {
+    public SalaryAllocationResponseView getAllocationInfo(Long staffUserId, BigDecimal amount) {
         entitlementService.requireFeature(FeatureCodes.FEATURE_SALARY_RECORD, true);
         Long tenantId = TenantContext.requireTenantId();
-        Teacher teacher = requireActiveTeacher(teacherId, tenantId);
+        UserAccount staff = requirePayableStaff(staffUserId, tenantId);
 
-        BigDecimal monthlySalary = normalizeSalary(teacher.getMonthlySalary());
-        Map<String, BigDecimal> paidByMonth = sumPaidByMonth(tenantId, teacherId);
-        YearMonth salaryStart = resolveSalaryStartMonth(teacher);
+        BigDecimal monthlySalary = normalizeSalary(staff.getMonthlySalary());
+        Map<String, BigDecimal> paidByMonth = sumPaidByMonth(tenantId, staffUserId);
+        YearMonth salaryStart = resolveSalaryStartMonth(staff);
         YearMonth openMonth = resolveOpenMonth(salaryStart, monthlySalary, paidByMonth);
         BigDecimal alreadyPaid = paidByMonth.getOrDefault(formatMonth(openMonth), BigDecimal.ZERO);
         BigDecimal openRemaining = monthlySalary.subtract(alreadyPaid).max(BigDecimal.ZERO);
 
         SalaryAllocationResponseView info = new SalaryAllocationResponseView();
-        info.setTeacherId(teacher.getId());
-        info.setTeacherName(teacher.getFullName());
+        info.setStaffUserId(staff.getId());
+        info.setStaffUserName(displayName(staff));
         info.setMonthlySalary(monthlySalary);
         info.setLastPaidMonth(findLastFullyPaidMonth(salaryStart, monthlySalary, paidByMonth));
         info.setNextPaymentMonth(formatMonth(openMonth));
@@ -83,21 +83,21 @@ public class SalaryPaymentService {
         Tenant tenant = tenantRepository.findById(tenantId)
                 .orElseThrow(() -> new RuntimeException("Tenant not found"));
 
-        if (request.getTeacherId() == null) {
-            throw new RuntimeException("Teacher is required");
+        if (request.getStaffUserId() == null) {
+            throw new RuntimeException("Staff is required");
         }
         if (request.getAmountPaid() == null || request.getAmountPaid().compareTo(BigDecimal.ZERO) <= 0) {
             throw new RuntimeException("Amount paid must be greater than zero");
         }
 
-        Teacher teacher = requireActiveTeacher(request.getTeacherId(), tenantId);
-        BigDecimal monthlySalary = normalizeSalary(teacher.getMonthlySalary());
+        UserAccount staff = requirePayableStaff(request.getStaffUserId(), tenantId);
+        BigDecimal monthlySalary = normalizeSalary(staff.getMonthlySalary());
         if (monthlySalary.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new RuntimeException("Teacher monthly salary must be greater than zero");
+            throw new RuntimeException("Staff monthly salary must be greater than zero");
         }
 
-        Map<String, BigDecimal> paidByMonth = sumPaidByMonth(tenantId, teacher.getId());
-        YearMonth salaryStart = resolveSalaryStartMonth(teacher);
+        Map<String, BigDecimal> paidByMonth = sumPaidByMonth(tenantId, staff.getId());
+        YearMonth salaryStart = resolveSalaryStartMonth(staff);
         YearMonth openMonth = resolveOpenMonth(salaryStart, monthlySalary, paidByMonth);
         String monthKey = formatMonth(openMonth);
         BigDecimal alreadyPaid = paidByMonth.getOrDefault(monthKey, BigDecimal.ZERO);
@@ -116,7 +116,7 @@ public class SalaryPaymentService {
 
         SalaryPayment payment = new SalaryPayment();
         payment.setTenant(tenant);
-        payment.setTeacher(teacher);
+        payment.setStaffUser(staff);
         payment.setAmountPaid(amount);
         payment.setPaymentDate(paymentDate);
         payment.setPaymentMonth(monthKey);
@@ -131,8 +131,8 @@ public class SalaryPaymentService {
         entitlementService.requireFeature(FeatureCodes.FEATURE_SALARY_EDIT, true);
         SalaryPayment existing = requirePayment(id);
         Long tenantId = TenantContext.requireTenantId();
-        Long teacherId = existing.getTeacher().getId();
-        Long editableId = findDeletableReceiptId(tenantId, teacherId);
+        Long staffUserId = existing.getStaffUser().getId();
+        Long editableId = findDeletableReceiptId(tenantId, staffUserId);
         if (editableId == null || !editableId.equals(existing.getId())) {
             throw new RuntimeException(
                     "Only the newest receipt for the latest payment month can be edited so the payment sequence stays continuous.");
@@ -141,11 +141,11 @@ public class SalaryPaymentService {
             throw new RuntimeException("Amount paid must be greater than zero");
         }
 
-        Teacher teacher = existing.getTeacher();
-        BigDecimal monthlySalary = normalizeSalary(teacher.getMonthlySalary());
+        UserAccount staff = existing.getStaffUser();
+        BigDecimal monthlySalary = normalizeSalary(staff.getMonthlySalary());
         String monthKey = existing.getPaymentMonth();
         BigDecimal otherPaid = salaryPaymentRepository
-                .findAllByTenantIdAndTeacherIdAndPaymentMonth(tenantId, teacherId, monthKey)
+                .findAllByTenantIdAndStaffUserIdAndPaymentMonth(tenantId, staffUserId, monthKey)
                 .stream()
                 .filter(payment -> !payment.getId().equals(existing.getId()))
                 .map(SalaryPayment::getAmountPaid)
@@ -170,7 +170,7 @@ public class SalaryPaymentService {
     public PageResponseView<SalaryPaymentView> searchPayments(
             int page,
             int size,
-            String teacherName,
+            String staffName,
             String referenceNumber,
             String paymentMonth,
             LocalDate paidFrom,
@@ -182,7 +182,7 @@ public class SalaryPaymentService {
 
         Specification<SalaryPayment> spec = Specification
                 .where(SalaryPaymentSpecs.tenantId(tenantId))
-                .and(SalaryPaymentSpecs.teacherNameContains(teacherName))
+                .and(SalaryPaymentSpecs.staffNameContains(staffName))
                 .and(SalaryPaymentSpecs.referenceContains(referenceNumber))
                 .and(SalaryPaymentSpecs.paymentMonthEquals(paymentMonth))
                 .and(SalaryPaymentSpecs.paymentDateBetween(paidFrom, paidTo));
@@ -191,16 +191,16 @@ public class SalaryPaymentService {
                 spec,
                 PageRequest.of(pageIndex, pageSize, Sort.by(Sort.Direction.DESC, "paymentDate", "id")));
 
-        Map<Long, Long> deletableByTeacher = new HashMap<>();
+        Map<Long, Long> deletableByStaff = new HashMap<>();
         for (SalaryPayment payment : result.getContent()) {
-            Long teacherId = payment.getTeacher().getId();
-            deletableByTeacher.computeIfAbsent(
-                    teacherId,
+            Long staffUserId = payment.getStaffUser().getId();
+            deletableByStaff.computeIfAbsent(
+                    staffUserId,
                     id -> findDeletableReceiptId(tenantId, id));
         }
 
         List<SalaryPaymentView> content = result.getContent().stream()
-                .map(payment -> convertToDTO(payment, deletableByTeacher))
+                .map(payment -> convertToDTO(payment, deletableByStaff))
                 .collect(Collectors.toList());
         return PageResponseView.map(result, content);
     }
@@ -210,19 +210,18 @@ public class SalaryPaymentService {
         Long tenantId = TenantContext.requireTenantId();
         List<SalaryPayment> payments = salaryPaymentRepository.findByTenantIdOrderByPaymentDateDesc(tenantId);
         return payments.stream()
-                .map(payment -> convertToDTO(payment, deletableReceiptByTeacher(payments)))
+                .map(payment -> convertToDTO(payment, deletableReceiptByStaff(payments)))
                 .collect(Collectors.toList());
     }
 
-    public List<SalaryPaymentView> getPaymentsByTeacherId(Long teacherId) {
+    public List<SalaryPaymentView> getPaymentsByStaffUserId(Long staffUserId) {
         entitlementService.requireFeature(FeatureCodes.FEATURE_SALARY_RECORD, false);
         Long tenantId = TenantContext.requireTenantId();
-        teacherRepository.findByIdAndTenantId(teacherId, tenantId)
-                .orElseThrow(() -> new RuntimeException("Teacher not found"));
+        requireStaffInTenant(staffUserId, tenantId);
         List<SalaryPayment> payments =
-                salaryPaymentRepository.findByTenantIdAndTeacherIdOrderByPaymentMonthDesc(tenantId, teacherId);
+                salaryPaymentRepository.findByTenantIdAndStaffUserIdOrderByPaymentMonthDesc(tenantId, staffUserId);
         return payments.stream()
-                .map(payment -> convertToDTO(payment, deletableReceiptByTeacher(payments)))
+                .map(payment -> convertToDTO(payment, deletableReceiptByStaff(payments)))
                 .collect(Collectors.toList());
     }
 
@@ -235,8 +234,8 @@ public class SalaryPaymentService {
         entitlementService.requireFeature(FeatureCodes.FEATURE_SALARY_EDIT, true);
         SalaryPayment payment = requirePayment(id);
         Long tenantId = TenantContext.requireTenantId();
-        Long teacherId = payment.getTeacher().getId();
-        Long deletableId = findDeletableReceiptId(tenantId, teacherId);
+        Long staffUserId = payment.getStaffUser().getId();
+        Long deletableId = findDeletableReceiptId(tenantId, staffUserId);
 
         if (deletableId == null || !deletableId.equals(payment.getId())) {
             throw new RuntimeException(
@@ -246,24 +245,32 @@ public class SalaryPaymentService {
         salaryPaymentRepository.delete(payment);
     }
 
-    private Teacher requireActiveTeacher(Long teacherId, Long tenantId) {
-        Teacher teacher = teacherRepository.findByIdAndTenantId(teacherId, tenantId)
-                .orElseThrow(() -> new RuntimeException("Teacher not found"));
-        if (!"ACTIVE".equalsIgnoreCase(teacher.getStatus())) {
-            throw new RuntimeException("Cannot record salary for an inactive teacher");
+    private UserAccount requirePayableStaff(Long staffUserId, Long tenantId) {
+        UserAccount staff = requireStaffInTenant(staffUserId, tenantId);
+        if (!"ACTIVE".equalsIgnoreCase(staff.getStatus())) {
+            throw new RuntimeException("Cannot record salary for an inactive staff member");
         }
-        return teacher;
+        return staff;
     }
 
-    private YearMonth resolveSalaryStartMonth(Teacher teacher) {
-        if (teacher.getJoinDate() != null) {
-            return YearMonth.from(teacher.getJoinDate());
+    private UserAccount requireStaffInTenant(Long staffUserId, Long tenantId) {
+        UserAccount user = userAccountRepository.findById(staffUserId)
+                .orElseThrow(() -> new RuntimeException("Staff user not found"));
+        if (user.getTenant() == null || !tenantId.equals(user.getTenant().getId()) || user.getRole() != Role.STAFF) {
+            throw new RuntimeException("Staff user not found");
+        }
+        return user;
+    }
+
+    private YearMonth resolveSalaryStartMonth(UserAccount staff) {
+        if (staff.getJoinDate() != null) {
+            return YearMonth.from(staff.getJoinDate());
         }
         return YearMonth.now();
     }
 
-    private Map<String, BigDecimal> sumPaidByMonth(Long tenantId, Long teacherId) {
-        List<SalaryPayment> payments = salaryPaymentRepository.findByTenantIdAndTeacherId(tenantId, teacherId);
+    private Map<String, BigDecimal> sumPaidByMonth(Long tenantId, Long staffUserId) {
+        List<SalaryPayment> payments = salaryPaymentRepository.findByTenantIdAndStaffUserId(tenantId, staffUserId);
         Map<String, BigDecimal> sums = new HashMap<>();
         for (SalaryPayment payment : payments) {
             if (payment.getPaymentMonth() == null || payment.getAmountPaid() == null) {
@@ -337,36 +344,40 @@ public class SalaryPaymentService {
 
     private SalaryPayment requirePayment(Long id) {
         Long tenantId = TenantContext.requireTenantId();
-        return salaryPaymentRepository.findByIdAndTenantId(id, tenantId)
+        SalaryPayment payment = salaryPaymentRepository.findByIdAndTenantId(id, tenantId)
                 .orElseThrow(() -> new RuntimeException("Salary payment not found"));
+        if (payment.getStaffUser() == null) {
+            throw new RuntimeException("Salary payment is missing staff linkage; re-run migration");
+        }
+        return payment;
     }
 
-    private Long findDeletableReceiptId(Long tenantId, Long teacherId) {
-        String latestMonth = salaryPaymentRepository.findLatestPaymentMonth(tenantId, teacherId).orElse(null);
+    private Long findDeletableReceiptId(Long tenantId, Long staffUserId) {
+        String latestMonth = salaryPaymentRepository.findLatestPaymentMonth(tenantId, staffUserId).orElse(null);
         if (latestMonth == null) {
             return null;
         }
         List<SalaryPayment> inMonth = salaryPaymentRepository
-                .findAllByTenantIdAndTeacherIdAndPaymentMonth(tenantId, teacherId, latestMonth);
+                .findAllByTenantIdAndStaffUserIdAndPaymentMonth(tenantId, staffUserId, latestMonth);
         return inMonth.stream()
                 .map(SalaryPayment::getId)
                 .max(Comparator.naturalOrder())
                 .orElse(null);
     }
 
-    private Map<Long, Long> deletableReceiptByTeacher(List<SalaryPayment> payments) {
-        Map<Long, TreeMap<String, Long>> latestReceiptByTeacherMonth = new HashMap<>();
+    private Map<Long, Long> deletableReceiptByStaff(List<SalaryPayment> payments) {
+        Map<Long, TreeMap<String, Long>> latestReceiptByStaffMonth = new HashMap<>();
         for (SalaryPayment payment : payments) {
-            if (payment.getPaymentMonth() == null || payment.getTeacher() == null || payment.getId() == null) {
+            if (payment.getPaymentMonth() == null || payment.getStaffUser() == null || payment.getId() == null) {
                 continue;
             }
-            Long teacherId = payment.getTeacher().getId();
-            latestReceiptByTeacherMonth
-                    .computeIfAbsent(teacherId, id -> new TreeMap<>())
+            Long staffUserId = payment.getStaffUser().getId();
+            latestReceiptByStaffMonth
+                    .computeIfAbsent(staffUserId, id -> new TreeMap<>())
                     .merge(payment.getPaymentMonth(), payment.getId(), Math::max);
         }
         Map<Long, Long> deletable = new HashMap<>();
-        for (Map.Entry<Long, TreeMap<String, Long>> entry : latestReceiptByTeacherMonth.entrySet()) {
+        for (Map.Entry<Long, TreeMap<String, Long>> entry : latestReceiptByStaffMonth.entrySet()) {
             Map.Entry<String, Long> lastMonth = entry.getValue().lastEntry();
             if (lastMonth != null) {
                 deletable.put(entry.getKey(), lastMonth.getValue());
@@ -379,11 +390,11 @@ public class SalaryPaymentService {
         return convertToDTO(payment, (Map<Long, Long>) null);
     }
 
-    private SalaryPaymentView convertToDTO(SalaryPayment payment, Map<Long, Long> deletableReceiptByTeacher) {
+    private SalaryPaymentView convertToDTO(SalaryPayment payment, Map<Long, Long> deletableReceiptByStaff) {
         SalaryPaymentView dto = new SalaryPaymentView();
         dto.setId(payment.getId());
-        dto.setTeacherId(payment.getTeacher().getId());
-        dto.setTeacherName(payment.getTeacher().getFullName());
+        dto.setStaffUserId(payment.getStaffUser().getId());
+        dto.setStaffUserName(displayName(payment.getStaffUser()));
         dto.setAmountPaid(payment.getAmountPaid());
         dto.setPaymentDate(payment.getPaymentDate());
         dto.setPaymentMonth(payment.getPaymentMonth());
@@ -392,20 +403,27 @@ public class SalaryPaymentService {
         dto.setNotes(payment.getNotes());
         dto.setCreatedDate(payment.getCreatedAt());
 
-        if (deletableReceiptByTeacher != null) {
-            Long deletableId = deletableReceiptByTeacher.get(payment.getTeacher().getId());
+        if (deletableReceiptByStaff != null) {
+            Long deletableId = deletableReceiptByStaff.get(payment.getStaffUser().getId());
             dto.setDeletable(payment.getId() != null && payment.getId().equals(deletableId));
         } else {
             Long tenantId = TenantContext.requireTenantId();
-            Long deletableId = findDeletableReceiptId(tenantId, payment.getTeacher().getId());
+            Long deletableId = findDeletableReceiptId(tenantId, payment.getStaffUser().getId());
             dto.setDeletable(payment.getId() != null && payment.getId().equals(deletableId));
         }
         return dto;
     }
 
+    private static String displayName(UserAccount staff) {
+        if (staff.getFullName() != null && !staff.getFullName().isBlank()) {
+            return staff.getFullName();
+        }
+        return staff.getUsername();
+    }
+
     private static BigDecimal normalizeSalary(BigDecimal salary) {
         if (salary == null || salary.compareTo(BigDecimal.ZERO) < 0) {
-            throw new RuntimeException("Teacher monthly salary is not configured");
+            throw new RuntimeException("Staff monthly salary is not configured");
         }
         return salary.setScale(2, RoundingMode.HALF_UP);
     }

@@ -13,8 +13,8 @@ import java.util.List;
 @NoArgsConstructor
 public class SalaryAllocationResponseView {
 
-    private Long teacherId;
-    private String teacherName;
+    private Long staffUserId;
+    private String staffUserName;
     private BigDecimal monthlySalary;
     private String lastPaidMonth;
     private String nextPaymentMonth;

@@ -15,11 +15,19 @@ export interface ActivityLog {
   createdAt: string;
 }
 
+export interface ActivityActor {
+  id: number;
+  username: string;
+  fullName?: string | null;
+  role?: string | null;
+}
+
 export interface ActivityLogSearchParams {
   scope?: ActivityLogScope;
   from?: string | null;
   to?: string | null;
   entityName?: string | null;
+  userId?: number | null;
   page?: number;
   size?: number;
 }

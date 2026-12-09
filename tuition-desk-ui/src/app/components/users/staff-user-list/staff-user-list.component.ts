@@ -1,63 +1,126 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
-import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import {
-  FeatureAccess,
-  ROLE_LABELS,
-  StaffFeatureGrant,
-  UserAccount,
-  UserRole
-} from '../../../models/auth.model';
-import { EntitlementFeature } from '../../../models/entitlement.model';
+import { RouterLink } from '@angular/router';
+import { UserAccount } from '../../../models/auth.model';
 import { AuthService } from '../../../services/auth.service';
 import { ToastService } from '../../../services/toast.service';
 import { UserAccountService } from '../../../services/user-account.service';
-import { PasswordInputComponent } from '../../../shared/password-input/password-input.component';
-
-type AccessChoice = '' | FeatureAccess;
+import { DataGridCellDirective } from '../../../shared/data-grid/data-grid-cell.directive';
+import { DataGridContextMenuDirective } from '../../../shared/data-grid/data-grid-context-menu.directive';
+import { DataGridComponent } from '../../../shared/data-grid/data-grid.component';
+import { DataGridColumn } from '../../../shared/data-grid/data-grid.types';
 
 @Component({
   selector: 'app-staff-user-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, PasswordInputComponent],
+  imports: [
+    CommonModule,
+    NgTemplateOutlet,
+    RouterLink,
+    DataGridComponent,
+    DataGridCellDirective,
+    DataGridContextMenuDirective
+  ],
   templateUrl: './staff-user-list.component.html',
   styleUrl: './staff-user-list.component.css'
 })
 export class StaffUserListComponent implements OnInit {
   private readonly users = inject(UserAccountService);
-  private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
   readonly auth = inject(AuthService);
 
-  readonly roleLabels = ROLE_LABELS;
-
   staff: UserAccount[] = [];
-  assignableFeatures: EntitlementFeature[] = [];
-  loading = true;
-  saving = false;
-  savingPermissions = false;
-  submitted = false;
+  loading = false;
+  visibleCount = 0;
+  columnFiltered = false;
 
-  editingUser: UserAccount | null = null;
-  /** featureCode → '' | READ | WRITE */
-  permissionDraft: Record<string, AccessChoice> = {};
-
-  createForm = this.fb.group({
-    username: ['', Validators.required],
-    password: ['', [Validators.required, Validators.minLength(6)]],
-    fullName: ['']
-  });
+  readonly columns: DataGridColumn<UserAccount>[] = [
+    {
+      key: 'staffCode',
+      header: 'Staff code',
+      filterPlaceholder: 'Filter staff code…',
+      value: (row) => row.staffCode || '',
+      width: '9.5rem'
+    },
+    {
+      key: 'username',
+      header: 'Username',
+      filterPlaceholder: 'Filter username…',
+      value: (row) => row.username || '',
+      minWidth: 140
+    },
+    {
+      key: 'fullName',
+      header: 'Full name',
+      filterPlaceholder: 'Filter name…',
+      value: (row) => row.fullName || '',
+      minWidth: 160
+    },
+    {
+      key: 'designation',
+      header: 'Designation',
+      filterPlaceholder: 'Filter designation…',
+      value: (row) => row.designationName || '',
+      minWidth: 140
+    },
+    {
+      key: 'contactNumber',
+      header: 'Mobile',
+      filterPlaceholder: 'Filter mobile…',
+      value: (row) => row.contactNumber || '',
+      width: '9rem'
+    },
+    {
+      key: 'monthlySalary',
+      header: 'Salary',
+      sortKind: 'number',
+      filterPlaceholder: 'Filter salary…',
+      value: (row) => row.monthlySalary ?? '',
+      sortValue: (row) => row.monthlySalary ?? null,
+      width: '8rem'
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      filterType: 'select',
+      filterOptions: [
+        { label: 'Active', value: 'ACTIVE' },
+        { label: 'Inactive', value: 'INACTIVE' }
+      ],
+      value: (row) => row.status || '',
+      width: '7rem'
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      type: 'actions'
+    }
+  ];
 
   ngOnInit(): void {
+    const navMessage = history.state?.['message'] as string | undefined;
+    if (navMessage) {
+      this.toast.success(navMessage);
+      history.replaceState({}, '');
+    }
     this.load();
-    this.loadAssignableFeatures();
+  }
+
+  get activeCount(): number {
+    return this.staff.filter((u) => u.status === 'ACTIVE').length;
+  }
+
+  get inactiveCount(): number {
+    return this.staff.length - this.activeCount;
   }
 
   load(): void {
     this.loading = true;
+    this.visibleCount = 0;
+    this.columnFiltered = false;
     this.users.list().subscribe({
       next: (list) => {
-        this.staff = list;
+        this.staff = list.filter((u) => u.role === 'STAFF');
         this.loading = false;
       },
       error: (err) => {
@@ -67,116 +130,43 @@ export class StaffUserListComponent implements OnInit {
     });
   }
 
-  loadAssignableFeatures(): void {
-    this.users.listAssignableFeatures().subscribe({
-      next: (features) => {
-        this.assignableFeatures = features;
-      },
-      error: () => {
-        this.assignableFeatures = [];
-      }
-    });
-  }
-
-  labelFor(role: string | undefined): string {
-    if (!role) {
-      return '—';
-    }
-    return this.roleLabels[role as UserRole] || role.replace(/_/g, ' ');
-  }
-
-  onCreate(): void {
-    this.submitted = true;
-    if (this.createForm.invalid) {
-      return;
-    }
-
-    this.saving = true;
-    const value = this.createForm.getRawValue();
-    const permissions = this.collectGrants(this.permissionDraft);
-    this.users
-      .create({
-        username: (value.username || '').trim(),
-        password: value.password || '',
-        fullName: (value.fullName || '').trim() || undefined,
-        role: 'STAFF',
-        permissions: permissions.length ? permissions : undefined
-      })
-      .subscribe({
-        next: () => {
-          this.saving = false;
-          this.submitted = false;
-          this.toast.success('Staff user created');
-          this.createForm.reset({ username: '', password: '', fullName: '' });
-          this.permissionDraft = {};
-          this.load();
-        },
-        error: (err) => {
-          this.saving = false;
-          this.toast.error(err?.error?.message || 'Could not create user');
-        }
-      });
-  }
-
-  openPermissions(user: UserAccount): void {
-    if (!user.id || user.role !== 'STAFF') {
-      return;
-    }
-    this.editingUser = user;
-    this.permissionDraft = {};
-    this.users.getPermissions(user.id).subscribe({
-      next: (grants) => {
-        this.permissionDraft = this.toDraft(grants);
-      },
-      error: (err) => {
-        this.toast.error(err?.error?.message || 'Could not load permissions');
-        this.editingUser = null;
-      }
-    });
-  }
-
-  cancelPermissions(): void {
-    this.editingUser = null;
-    this.permissionDraft = {};
-  }
-
-  savePermissions(): void {
-    if (!this.editingUser?.id) {
-      return;
-    }
-    this.savingPermissions = true;
-    this.users.setPermissions(this.editingUser.id, this.collectGrants(this.permissionDraft)).subscribe({
-      next: () => {
-        this.savingPermissions = false;
-        this.toast.success(`Permissions updated for ${this.editingUser?.username}`);
-        this.editingUser = null;
-        this.permissionDraft = {};
-      },
-      error: (err) => {
-        this.savingPermissions = false;
-        this.toast.error(err?.error?.message || 'Could not save permissions');
-      }
-    });
-  }
-
-  setAccess(code: string, value: string): void {
-    this.permissionDraft[code] = (value as AccessChoice) || '';
-  }
-
-  accessFor(code: string): AccessChoice {
-    return this.permissionDraft[code] || '';
+  onGridViewChange(view: { visible: number; loaded: number; filtered: boolean }): void {
+    this.visibleCount = view.visible;
+    this.columnFiltered = view.filtered;
   }
 
   isSelf(user: UserAccount): boolean {
     return !!user.id && user.id === this.auth.getSession()?.userId;
   }
 
+  canEdit(user: UserAccount): boolean {
+    return (
+      user.role === 'STAFF' &&
+      !!user.id &&
+      this.auth.canWriteFeature(this.auth.features.FEATURE_STAFF_USERS)
+    );
+  }
+
+  canManageAccess(user: UserAccount): boolean {
+    return (
+      user.role === 'STAFF' &&
+      user.status === 'ACTIVE' &&
+      !!user.id &&
+      this.auth.canWriteFeature(this.auth.features.FEATURE_STAFF_PERMISSIONS)
+    );
+  }
+
+  canDeactivate(user: UserAccount): boolean {
+    return (
+      user.role === 'STAFF' &&
+      user.status === 'ACTIVE' &&
+      !this.isSelf(user) &&
+      this.auth.canWriteFeature(this.auth.features.FEATURE_STAFF_USERS)
+    );
+  }
+
   deactivate(user: UserAccount): void {
-    if (!user.id || user.status === 'INACTIVE') {
-      return;
-    }
-    if (user.id === this.auth.getSession()?.userId) {
-      this.toast.error('You cannot deactivate your own account');
+    if (!user.id || !this.canDeactivate(user)) {
       return;
     }
     this.users.deactivate(user.id).subscribe({
@@ -188,19 +178,5 @@ export class StaffUserListComponent implements OnInit {
         this.toast.error(err?.error?.message || 'Could not deactivate user');
       }
     });
-  }
-
-  private toDraft(grants: StaffFeatureGrant[]): Record<string, AccessChoice> {
-    const draft: Record<string, AccessChoice> = {};
-    for (const grant of grants) {
-      draft[grant.featureCode] = grant.access;
-    }
-    return draft;
-  }
-
-  private collectGrants(draft: Record<string, AccessChoice>): StaffFeatureGrant[] {
-    return Object.entries(draft)
-      .filter(([, access]) => access === 'READ' || access === 'WRITE')
-      .map(([featureCode, access]) => ({ featureCode, access: access as FeatureAccess }));
   }
 }

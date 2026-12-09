@@ -15,31 +15,31 @@ public interface SalaryPaymentRepository extends JpaRepository<SalaryPayment, Lo
 
     List<SalaryPayment> findByTenantIdOrderByPaymentDateDesc(Long tenantId);
 
-    List<SalaryPayment> findByTenantIdAndTeacherIdOrderByPaymentMonthDesc(Long tenantId, Long teacherId);
+    List<SalaryPayment> findByTenantIdAndStaffUserIdOrderByPaymentMonthDesc(Long tenantId, Long staffUserId);
 
-    List<SalaryPayment> findByTenantIdAndTeacherId(Long tenantId, Long teacherId);
+    List<SalaryPayment> findByTenantIdAndStaffUserId(Long tenantId, Long staffUserId);
 
     Optional<SalaryPayment> findByIdAndTenantId(Long id, Long tenantId);
 
     @Query("""
             SELECT sp FROM SalaryPayment sp
             WHERE sp.tenant.id = :tenantId
-              AND sp.teacher.id = :teacherId
+              AND sp.staffUser.id = :staffUserId
               AND sp.paymentMonth = :paymentMonth
             ORDER BY sp.id ASC
             """)
-    List<SalaryPayment> findAllByTenantIdAndTeacherIdAndPaymentMonth(
+    List<SalaryPayment> findAllByTenantIdAndStaffUserIdAndPaymentMonth(
             @Param("tenantId") Long tenantId,
-            @Param("teacherId") Long teacherId,
+            @Param("staffUserId") Long staffUserId,
             @Param("paymentMonth") String paymentMonth);
 
     @Query("""
             SELECT MAX(sp.paymentMonth) FROM SalaryPayment sp
             WHERE sp.tenant.id = :tenantId
-              AND sp.teacher.id = :teacherId
+              AND sp.staffUser.id = :staffUserId
               AND sp.paymentMonth IS NOT NULL
             """)
     Optional<String> findLatestPaymentMonth(
             @Param("tenantId") Long tenantId,
-            @Param("teacherId") Long teacherId);
+            @Param("staffUserId") Long staffUserId);
 }

@@ -108,19 +108,41 @@ public class AuthService {
         UserAccount user = userAccountRepository.findById(principal.userId())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        String first = request.getFirstName().trim();
-        String last = request.getLastName() != null ? request.getLastName().trim() : "";
-        String fullName = last.isBlank() ? first : first + " " + last;
-        user.setFullName(fullName);
-        userAccountRepository.save(user);
+        // Staff may only update contact details; Org Admin / Platform Admin may also update name.
+        if (user.getRole() != Role.STAFF) {
+            String first = request.getFirstName() != null ? request.getFirstName().trim() : "";
+            if (first.isBlank()) {
+                throw new RuntimeException("First name is required");
+            }
+            String last = request.getLastName() != null ? request.getLastName().trim() : "";
+            user.setFullName(last.isBlank() ? first : first + " " + last);
+        }
 
+        if (request.getContactNumber() != null) {
+            user.setContactNumber(trimToNull(request.getContactNumber()));
+        }
+        if (request.getEmail() != null) {
+            user.setEmail(trimToNull(request.getEmail()));
+        }
+        if (request.getAddress() != null) {
+            user.setAddress(trimToNull(request.getAddress()));
+        }
+
+        userAccountRepository.save(user);
         return toAuthResponseViewFromUser(user);
+    }
+
+    private static String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     @Transactional
     public AuthResponseView uploadPhoto(MultipartFile file) {
-        entitlementService.requireFeature(
-                com.tuitiondesk.entitlement.FeatureCodes.FEATURE_OWN_PHOTO, true);
+        requireOwnPhotoAccess();
         TenantContext.AuthPrincipal principal = requirePrincipal();
         UserAccount user = userAccountRepository.findById(principal.userId())
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -131,14 +153,23 @@ public class AuthService {
 
     @Transactional
     public AuthResponseView clearPhoto() {
-        entitlementService.requireFeature(
-                com.tuitiondesk.entitlement.FeatureCodes.FEATURE_OWN_PHOTO, true);
+        requireOwnPhotoAccess();
         TenantContext.AuthPrincipal principal = requirePrincipal();
         UserAccount user = userAccountRepository.findById(principal.userId())
                 .orElseThrow(() -> new RuntimeException("User not found"));
         userPhotoStorageService.clearPhoto(user);
         userAccountRepository.save(user);
         return toAuthResponseViewFromUser(user);
+    }
+
+    /** Platform Admin always may manage their own photo; tenant users need FEATURE_OWN_PHOTO. */
+    private void requireOwnPhotoAccess() {
+        TenantContext.AuthPrincipal principal = TenantContext.get();
+        if (principal != null && principal.role() == Role.PLATFORM_ADMIN) {
+            return;
+        }
+        entitlementService.requireFeature(
+                com.tuitiondesk.entitlement.FeatureCodes.FEATURE_OWN_PHOTO, true);
     }
 
     @Transactional
@@ -196,6 +227,13 @@ public class AuthService {
         response.setUsername(user.getUsername());
         response.setFullName(user.getFullName());
         response.setRole(user.getRole().name());
+        if (user.getDesignation() != null) {
+            response.setDesignationId(user.getDesignation().getId());
+            response.setDesignationName(user.getDesignation().getName());
+        }
+        response.setContactNumber(user.getContactNumber());
+        response.setEmail(user.getEmail());
+        response.setAddress(user.getAddress());
         response.setTenantId(tenantId);
         response.setTenantCode(tenantCode);
         response.setTenantName(tenantName);
@@ -209,18 +247,25 @@ public class AuthService {
             response.setFeatureAccess(access);
             response.setEntitledFeatures(new java.util.ArrayList<>(access.keySet()));
             // Profile + password are always available for logged-in tenant users
-            ensureAlwaysEntitled(response, com.tuitiondesk.entitlement.FeatureCodes.FEATURE_OWN_PROFILE);
-            ensureAlwaysEntitled(response, com.tuitiondesk.entitlement.FeatureCodes.FEATURE_CHANGE_PASSWORD);
+            ensureAlwaysEntitled(response, com.tuitiondesk.entitlement.FeatureCodes.FEATURE_OWN_PROFILE,
+                    com.tuitiondesk.entitlement.FeatureCodes.ACCESS_WRITE);
+            ensureAlwaysEntitled(response, com.tuitiondesk.entitlement.FeatureCodes.FEATURE_CHANGE_PASSWORD,
+                    com.tuitiondesk.entitlement.FeatureCodes.ACCESS_WRITE);
+            // Own salary report for Staff when MODULE_SALARY is entitled (not designation-gated)
+            if (user.getRole() == Role.STAFF
+                    && entitlementService.isFeatureEnabled(
+                            tenantId, com.tuitiondesk.entitlement.FeatureCodes.FEATURE_OWN_SALARY)) {
+                ensureAlwaysEntitled(response, com.tuitiondesk.entitlement.FeatureCodes.FEATURE_OWN_SALARY,
+                        com.tuitiondesk.entitlement.FeatureCodes.ACCESS_READ);
+            }
         }
         return response;
     }
 
-    private void ensureAlwaysEntitled(AuthResponseView response, String featureCode) {
+    private void ensureAlwaysEntitled(AuthResponseView response, String featureCode, String access) {
         if (!response.getEntitledFeatures().contains(featureCode)) {
             response.getEntitledFeatures().add(featureCode);
         }
-        response.getFeatureAccess().put(
-                featureCode,
-                com.tuitiondesk.entitlement.FeatureCodes.ACCESS_WRITE);
+        response.getFeatureAccess().put(featureCode, access);
     }
 }

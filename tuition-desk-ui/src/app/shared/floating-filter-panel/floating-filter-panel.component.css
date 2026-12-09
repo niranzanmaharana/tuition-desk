@@ -16,49 +16,76 @@
 
 .et-float-filter__fab {
   position: fixed;
-  top: 50%;
+  top: calc(50% - 3.1rem);
   right: 0;
   z-index: 40;
   transform: translateY(-50%);
-  width: 2.65rem;
-  height: 3.4rem;
-  border: 1px solid var(--et-line);
+  width: 3rem;
+  min-height: 4.75rem;
+  padding: 0.65rem 0.35rem;
+  border: 1px solid color-mix(in srgb, var(--et-accent) 55%, #0f172a);
   border-right: 0;
-  border-radius: 0.85rem 0 0 0.85rem;
-  background: var(--et-surface);
-  color: var(--et-ink);
-  box-shadow: -4px 6px 20px rgba(15, 23, 42, 0.12);
+  border-radius: 0.9rem 0 0 0.9rem;
+  background: var(--et-accent);
+  color: #fff;
+  box-shadow:
+    -2px 0 0 color-mix(in srgb, #fff 22%, transparent) inset,
+    -6px 8px 22px rgba(15, 23, 42, 0.28);
   display: grid;
-  place-items: center;
+  justify-items: center;
+  align-content: center;
+  gap: 0.4rem;
   cursor: pointer;
   transition:
     background 0.15s ease,
-    color 0.15s ease,
     box-shadow 0.15s ease,
-    width 0.15s ease;
+    width 0.15s ease,
+    filter 0.15s ease;
+}
+
+.et-float-filter__fab > i {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.et-float-filter__fab-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
 }
 
 .et-float-filter__fab:hover,
 .et-float-filter__fab.is-open {
-  background: color-mix(in srgb, var(--et-accent) 12%, var(--et-surface));
-  color: var(--et-accent);
-  width: 2.85rem;
+  background: var(--et-accent-hover);
+  width: 3.2rem;
+  box-shadow:
+    -2px 0 0 color-mix(in srgb, #fff 28%, transparent) inset,
+    -8px 10px 26px rgba(15, 23, 42, 0.34);
 }
 
 .et-float-filter__fab.has-active {
-  color: var(--et-accent);
-  border-color: color-mix(in srgb, var(--et-accent) 35%, var(--et-line));
+  background: color-mix(in srgb, var(--et-accent-2) 72%, var(--et-accent));
+  border-color: color-mix(in srgb, var(--et-accent-2) 45%, #0f172a);
+}
+
+.et-float-filter__fab.has-active:hover,
+.et-float-filter__fab.has-active.is-open {
+  background: color-mix(in srgb, var(--et-accent-2) 55%, var(--et-accent-hover));
 }
 
 .et-float-filter__dot {
   position: absolute;
-  top: 0.55rem;
-  right: 0.55rem;
-  width: 0.5rem;
-  height: 0.5rem;
+  top: 0.45rem;
+  left: 0.45rem;
+  width: 0.55rem;
+  height: 0.55rem;
   border-radius: 999px;
-  background: var(--et-accent);
-  box-shadow: 0 0 0 2px var(--et-surface);
+  background: #fff;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--et-accent) 70%, #0f172a);
 }
 
 .et-float-filter__backdrop {
@@ -181,7 +208,17 @@
   }
 
   .et-float-filter__fab {
-    height: 3.1rem;
-    width: 2.45rem;
+    width: 2.75rem;
+    min-height: 4.4rem;
+    padding: 0.55rem 0.3rem;
+  }
+
+  .et-float-filter__fab:hover,
+  .et-float-filter__fab.is-open {
+    width: 2.95rem;
+  }
+
+  .et-float-filter__fab-label {
+    font-size: 0.62rem;
   }
 }

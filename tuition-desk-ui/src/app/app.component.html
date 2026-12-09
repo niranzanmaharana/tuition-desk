@@ -20,29 +20,53 @@
       </div>
 
       <nav class="sidebar-nav">
-        <ng-container *ngFor="let group of visibleNavGroups(session.role); let first = first">
-          <p class="nav-section" [class.nav-section--spaced]="!first">{{ group.label }}</p>
+        <ng-container *ngFor="let entry of visibleNavEntries(session.role)">
+          <!-- Direct link -->
           <a
-            *ngFor="let item of group.items"
-            [routerLink]="item.path"
-            [class.active]="isNavActive(item)"
+            *ngIf="!entry.children?.length"
+            [routerLink]="entry.path"
+            [class.active]="isNavActive(entry)"
             (click)="closeMobileSidebar()"
           >
-            <i class="fa-solid" [ngClass]="item.icon" aria-hidden="true"></i>
-            <span>{{ item.label }}</span>
+            <i class="fa-solid" [ngClass]="entry.icon" aria-hidden="true"></i>
+            <span>{{ entry.label }}</span>
           </a>
-        </ng-container>
 
-        <p class="nav-section nav-section--spaced">Settings</p>
-        <a
-          *ngFor="let item of visibleSettings(session.role)"
-          [routerLink]="item.path"
-          [class.active]="isNavActive(item)"
-          (click)="closeMobileSidebar()"
-        >
-          <i class="fa-solid" [ngClass]="item.icon" aria-hidden="true"></i>
-          <span>{{ item.label }}</span>
-        </a>
+          <!-- Collapsible submenu -->
+          <div class="nav-menu" *ngIf="entry.children?.length" [class.open]="isMenuOpen(entry.id)">
+            <button
+              type="button"
+              class="nav-menu__toggle"
+              [class.active]="isMenuActive(entry)"
+              [attr.aria-expanded]="isMenuOpen(entry.id)"
+              [attr.aria-controls]="'nav-submenu-' + entry.id"
+              (click)="toggleMenu(entry.id, $event)"
+            >
+              <i class="fa-solid" [ngClass]="entry.icon" aria-hidden="true"></i>
+              <span>{{ entry.label }}</span>
+              <i
+                class="fa-solid fa-chevron-down nav-menu__chevron"
+                aria-hidden="true"
+              ></i>
+            </button>
+
+            <div
+              class="nav-submenu"
+              [id]="'nav-submenu-' + entry.id"
+              *ngIf="isMenuOpen(entry.id)"
+            >
+              <a
+                *ngFor="let item of entry.children"
+                [routerLink]="item.path"
+                [class.active]="isNavActive(item)"
+                (click)="closeMobileSidebar()"
+              >
+                <i class="fa-solid" [ngClass]="item.icon" aria-hidden="true"></i>
+                <span>{{ item.label }}</span>
+              </a>
+            </div>
+          </div>
+        </ng-container>
       </nav>
     </aside>
 

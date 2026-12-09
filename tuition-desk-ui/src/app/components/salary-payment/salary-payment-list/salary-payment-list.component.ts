@@ -49,10 +49,10 @@ export class SalaryPaymentListComponent implements OnInit {
 
   readonly columns: DataGridColumn<SalaryPayment>[] = [
     {
-      key: 'teacherName',
-      header: 'Teacher',
-      filterPlaceholder: 'Filter teacher…',
-      value: (row) => row.teacherName || '',
+      key: 'staffUserName',
+      header: 'Staff',
+      filterPlaceholder: 'Filter staff…',
+      value: (row) => row.staffUserName || '',
       minWidth: 160
     },
     {
@@ -113,7 +113,7 @@ export class SalaryPaymentListComponent implements OnInit {
     public auth: AuthService
   ) {
     this.filterForm = this.fb.group({
-      teacherName: [''],
+      staffName: [''],
       referenceNumber: [''],
       paymentMonth: [''],
       paidFrom: [''],
@@ -128,7 +128,7 @@ export class SalaryPaymentListComponent implements OnInit {
   hasActiveListFilters(): boolean {
     const raw = this.filterForm.getRawValue();
     return !!(
-      String(raw.teacherName || '').trim() ||
+      String(raw.staffName || '').trim() ||
       String(raw.referenceNumber || '').trim() ||
       raw.paymentMonth ||
       raw.paidFrom ||
@@ -142,7 +142,7 @@ export class SalaryPaymentListComponent implements OnInit {
 
   clearFilters(): void {
     this.filterForm.reset({
-      teacherName: '',
+      staffName: '',
       referenceNumber: '',
       paymentMonth: '',
       paidFrom: '',
@@ -216,7 +216,7 @@ export class SalaryPaymentListComponent implements OnInit {
     this.salaryPaymentService.searchPayments({
       page: this.page,
       size: this.pageSize,
-      teacherName: raw.teacherName,
+      staffName: raw.staffName,
       referenceNumber: raw.referenceNumber,
       paymentMonth: raw.paymentMonth,
       paidFrom: raw.paidFrom || null,

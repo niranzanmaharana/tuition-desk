@@ -2,25 +2,23 @@
 
 ## 1. Navigation (role-aware)
 
-Canonical permissions: [05-AUTH_RBAC.md](05-AUTH_RBAC.md).
+Canonical permissions: [05-AUTH_RBAC.md](05-AUTH_RBAC.md). Staff nav follows **designation** grants within entitled modules ([09-TENANT_ENTITLEMENTS.md](09-TENANT_ENTITLEMENTS.md)).
 
-| Nav item | PLATFORM_ADMIN | ORG_ADMIN | MANAGER | REGISTRAR |
-|----------|:--------------:|:---------:|:-------:|:---------:|
-| Institutes (tenants) | Yes | — | — | — |
-| Institute settings | — | Yes | — | — |
-| Staff users | — | Yes | — | — |
-| Reports / dashboard | — | Read | Read | Read |
-| Subjects / courses / batches | — | Full | Full | Read |
-| Students | — | Full | Full | Register + view enrolled |
-| Teachers | — | Full | Full | Read |
-| Salary payments | — | Full | Full | Record |
-| Enrollments | — | Full | Full | — |
-| Fee payments | — | Full | Full | Record |
-| Activity logs | — | All | Own only | Own only |
-| Profile / password | All | Own | Own | Own |
-| Login / Logout | All | All | All | All |
+| Nav item | PLATFORM_ADMIN | ORG_ADMIN | STAFF |
+|----------|:--------------:|:---------:|:-----:|
+| Institutes (tenants) | Yes | — | — |
+| Institute settings | — | Yes | — |
+| Designations | — | Yes* | — |
+| Staff users | — | Yes* | — |
+| Reports / dashboard | — | Yes | If granted |
+| Subjects / courses / batches | — | Yes | If granted |
+| Students / enrollments / fees | — | Yes | If granted |
+| Salaries | — | Yes | If granted |
+| Activity logs | — | Yes | If granted |
+| Profile / password | Own | Own | Own |
+| Login / Logout | All | All | All |
 
-Header shows **tenant name** for tenant users. Unauthenticated users see only Login.
+\*Requires Staff module entitled. Header shows **tenant name** for tenant users. Unauthenticated users see only Login.
 
 ## 2. Screen Inventory
 
@@ -41,15 +39,10 @@ Header shows **tenant name** for tenant users. Unauthenticated users see only Lo
 - **Detail** — profile, enrollments, recent payments link
 - **History** — table of FeePayments for that student (from list action or detail)
 
-### 2.4 Teachers
-- **List** (`/teachers`) — name, contact, join date, monthly salary, status; actions: View, Edit, Deactivate
-- **Form** (`/teachers/new`, `/teachers/:id/edit`) — profile + monthlySalary (required, ≥ 0) + status on edit
-- **Detail** (`/teachers/:id`) — profile + salary history table; action to record salary
-
-### 2.4b Salary payments
-- **List** (`/salaries`) — teacher, date, month, amount, method, reference; actions: View, Delete (latest month only)
-- **Form** (`/salaries/new`) — teacher + amount (defaults to monthlySalary) + method; months auto-allocated like fees with open-month preview
-- **Detail** (`/salaries/:id`) — read-only payment fields with link to teacher
+### 2.4 Salary payments
+- **List** (`/salaries`) — staff, date, month, amount, method, reference; actions: View, Delete (latest month only)
+- **Form** (`/salaries/new`) — payable staff + amount + method; months auto-allocated like fees with open-month preview
+- **Detail** (`/salaries/:id`) — read-only payment fields with link to staff
 
 ### 2.5 Payment sheet (attendance-sheet style)
 
@@ -71,27 +64,36 @@ Month: [ 2026-11 ▼ ]     [ Save all changes ]
 
 ### 2.6 Salary sheet (`/salary-sheet`)
 
-Year grid for active teachers (mirrors student fee payment sheet):
-- Rows: teachers with monthly salary / join meta
+Year grid for payable staff (mirrors student fee payment sheet):
+- Rows: active STAFF with monthly salary &gt; 0 / join meta
 - Columns: Jan–Dec with PAID / PARTIAL / PENDING / N/A (before join)
 - Click Due/Partial to record salary with open-month allocation preview
 
 ### 2.7 Monthly summary
 
 - Month picker
-- Cards/metrics: fees collected, salaries paid, net, students paid/unpaid, teachers paid/unpaid
-- Optional short tables of unpaid students / unpaid teachers
+- Cards/metrics: fees collected, salaries paid, net, students paid/unpaid, staff paid/unpaid
+- Optional short tables of unpaid students / unpaid staff
 
-### 2.8 Users (ADMIN)
+### 2.8 Designations (ORG_ADMIN)
 
-- List users, create user (username, password, role), deactivate, change role
+- **List** — tenant-local designations (e.g. Registrar, Manager, Front Desk); actions: Edit permissions, Deactivate
+- **Form** — name, description, permission matrix (entitled assignable features → Off / READ / WRITE)
+- Saving permissions re-syncs all Staff on that designation (confirm in UI)
+- Designations are never shared with other organizations
+
+### 2.9 Staff users (ORG_ADMIN)
+
+- **List** — staff accounts; context: Edit, change designation / view access, Deactivate
+- **Form** — username, password, profile fields; **designation** required on create; editable later
+- Permissions are applied from the designation (not free-form per user in this version)
 
 ## 3. Key User Journeys
 
 ### Journey 0 — Onboard a new tuition center
-1. PLATFORM_ADMIN logs in with tenant code `platform`
-2. Creates tenant (name + code) and first ADMIN user
-3. Tenant ADMIN logs in with that **tenant code** and starts Journey A
+1. PLATFORM_ADMIN logs in
+2. Creates tenant, enables modules, and creates the single ORG_ADMIN (full entitled access automatically)
+3. ORG_ADMIN logs in, creates designations, then Staff, and starts Journey A
 
 ### Journey A — Set up a new subject offering
 1. Create Class `Grade 10` (if missing)
@@ -107,8 +109,8 @@ Year grid for active teachers (mirrors student fee payment sheet):
 
 ### Journey C — Monthly salary payout
 1. FINANCE opens Salary sheet for the month
-2. Marks teachers paid, saves
-3. History available from Teachers list
+2. Marks staff paid, saves
+3. History available from Salaries list
 
 ## 4. Frontend Structure (target)
 

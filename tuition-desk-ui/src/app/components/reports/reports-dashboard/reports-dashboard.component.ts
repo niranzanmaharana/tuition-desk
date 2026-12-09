@@ -19,6 +19,7 @@ import { Batch } from '../../../models/batch.model';
 import { PaymentAllocationInfo } from '../../../models/payment-allocation.model';
 import { FeePayment } from '../../../models/fee-payment.model';
 import { formatEtDate, toApiDate } from '../../../shared/date/date-format';
+import { FloatingFilterPanelComponent } from '../../../shared/floating-filter-panel/floating-filter-panel.component';
 
 interface PayDialogContext {
   row: PaymentSheetRow;
@@ -32,7 +33,7 @@ interface PayDialogContext {
 @Component({
   selector: 'app-reports-dashboard',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, FloatingFilterPanelComponent],
   templateUrl: './reports-dashboard.component.html',
   styleUrl: './reports-dashboard.component.css'
 })
@@ -41,6 +42,8 @@ export class ReportsDashboardComponent implements OnInit {
   monthlyCollectionReport: MonthlyCollectionReport | null = null;
   loading = false;
   selectedView: 'sheet' | 'collection' = 'sheet';
+  appliedYear = new Date().getFullYear();
+  private readonly defaultView: 'sheet' | 'collection';
   courses: Course[] = [];
   batches: Batch[] = [];
   /** Pixel width for the sticky student column, sized to the longest name. */
@@ -62,12 +65,13 @@ export class ReportsDashboardComponent implements OnInit {
     public auth: AuthService,
     private toast: ToastService
   ) {
-    const defaultView = this.auth.hasFeature(this.auth.features.FEATURE_FEE_SHEET)
+    this.defaultView = this.auth.hasFeature(this.auth.features.FEATURE_FEE_SHEET)
       ? 'sheet'
       : 'collection';
+    this.selectedView = this.defaultView;
     this.filterForm = this.fb.group({
       year: [new Date().getFullYear()],
-      view: [defaultView],
+      view: [this.defaultView],
       courseId: [''],
       batchId: [''],
       enrollmentStatus: ['ALL']
@@ -82,18 +86,44 @@ export class ReportsDashboardComponent implements OnInit {
   ngOnInit(): void {
     this.loadCourses();
     this.loadBatches();
-    this.loadPaymentSheet();
-    this.filterForm.get('view')?.valueChanges.subscribe((view: 'sheet' | 'collection') => {
-      this.selectedView = view;
-      this.reload();
-    });
+    this.reload();
     this.filterForm.get('courseId')?.valueChanges.subscribe((courseId) => {
       this.filterForm.patchValue({ batchId: '' }, { emitEvent: false });
       this.loadBatches(courseId ? Number(courseId) : undefined);
     });
   }
 
+  hasActiveListFilters(): boolean {
+    const raw = this.filterForm.getRawValue();
+    return (
+      Number(raw.year) !== new Date().getFullYear() ||
+      raw.view !== this.defaultView ||
+      !!String(raw.courseId || '').trim() ||
+      !!String(raw.batchId || '').trim() ||
+      (raw.enrollmentStatus && raw.enrollmentStatus !== 'ALL')
+    );
+  }
+
+  applyFilters(): void {
+    this.selectedView = this.filterForm.get('view')?.value || this.defaultView;
+    this.reload();
+  }
+
+  clearFilters(): void {
+    this.filterForm.reset({
+      year: new Date().getFullYear(),
+      view: this.defaultView,
+      courseId: '',
+      batchId: '',
+      enrollmentStatus: 'ALL'
+    });
+    this.selectedView = this.defaultView;
+    this.loadBatches();
+    this.reload();
+  }
+
   reload(): void {
+    this.appliedYear = Number(this.filterForm.get('year')?.value) || new Date().getFullYear();
     if (this.selectedView === 'sheet') {
       this.loadPaymentSheet();
     } else {
@@ -239,9 +269,7 @@ export class ReportsDashboardComponent implements OnInit {
     if (!this.canShiftYear(delta)) {
       return;
     }
-    const target = this.currentFilterYear() + delta;
-    this.filterForm.patchValue({ year: target });
-    this.reload();
+    this.filterForm.patchValue({ year: this.currentFilterYear() + delta });
   }
 
   canPayCell(cell: PaymentSheetCell, row: PaymentSheetRow): boolean {

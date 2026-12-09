@@ -61,7 +61,6 @@
         Enroll selected{{ selectedCount() ? ' (' + selectedCount() + ')' : '' }}
       </button>
       <app-page-size-select id="studentPageSize" [value]="pageSize" (valueChange)="onPageSizeChange($event)"></app-page-size-select>
-      <ng-container *ngIf="grid?.columnPickerTpl as columnsTpl" [ngTemplateOutlet]="columnsTpl"></ng-container>
     </div>
   </div>
 

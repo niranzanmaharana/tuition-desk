@@ -20,7 +20,6 @@
   <div class="list-meta">
     <div class="list-meta__actions">
       <app-page-size-select id="coursePageSize" [value]="pageSize" (valueChange)="onPageSizeChange($event)"></app-page-size-select>
-      <ng-container *ngIf="grid?.columnPickerTpl as columnsTpl" [ngTemplateOutlet]="columnsTpl"></ng-container>
     </div>
   </div>
 

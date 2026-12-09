@@ -36,18 +36,21 @@ public class StudentService {
     private final EnrollmentRepository enrollmentRepository;
     private final StudentPhotoStorageService photoStorageService;
     private final EntitlementService entitlementService;
+    private final InstituteCodeService instituteCodeService;
 
     public StudentService(
             StudentRepository studentRepository,
             TenantRepository tenantRepository,
             EnrollmentRepository enrollmentRepository,
             StudentPhotoStorageService photoStorageService,
-            EntitlementService entitlementService) {
+            EntitlementService entitlementService,
+            InstituteCodeService instituteCodeService) {
         this.studentRepository = studentRepository;
         this.tenantRepository = tenantRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.photoStorageService = photoStorageService;
         this.entitlementService = entitlementService;
+        this.instituteCodeService = instituteCodeService;
     }
 
     public StudentView registerStudent(StudentView studentDTO) {
@@ -62,6 +65,7 @@ public class StudentService {
         if (student.getRegistrationDate() == null) {
             student.setRegistrationDate(LocalDate.now());
         }
+        student.setRegistrationNumber(instituteCodeService.nextStudentRegistrationNumber(tenant));
         return convertToDTO(studentRepository.save(student));
     }
 
@@ -214,6 +218,7 @@ public class StudentService {
         StudentView dto = new StudentView();
         dto.setId(student.getId());
         dto.setFullName(student.getFullName());
+        dto.setRegistrationNumber(student.getRegistrationNumber());
         dto.setDateOfBirth(student.getDateOfBirth());
         dto.setGender(student.getGender());
         dto.setParentName(student.getParentName());

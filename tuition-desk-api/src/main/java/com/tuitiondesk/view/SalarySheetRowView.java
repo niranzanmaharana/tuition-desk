@@ -14,8 +14,8 @@ import java.util.List;
 @NoArgsConstructor
 public class SalarySheetRowView {
 
-    private Long teacherId;
-    private String teacherName;
+    private Long staffUserId;
+    private String staffUserName;
     private String contactNumber;
     private LocalDate joinDate;
     /** YYYY-MM — first month salary is due. */

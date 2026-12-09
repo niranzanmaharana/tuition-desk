@@ -1,74 +1,90 @@
 <div class="reports-container">
   <div class="header">
-    <h2>Payment report</h2>
-    <p class="lede">Attendance-style view of student fee status by month.</p>
+    <div>
+      <h2>Payment report</h2>
+      <p class="lede">Attendance-style view of student fee status by month.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-secondary" (click)="reload()" [disabled]="loading">
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+        Refresh
+      </button>
+    </div>
   </div>
 
-  <div class="toolbar" [formGroup]="filterForm">
-    <div class="filter-group">
-      <label for="view">View</label>
-      <select id="view" formControlName="view" class="form-control form-control--sm">
-        <option *ngIf="auth.hasFeature(auth.features.FEATURE_FEE_SHEET)" value="sheet">
-          Year payment sheet
-        </option>
-        <option *ngIf="auth.hasFeature(auth.features.FEATURE_FEE_COLLECTION_REPORT)" value="collection">
-          Monthly collection summary
-        </option>
-      </select>
+  <div class="list-meta">
+    <div class="list-meta__actions">
+      <span class="list-meta__hint">Year {{ appliedYear }} · {{ selectedView === 'sheet' ? 'Payment sheet' : 'Collection summary' }}</span>
     </div>
-    <div class="filter-group year-group">
-      <label for="year">Year</label>
-      <div class="year-nav">
-        <button
-          type="button"
-          class="year-step-btn"
-          title="Previous year"
-          [disabled]="!canShiftYear(-1)"
-          (click)="shiftYear(-1)"
-        >
-          <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
-        </button>
-        <input id="year" type="number" formControlName="year" class="form-control form-control--sm" min="2020" max="2100">
-        <button
-          type="button"
-          class="year-step-btn"
-          title="Next year"
-          [disabled]="!canShiftYear(1)"
-          (click)="shiftYear(1)"
-        >
-          <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-        </button>
-      </div>
-    </div>
-    <ng-container *ngIf="selectedView === 'sheet'">
-      <div class="filter-group">
-        <label for="courseId">Course</label>
-        <select id="courseId" formControlName="courseId" class="form-control form-control--sm">
-          <option value="">All courses</option>
-          <option *ngFor="let course of courses" [value]="course.id">{{ course.name }}</option>
-        </select>
-      </div>
-      <div class="filter-group">
-        <label for="batchId">Batch</label>
-        <select id="batchId" formControlName="batchId" class="form-control form-control--sm">
-          <option value="">All batches</option>
-          <option *ngFor="let batch of batches" [value]="batch.id">{{ batch.name }}</option>
-        </select>
-      </div>
-      <div class="filter-group">
-        <label for="enrollmentStatus">Status</label>
-        <select id="enrollmentStatus" formControlName="enrollmentStatus" class="form-control form-control--sm">
-          <option value="ALL">All students</option>
-          <option value="ENROLLED">Enrolled only</option>
-          <option value="REGISTERED">Registered only</option>
-        </select>
-      </div>
-    </ng-container>
-    <button type="button" class="btn-primary" (click)="reload()">
-      <i class="fa-solid fa-rotate" aria-hidden="true"></i>
-      Refresh
-    </button>
   </div>
+
+  <app-floating-filter-panel
+    [active]="hasActiveListFilters()"
+    (apply)="applyFilters()"
+    (clear)="clearFilters()"
+  >
+    <div class="list-filters__grid" [formGroup]="filterForm">
+      <div class="list-filters__field">
+        <label for="view">View</label>
+        <select id="view" formControlName="view" class="form-control form-control--sm">
+          <option *ngIf="auth.hasFeature(auth.features.FEATURE_FEE_SHEET)" value="sheet">
+            Year payment sheet
+          </option>
+          <option *ngIf="auth.hasFeature(auth.features.FEATURE_FEE_COLLECTION_REPORT)" value="collection">
+            Monthly collection summary
+          </option>
+        </select>
+      </div>
+      <div class="list-filters__field year-group">
+        <label for="year">Year</label>
+        <div class="year-nav">
+          <button
+            type="button"
+            class="year-step-btn"
+            title="Previous year"
+            [disabled]="!canShiftYear(-1)"
+            (click)="shiftYear(-1)"
+          >
+            <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+          </button>
+          <input id="year" type="number" formControlName="year" class="form-control form-control--sm" min="2020" max="2100">
+          <button
+            type="button"
+            class="year-step-btn"
+            title="Next year"
+            [disabled]="!canShiftYear(1)"
+            (click)="shiftYear(1)"
+          >
+            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+      <ng-container *ngIf="filterForm.get('view')?.value === 'sheet'">
+        <div class="list-filters__field">
+          <label for="courseId">Course</label>
+          <select id="courseId" formControlName="courseId" class="form-control form-control--sm">
+            <option value="">All courses</option>
+            <option *ngFor="let course of courses" [value]="course.id">{{ course.name }}</option>
+          </select>
+        </div>
+        <div class="list-filters__field">
+          <label for="batchId">Batch</label>
+          <select id="batchId" formControlName="batchId" class="form-control form-control--sm">
+            <option value="">All batches</option>
+            <option *ngFor="let batch of batches" [value]="batch.id">{{ batch.name }}</option>
+          </select>
+        </div>
+        <div class="list-filters__field">
+          <label for="enrollmentStatus">Status</label>
+          <select id="enrollmentStatus" formControlName="enrollmentStatus" class="form-control form-control--sm">
+            <option value="ALL">All students</option>
+            <option value="ENROLLED">Enrolled only</option>
+            <option value="REGISTERED">Registered only</option>
+          </select>
+        </div>
+      </ng-container>
+    </div>
+  </app-floating-filter-panel>
 
   <div *ngIf="loading" class="loading">Loading report...</div>
 

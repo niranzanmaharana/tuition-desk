@@ -1,196 +1,128 @@
-<div class="et-form-page">
-  <div class="et-form-page__frame et-form-page__frame--wide">
-    <header class="et-form-page__hero">
-      <div>
-        <h2>Staff users</h2>
-        <p class="et-form-page__lede">
-          Create staff accounts for this institute. Staff can only use features you grant them
-          from this organization's entitled modules.
-        </p>
-      </div>
-    </header>
-
-    <div *ngIf="loading" class="muted banner">Loading…</div>
-
-    <section class="et-form-shell" *ngIf="!loading">
-      <div class="et-form-section__head">
-        <h3>Current staff</h3>
-        <p>You cannot deactivate yourself. Org Admin is managed by the platform.</p>
-      </div>
-
-      <div class="table-wrap" *ngIf="staff.length; else emptyStaff">
-        <table class="staff-table">
-          <thead>
-            <tr>
-              <th>Username</th>
-              <th>Full name</th>
-              <th>Role</th>
-              <th>Status</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let user of staff">
-              <td><span class="username">{{ user.username }}</span></td>
-              <td>{{ user.fullName || '—' }}</td>
-              <td><span class="role-label">{{ labelFor(user.role) }}</span></td>
-              <td>
-                <span
-                  class="status-badge"
-                  [class.active]="user.status === 'ACTIVE'"
-                  [class.inactive]="user.status !== 'ACTIVE'"
-                >
-                  {{ user.status === 'ACTIVE' ? 'Active' : (user.status || '—') }}
-                </span>
-              </td>
-              <td class="actions">
-                <button
-                  type="button"
-                  class="btn-secondary btn-sm"
-                  *ngIf="user.role === 'STAFF' && user.status === 'ACTIVE' && auth.canWriteFeature(auth.features.FEATURE_STAFF_PERMISSIONS)"
-                  (click)="openPermissions(user)"
-                >
-                  Permissions
-                </button>
-                <button
-                  type="button"
-                  class="btn-secondary btn-sm"
-                  *ngIf="user.status === 'ACTIVE' && user.role === 'STAFF' && auth.canWriteFeature(auth.features.FEATURE_STAFF_USERS)"
-                  [disabled]="isSelf(user)"
-                  (click)="deactivate(user)"
-                >
-                  Deactivate
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <ng-template #emptyStaff>
-        <p class="muted">No staff users yet. Create the first one below.</p>
-      </ng-template>
-    </section>
-
-    <section class="et-form-shell" *ngIf="editingUser && auth.canWriteFeature(auth.features.FEATURE_STAFF_PERMISSIONS)">
-      <div class="et-form-section__head">
-        <h3>Permissions · {{ editingUser.username }}</h3>
-        <p>Off / READ / WRITE for each entitled feature assignable to staff.</p>
-      </div>
-
-      <div class="perm-list" *ngIf="assignableFeatures.length; else noFeatures">
-        <div class="perm-row" *ngFor="let feature of assignableFeatures">
-          <div class="perm-label">
-            <strong>{{ feature.name }}</strong>
-            <code>{{ feature.code }}</code>
-          </div>
-          <select
-            class="form-control perm-select"
-            [ngModel]="accessFor(feature.code)"
-            (ngModelChange)="setAccess(feature.code, $event)"
-          >
-            <option value="">Off</option>
-            <option value="READ" *ngIf="feature.supportsRead !== false">READ</option>
-            <option value="WRITE" *ngIf="feature.supportsWrite">WRITE</option>
-          </select>
-        </div>
-      </div>
-      <ng-template #noFeatures>
-        <p class="muted">No assignable features are entitled for this institute yet.</p>
-      </ng-template>
-
-      <div class="et-form-footer">
-        <button
-          type="button"
-          class="btn-primary"
-          [disabled]="savingPermissions"
-          (click)="savePermissions()"
-        >
-          {{ savingPermissions ? 'Saving…' : 'Save permissions' }}
-        </button>
-        <button type="button" class="btn-cancel" (click)="cancelPermissions()">Cancel</button>
-      </div>
-    </section>
-
-    <section class="et-form-shell" *ngIf="auth.canWriteFeature(auth.features.FEATURE_STAFF_USERS)">
-      <div class="et-form-section__head">
-        <h3>Add staff user</h3>
-        <p>New accounts sign in with the password you set. Optionally set permissions below.</p>
-      </div>
-
-      <form class="create-form" [formGroup]="createForm" (ngSubmit)="onCreate()">
-        <div class="form-row">
-          <div class="form-group">
-            <label for="staffUsername">Username *</label>
-            <input
-              id="staffUsername"
-              type="text"
-              class="form-control"
-              formControlName="username"
-              autocomplete="off"
-            />
-            <div *ngIf="submitted && createForm.get('username')?.errors?.['required']" class="error">
-              Username is required
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="staffPassword">Password *</label>
-            <app-password-input
-              id="staffPassword"
-              formControlName="password"
-              autocomplete="new-password"
-            />
-            <div *ngIf="submitted && createForm.get('password')?.errors?.['required']" class="error">
-              Password is required
-            </div>
-            <div *ngIf="submitted && createForm.get('password')?.errors?.['minlength']" class="error">
-              Password must be at least 6 characters
-            </div>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="staffFullName">Full name</label>
-          <input id="staffFullName" type="text" class="form-control" formControlName="fullName" />
-        </div>
-
-        <div
-          class="perm-list create-perms"
-          *ngIf="assignableFeatures.length && auth.canWriteFeature(auth.features.FEATURE_STAFF_PERMISSIONS)"
-        >
-          <div class="et-form-section__head">
-            <h3>Initial permissions</h3>
-            <p>Optional — you can change these later.</p>
-          </div>
-          <div class="perm-row" *ngFor="let feature of assignableFeatures">
-            <div class="perm-label">
-              <strong>{{ feature.name }}</strong>
-            </div>
-            <select
-              class="form-control perm-select"
-              [ngModel]="accessFor(feature.code)"
-              [ngModelOptions]="{ standalone: true }"
-              (ngModelChange)="setAccess(feature.code, $event)"
-            >
-              <option value="">Off</option>
-              <option value="READ" *ngIf="feature.supportsRead !== false">READ</option>
-              <option value="WRITE" *ngIf="feature.supportsWrite">WRITE</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="et-form-footer">
-          <button type="submit" class="btn-primary" [disabled]="saving">
-            <i
-              class="fa-solid"
-              [class.fa-spinner]="saving"
-              [class.fa-spin]="saving"
-              [class.fa-user-plus]="!saving"
-              aria-hidden="true"
-            ></i>
-            {{ saving ? 'Creating…' : 'Create staff' }}
-          </button>
-        </div>
-      </form>
-    </section>
+<div class="staff-list-container">
+  <div class="header">
+    <div>
+      <h2>Staff users</h2>
+      <p class="lede">
+        Create staff accounts and assign a designation. Permissions come from that designation.
+      </p>
+    </div>
+    <div class="header-actions" *ngIf="auth.canWriteFeature(auth.features.FEATURE_STAFF_USERS)">
+      <a routerLink="/users/new" class="btn-primary">
+        <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+        Add staff
+      </a>
+    </div>
   </div>
+
+  <div class="stat-strip" *ngIf="!loading && staff.length">
+    <div class="stat">
+      <span class="stat__value">{{ staff.length }}</span>
+      <span class="stat__label">Total</span>
+    </div>
+    <div class="stat">
+      <span class="stat__value is-active">{{ activeCount }}</span>
+      <span class="stat__label">Active</span>
+    </div>
+    <div class="stat">
+      <span class="stat__value is-muted">{{ inactiveCount }}</span>
+      <span class="stat__label">Inactive</span>
+    </div>
+  </div>
+
+  <div *ngIf="loading && staff.length === 0" class="loading">Loading staff…</div>
+
+  <ng-container *ngIf="!loading || staff.length">
+    <div class="list-meta">
+      <div class="list-meta__actions">
+      </div>
+    </div>
+
+    <app-data-grid
+      #grid
+      [rows]="staff"
+      [columns]="columns"
+      [hasMore]="false"
+      [loading]="loading"
+      [showingLabel]="
+        'Showing ' +
+        (columnFiltered ? visibleCount : staff.length) +
+        ' of ' +
+        staff.length +
+        (columnFiltered ? ' (column filtered)' : '')
+      "
+      emptyMessage="No staff users yet."
+      (viewChange)="onGridViewChange($event)"
+    >
+      <ng-template etGridCell="username" let-row>
+        <span class="username">{{ row.username }}</span>
+      </ng-template>
+
+      <ng-template etGridCell="fullName" let-row>
+        {{ row.fullName || '—' }}
+      </ng-template>
+
+      <ng-template etGridCell="designation" let-row>
+        {{ row.designationName || '—' }}
+      </ng-template>
+
+      <ng-template etGridCell="contactNumber" let-row>
+        {{ row.contactNumber || '—' }}
+      </ng-template>
+
+      <ng-template etGridCell="monthlySalary" let-row>
+        {{ row.monthlySalary != null ? (row.monthlySalary | number:'1.2-2') : '—' }}
+      </ng-template>
+
+      <ng-template etGridCell="status" let-row>
+        <span
+          class="status-badge"
+          [class.active]="row.status === 'ACTIVE'"
+          [class.inactive]="row.status !== 'ACTIVE'"
+        >
+          {{ row.status === 'ACTIVE' ? 'Active' : (row.status || '—') }}
+        </span>
+      </ng-template>
+
+      <ng-template etGridContextMenu let-row>
+        <a
+          *ngIf="canEdit(row)"
+          class="et-grid__ctx-item"
+          role="menuitem"
+          [routerLink]="['/users', row.id, 'edit']"
+        >
+          <i class="fa-solid fa-pen" aria-hidden="true"></i>
+          <span>Edit</span>
+        </a>
+        <a
+          *ngIf="canManageAccess(row)"
+          class="et-grid__ctx-item"
+          role="menuitem"
+          [routerLink]="['/users', row.id, 'permissions']"
+        >
+          <i class="fa-solid fa-key" aria-hidden="true"></i>
+          <span>Manage access</span>
+        </a>
+        <button
+          *ngIf="canDeactivate(row)"
+          type="button"
+          class="et-grid__ctx-item et-grid__ctx-item--danger"
+          role="menuitem"
+          (click)="deactivate(row)"
+        >
+          <i class="fa-solid fa-ban" aria-hidden="true"></i>
+          <span>Deactivate</span>
+        </button>
+      </ng-template>
+
+      <a
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_STAFF_USERS)"
+        etGridEmpty
+        routerLink="/users/new"
+        class="btn-primary"
+      >
+        <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+        Add staff
+      </a>
+    </app-data-grid>
+  </ng-container>
 </div>

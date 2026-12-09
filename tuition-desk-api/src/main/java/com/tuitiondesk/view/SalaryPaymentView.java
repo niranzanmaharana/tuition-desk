@@ -17,10 +17,10 @@ public class SalaryPaymentView {
 
     private Long id;
 
-    @NotNull(message = "Teacher is required")
-    private Long teacherId;
+    @NotNull(message = "Staff is required")
+    private Long staffUserId;
 
-    private String teacherName;
+    private String staffUserName;
 
     @NotNull(message = "Amount paid is required")
     @DecimalMin(value = "0.01", message = "Amount paid must be greater than zero")
@@ -28,7 +28,7 @@ public class SalaryPaymentView {
 
     private LocalDate paymentDate;
 
-    /** Assigned automatically from the teacher's open salary month. */
+    /** Assigned automatically from the staff member's open salary month. */
     private String paymentMonth;
 
     private String paymentMethod;
@@ -37,7 +37,7 @@ public class SalaryPaymentView {
     private LocalDateTime createdDate;
 
     /**
-     * True when this is the teacher's latest payment month receipt (only then may it be deleted).
+     * True when this is the staff member's latest payment month receipt (only then may it be deleted).
      */
     private boolean deletable;
 }
