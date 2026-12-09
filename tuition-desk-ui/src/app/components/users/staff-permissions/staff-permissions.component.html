@@ -1,0 +1,80 @@
+<div class="et-form-page">
+  <div class="et-form-page__frame">
+    <header class="et-form-page__hero">
+      <div>
+        <a routerLink="/users" class="et-form-page__back">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Staff users
+        </a>
+        <h2>Manage access</h2>
+        <p class="et-form-page__lede" *ngIf="user">
+          Change the designation for <strong>{{ user.fullName || user.username }}</strong>
+          <code class="code-pill">{{ user.username }}</code>. Permissions follow the designation.
+        </p>
+      </div>
+    </header>
+
+    <div *ngIf="loading" class="muted banner">Loading access…</div>
+
+    <section class="et-form-shell" *ngIf="!loading && user">
+      <div class="et-form-section__head">
+        <h3>Designation</h3>
+        <p>
+          Edit feature maps on
+          <a routerLink="/designations">Designations</a>.
+        </p>
+      </div>
+
+      <div class="form-group">
+        <label for="accessDesignation">Designation *</label>
+        <select
+          id="accessDesignation"
+          class="form-control"
+          [(ngModel)]="selectedDesignationId"
+        >
+          <option [ngValue]="null">Select designation…</option>
+          <option *ngFor="let d of designations" [ngValue]="d.id">{{ d.name }}</option>
+        </select>
+      </div>
+
+      <div class="et-form-section__head" style="margin-top: 1.25rem">
+        <h3>Current permissions</h3>
+        <p>Inherited from the staff member’s current designation (read-only).</p>
+      </div>
+
+      <div class="perm-list" *ngIf="inheritedGrants.length; else noGrants">
+        <div class="perm-row" *ngFor="let grant of inheritedGrants">
+          <div class="perm-label">
+            <strong>{{ grant.featureCode }}</strong>
+          </div>
+          <span class="access-pill">{{ accessLabel(grant.access) }}</span>
+        </div>
+      </div>
+      <ng-template #noGrants>
+        <p class="muted">No feature grants on the current designation.</p>
+      </ng-template>
+
+      <div class="et-form-footer">
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="saving || selectedDesignationId == null || !auth.canWriteFeature(auth.features.FEATURE_STAFF_PERMISSIONS)"
+          (click)="save()"
+        >
+          <i
+            class="fa-solid"
+            [class.fa-spinner]="saving"
+            [class.fa-spin]="saving"
+            [class.fa-floppy-disk]="!saving"
+            aria-hidden="true"
+          ></i>
+          {{ saving ? 'Saving…' : 'Save designation' }}
+        </button>
+        <a routerLink="/users" class="btn-cancel">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          Cancel
+        </a>
+      </div>
+    </section>
+  </div>
+</div>

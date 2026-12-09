@@ -1,0 +1,162 @@
+<div class="student-detail-container">
+  <div *ngIf="loading">Loading...</div>
+  <div *ngIf="!loading && student">
+    <div class="header">
+      <div>
+        <h2>Student Details</h2>
+        <p class="lede">Profile, enrollment, and fee summary for {{ student.fullName }}.</p>
+      </div>
+      <div class="header-actions">
+        <a *ngIf="auth.canWriteFeature(auth.features.FEATURE_ENROLLMENT) && !student.enrolled && student.status === 'ACTIVE'"
+           [routerLink]="['/enrollments/new']"
+           [queryParams]="{ studentId: student.id }"
+           class="btn-primary">
+          <i class="fa-solid fa-user-check" aria-hidden="true"></i>
+          Enroll
+        </a>
+        <a
+          *ngIf="auth.canWriteFeature(auth.features.FEATURE_STUDENT_EDIT)"
+          [routerLink]="['/students', student.id, 'edit']"
+          class="btn-secondary"
+        >
+          <i class="fa-solid fa-pen" aria-hidden="true"></i>
+          Edit
+        </a>
+      </div>
+    </div>
+
+    <div class="student-info">
+      <div class="student-info__title">
+        <app-student-avatar
+          [photoUrl]="student.photoUrl"
+          [name]="student.fullName"
+          size="lg"
+        ></app-student-avatar>
+        <h3>{{ student.fullName }}</h3>
+      </div>
+      <div class="info-grid">
+        <div class="info-item">
+          <label>Regd No.:</label>
+          <span>{{ student.registrationNumber || 'N/A' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Roll No.:</label>
+          <span>{{ student.rollNumber != null ? student.rollNumber : 'N/A' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Date of Birth:</label>
+          <span>{{ (student.dateOfBirth | etDate) || 'N/A' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Gender:</label>
+          <span>{{ student.gender || 'N/A' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Enrollment:</label>
+          <span>{{ student.enrolled ? 'Enrolled' : 'Registered only' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Course:</label>
+          <span>
+            {{ student.courseName || 'N/A' }}
+            <ng-container *ngIf="student.courseCode"> ({{ student.courseCode }})</ng-container>
+          </span>
+        </div>
+        <div class="info-item">
+          <label>Batch:</label>
+          <span>
+            {{ student.batchName || 'N/A' }}
+            <ng-container *ngIf="student.batchCode"> ({{ student.batchCode }})</ng-container>
+          </span>
+        </div>
+        <div class="info-item">
+          <label>Monthly fee:</label>
+          <span>{{ student.monthlyFee != null ? (student.monthlyFee | number:'1.2-2') : 'N/A' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Class/Grade:</label>
+          <span>{{ student.classGrade || 'N/A' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Parent Name:</label>
+          <span>{{ student.parentName || 'N/A' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Contact Number:</label>
+          <span>{{ student.contactNumber || 'N/A' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Email:</label>
+          <span>{{ student.email || 'N/A' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Address:</label>
+          <span>{{ student.address || 'N/A' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Date of joining:</label>
+          <span>{{ (student.enrolledDate | etDate) || 'N/A' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Registration Date:</label>
+          <span>{{ (student.registrationDate | etDate) || 'N/A' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Status:</label>
+          <span [class]="'status-badge ' + (student.status === 'ACTIVE' ? 'active' : 'inactive')">
+            {{ student.status }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="payments-section">
+      <h3>Payment History</h3>
+      <div *ngIf="payments.length === 0" class="empty-state">
+        <p>No payments recorded yet.</p>
+      </div>
+      <table *ngIf="payments.length > 0" class="payments-table">
+        <thead>
+          <tr>
+            <th>Payment Date</th>
+            <th>Month</th>
+            <th>Amount</th>
+            <th>Method</th>
+            <th>Receipt Number</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let payment of payments">
+            <td>{{ (payment.paymentDate | etDate) || '—' }}</td>
+            <td>{{ payment.paymentMonth }}</td>
+            <td>{{ payment.amountPaid | currency:'INR':'symbol':'1.0-0' }}</td>
+            <td>{{ payment.paymentMethod }}</td>
+            <td>
+              <a *ngIf="payment.id" class="entity-link" [routerLink]="['/fees', payment.id]">{{ payment.receiptNumber }}</a>
+              <ng-container *ngIf="!payment.id">{{ payment.receiptNumber }}</ng-container>
+            </td>
+            <td class="actions" *ngIf="auth.hasFeature(auth.features.FEATURE_FEE_RECEIPT)">
+              <button
+                type="button"
+                class="btn-secondary btn-icon"
+                title="Download receipt"
+                aria-label="Download receipt"
+                [disabled]="!payment.id || downloadingReceiptId === payment.id"
+                (click)="downloadReceipt(payment)"
+              >
+                <i
+                  class="fa-solid"
+                  [class.fa-spinner]="downloadingReceiptId === payment.id"
+                  [class.fa-spin]="downloadingReceiptId === payment.id"
+                  [class.fa-download]="downloadingReceiptId !== payment.id"
+                  aria-hidden="true"
+                ></i>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,109 @@
+<div class="et-form-page">
+  <div class="et-form-page__frame">
+    <header class="et-form-page__hero">
+      <div>
+        <a routerLink="/courses" class="et-form-page__back">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Courses
+        </a>
+        <h2>{{ isEdit ? 'Edit course' : 'Add course' }}</h2>
+        <p class="et-form-page__lede">
+          {{ isEdit ? 'Update course details, subjects, and fee settings.' : 'Create a course with subjects and fee settings.' }}
+        </p>
+      </div>
+    </header>
+
+    <form class="et-form-shell" [formGroup]="courseForm" (ngSubmit)="onSubmit()">
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Course details</h3>
+          <p>Name, grade, subjects, and status for this course.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="name">Course name *</label>
+          <input id="name" type="text" formControlName="name" class="form-control" placeholder="e.g. Grade 10 Mathematics">
+          <div *ngIf="submitted && courseForm.get('name')?.errors?.['required']" class="error">
+            Course name is required
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group" *ngIf="isEdit">
+            <label for="code">Course code</label>
+            <input id="code" type="text" formControlName="code" class="form-control" readonly>
+            <span class="field-note">Assigned automatically when the course is created.</span>
+          </div>
+          <div class="form-group">
+            <label for="status">Status</label>
+            <select id="status" formControlName="status" class="form-control">
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="classGrade">Class / Grade</label>
+          <input id="classGrade" type="text" formControlName="classGrade" class="form-control" placeholder="e.g. Grade 10">
+        </div>
+
+        <div class="form-group">
+          <label>Subjects *</label>
+          <app-subject-multi-select formControlName="subjects"></app-subject-multi-select>
+          <div *ngIf="submitted && courseForm.get('subjects')?.errors?.['required']" class="error">
+            Add at least one subject
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="description">Description</label>
+          <textarea id="description" formControlName="description" class="form-control" rows="3" placeholder="What this course covers"></textarea>
+        </div>
+      </section>
+
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Fees & duration</h3>
+          <p>How this course is billed and how long it runs.</p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="feeType">Fee type *</label>
+            <select id="feeType" formControlName="feeType" class="form-control">
+              <option value="MONTHLY">Monthly</option>
+              <option value="YEARLY">Yearly</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="feeAmount">Course fee *</label>
+            <input id="feeAmount" type="number" formControlName="feeAmount" class="form-control" min="0.01" step="0.01" placeholder="0.00">
+            <div *ngIf="submitted && courseForm.get('feeAmount')?.errors?.['required']" class="error">
+              Fee amount is required
+            </div>
+            <div *ngIf="submitted && courseForm.get('feeAmount')?.errors?.['min']" class="error">
+              Fee amount must be greater than 0
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="durationMonths">Duration (months)</label>
+          <input id="durationMonths" type="number" formControlName="durationMonths" class="form-control" min="1" placeholder="Optional">
+        </div>
+      </section>
+
+      <div class="et-form-footer">
+        <button type="submit" class="btn-primary" [disabled]="loading">
+          <i class="fa-solid" [class.fa-spinner]="loading" [class.fa-spin]="loading" [class.fa-floppy-disk]="!loading" aria-hidden="true"></i>
+          {{ loading ? 'Saving...' : (isEdit ? 'Save changes' : 'Create course') }}
+        </button>
+        <a routerLink="/courses" class="btn-cancel">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,82 @@
+<div class="detail-page">
+  <div *ngIf="loading" class="loading">Loading salary payment...</div>
+
+  <ng-container *ngIf="!loading && payment">
+    <div class="header">
+      <div>
+        <h2>Salary {{ payment.paymentMonth }}</h2>
+        <p class="lede">Salary payment for {{ payment.staffUserName }}</p>
+      </div>
+      <div class="header-actions">
+        <a
+          *ngIf="payment.deletable && auth.canWriteFeature(auth.features.FEATURE_SALARY_EDIT)"
+          class="btn-primary"
+          [routerLink]="['/salaries', payment.id, 'edit']"
+        >
+          <i class="fa-solid fa-pen" aria-hidden="true"></i>
+          Edit
+        </a>
+        <a
+          *ngIf="payment.staffUserId && auth.hasFeature(auth.features.FEATURE_STAFF_USERS)"
+          [routerLink]="['/users', payment.staffUserId, 'edit']"
+          class="btn-secondary"
+        >
+          <i class="fa-solid fa-user" aria-hidden="true"></i>
+          Staff
+        </a>
+        <button
+          *ngIf="payment.deletable && auth.canWriteFeature(auth.features.FEATURE_SALARY_EDIT)"
+          type="button"
+          class="btn-secondary"
+          (click)="deletePayment()"
+        >
+          <i class="fa-solid fa-trash" aria-hidden="true"></i>
+          Delete
+        </button>
+        <a routerLink="/salaries" class="btn-secondary">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Back
+        </a>
+      </div>
+    </div>
+
+    <section class="detail-section">
+      <h3>Payment details</h3>
+      <div class="info-grid">
+        <div class="info-item">
+          <label>Staff</label>
+          <span>
+            <a *ngIf="payment.staffUserId" [routerLink]="['/users', payment.staffUserId, 'edit']">
+              {{ payment.staffUserName }}
+            </a>
+            <ng-container *ngIf="!payment.staffUserId">{{ payment.staffUserName || '—' }}</ng-container>
+          </span>
+        </div>
+        <div class="info-item">
+          <label>Payment date</label>
+          <span>{{ (payment.paymentDate | etDate) || '—' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Month</label>
+          <span>{{ payment.paymentMonth || '—' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Amount</label>
+          <span>{{ payment.amountPaid | currency:'INR':'symbol':'1.2-2' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Method</label>
+          <span>{{ methodLabel(payment.paymentMethod) }}</span>
+        </div>
+        <div class="info-item">
+          <label>Reference</label>
+          <span>{{ payment.referenceNumber || '—' }}</span>
+        </div>
+        <div class="info-item" *ngIf="payment.notes">
+          <label>Notes</label>
+          <span>{{ payment.notes }}</span>
+        </div>
+      </div>
+    </section>
+  </ng-container>
+</div>

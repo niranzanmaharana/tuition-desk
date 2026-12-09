@@ -1,0 +1,58 @@
+<button
+  type="button"
+  class="et-float-filter__fab"
+  [class.is-open]="open"
+  [class.has-active]="active"
+  [attr.aria-expanded]="open"
+  [attr.aria-controls]="'et-float-filter-panel'"
+  (click)="toggle()"
+  title="Filters"
+>
+  <i class="fa-solid fa-filter" aria-hidden="true"></i>
+  <span class="et-float-filter__fab-label" aria-hidden="true">Filters</span>
+  <span class="sr-only">{{ open ? 'Close filters' : 'Open filters' }}</span>
+  <span class="et-float-filter__dot" *ngIf="active && !open" aria-hidden="true"></span>
+</button>
+
+<div
+  class="et-float-filter__backdrop"
+  *ngIf="open"
+  (click)="close()"
+  aria-hidden="true"
+></div>
+
+<aside
+  *ngIf="open"
+  id="et-float-filter-panel"
+  class="et-float-filter__panel"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-label]="title"
+>
+  <header class="et-float-filter__header">
+    <div>
+      <h3>{{ title }}</h3>
+      <p class="et-float-filter__hint">Update filters, then apply to refresh results.</p>
+    </div>
+    <button type="button" class="et-float-filter__close" (click)="close()" aria-label="Close filters">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <div class="et-float-filter__body">
+    <ng-content></ng-content>
+  </div>
+
+  <footer class="et-float-filter__footer">
+    <div class="et-float-filter__extra">
+      <ng-content select="[floatFilterExtra]"></ng-content>
+    </div>
+    <div class="et-float-filter__actions">
+      <button type="button" class="btn-secondary btn-sm" (click)="onClear()">Clear</button>
+      <button type="button" class="btn-primary btn-sm" (click)="onApply()">
+        <i class="fa-solid fa-filter" aria-hidden="true"></i>
+        Apply
+      </button>
+    </div>
+  </footer>
+</aside>

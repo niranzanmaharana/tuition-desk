@@ -1,0 +1,128 @@
+<div class="staff-list-container">
+  <div class="header">
+    <div>
+      <h2>Staff users</h2>
+      <p class="lede">
+        Create staff accounts and assign a designation. Permissions come from that designation.
+      </p>
+    </div>
+    <div class="header-actions" *ngIf="auth.canWriteFeature(auth.features.FEATURE_STAFF_USERS)">
+      <a routerLink="/users/new" class="btn-primary">
+        <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+        Add staff
+      </a>
+    </div>
+  </div>
+
+  <div class="stat-strip" *ngIf="!loading && staff.length">
+    <div class="stat">
+      <span class="stat__value">{{ staff.length }}</span>
+      <span class="stat__label">Total</span>
+    </div>
+    <div class="stat">
+      <span class="stat__value is-active">{{ activeCount }}</span>
+      <span class="stat__label">Active</span>
+    </div>
+    <div class="stat">
+      <span class="stat__value is-muted">{{ inactiveCount }}</span>
+      <span class="stat__label">Inactive</span>
+    </div>
+  </div>
+
+  <div *ngIf="loading && staff.length === 0" class="loading">Loading staff…</div>
+
+  <ng-container *ngIf="!loading || staff.length">
+    <div class="list-meta">
+      <div class="list-meta__actions">
+      </div>
+    </div>
+
+    <app-data-grid
+      #grid
+      [rows]="staff"
+      [columns]="columns"
+      [hasMore]="false"
+      [loading]="loading"
+      [showingLabel]="
+        'Showing ' +
+        (columnFiltered ? visibleCount : staff.length) +
+        ' of ' +
+        staff.length +
+        (columnFiltered ? ' (column filtered)' : '')
+      "
+      emptyMessage="No staff users yet."
+      (viewChange)="onGridViewChange($event)"
+    >
+      <ng-template etGridCell="username" let-row>
+        <span class="username">{{ row.username }}</span>
+      </ng-template>
+
+      <ng-template etGridCell="fullName" let-row>
+        {{ row.fullName || '—' }}
+      </ng-template>
+
+      <ng-template etGridCell="designation" let-row>
+        {{ row.designationName || '—' }}
+      </ng-template>
+
+      <ng-template etGridCell="contactNumber" let-row>
+        {{ row.contactNumber || '—' }}
+      </ng-template>
+
+      <ng-template etGridCell="monthlySalary" let-row>
+        {{ row.monthlySalary != null ? (row.monthlySalary | number:'1.2-2') : '—' }}
+      </ng-template>
+
+      <ng-template etGridCell="status" let-row>
+        <span
+          class="status-badge"
+          [class.active]="row.status === 'ACTIVE'"
+          [class.inactive]="row.status !== 'ACTIVE'"
+        >
+          {{ row.status === 'ACTIVE' ? 'Active' : (row.status || '—') }}
+        </span>
+      </ng-template>
+
+      <ng-template etGridContextMenu let-row>
+        <a
+          *ngIf="canEdit(row)"
+          class="et-grid__ctx-item"
+          role="menuitem"
+          [routerLink]="['/users', row.id, 'edit']"
+        >
+          <i class="fa-solid fa-pen" aria-hidden="true"></i>
+          <span>Edit</span>
+        </a>
+        <a
+          *ngIf="canManageAccess(row)"
+          class="et-grid__ctx-item"
+          role="menuitem"
+          [routerLink]="['/users', row.id, 'permissions']"
+        >
+          <i class="fa-solid fa-key" aria-hidden="true"></i>
+          <span>Manage access</span>
+        </a>
+        <button
+          *ngIf="canDeactivate(row)"
+          type="button"
+          class="et-grid__ctx-item et-grid__ctx-item--danger"
+          role="menuitem"
+          (click)="deactivate(row)"
+        >
+          <i class="fa-solid fa-ban" aria-hidden="true"></i>
+          <span>Deactivate</span>
+        </button>
+      </ng-template>
+
+      <a
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_STAFF_USERS)"
+        etGridEmpty
+        routerLink="/users/new"
+        class="btn-primary"
+      >
+        <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+        Add staff
+      </a>
+    </app-data-grid>
+  </ng-container>
+</div>

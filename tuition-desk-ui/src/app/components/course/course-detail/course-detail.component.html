@@ -1,0 +1,119 @@
+<div class="detail-page">
+  <div *ngIf="loading" class="loading">Loading course...</div>
+
+  <ng-container *ngIf="!loading && course">
+    <div class="header">
+      <div>
+        <h2>{{ course.name }}</h2>
+        <p class="lede">
+          Course details, subjects, and fees
+          <ng-container *ngIf="course.code"> · Code {{ course.code }}</ng-container>
+        </p>
+      </div>
+      <div class="header-actions">
+        <a
+          *ngIf="auth.canWriteFeature(auth.features.FEATURE_COURSES)"
+          [routerLink]="['/courses', course.id, 'edit']"
+          class="btn-secondary"
+        >
+          <i class="fa-solid fa-pen" aria-hidden="true"></i>
+          Edit
+        </a>
+        <a
+          *ngIf="auth.canWriteFeature(auth.features.FEATURE_BATCHES)"
+          routerLink="/batches/new"
+          [queryParams]="{ courseId: course.id }"
+          class="btn-primary"
+        >
+          <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+          Add batch
+        </a>
+      </div>
+    </div>
+
+    <section class="detail-section">
+      <h3>Course details</h3>
+      <div class="info-grid">
+        <div class="info-item">
+          <label>Code</label>
+          <span>{{ course.code || '—' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Class / Grade</label>
+          <span>{{ course.classGrade || '—' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Fee</label>
+          <span>
+            {{ course.feeAmount | currency:'INR':'symbol':'1.0-2' }}
+            / {{ course.feeType === 'YEARLY' ? 'year' : 'month' }}
+          </span>
+        </div>
+        <div class="info-item">
+          <label>Duration</label>
+          <span>{{ course.durationMonths != null ? course.durationMonths + ' months' : '—' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Subjects</label>
+          <span>{{ subjectNames() }}</span>
+        </div>
+        <div class="info-item">
+          <label>Status</label>
+          <span [class]="'status-badge ' + (course.status === 'ACTIVE' ? 'active' : 'inactive')">
+            {{ course.status }}
+          </span>
+        </div>
+        <div class="info-item" *ngIf="course.description">
+          <label>Description</label>
+          <span>{{ course.description }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="detail-section">
+      <h3>Batches ({{ batches.length }})</h3>
+      <div *ngIf="batches.length === 0" class="empty-state">
+        <p>No batches for this course yet.</p>
+        <a
+          *ngIf="auth.canWriteFeature(auth.features.FEATURE_BATCHES)"
+          routerLink="/batches/new"
+          [queryParams]="{ courseId: course.id }"
+          class="btn-primary"
+        >Add batch</a>
+      </div>
+      <table *ngIf="batches.length > 0" class="detail-table">
+        <thead>
+          <tr>
+            <th>Batch</th>
+            <th>Code</th>
+            <th>Schedule</th>
+            <th>Dates</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let batch of batches">
+            <td>
+              <a [routerLink]="['/batches', batch.id]">{{ batch.name }}</a>
+            </td>
+            <td>{{ batch.code || '—' }}</td>
+            <td class="schedule-cell">
+              <app-schedule-view [schedule]="batch.schedule" [title]="batch.name || 'Schedule'"></app-schedule-view>
+            </td>
+            <td>
+              <span *ngIf="batch.startDate || batch.endDate">
+                {{ (batch.startDate | etDate) || '…' }} → {{ (batch.endDate | etDate) || '…' }}
+              </span>
+              <span *ngIf="!batch.startDate && !batch.endDate">—</span>
+            </td>
+            <td>
+              <span [class]="'status-badge ' + (batch.status === 'ACTIVE' ? 'active' : 'inactive')">
+                {{ batch.status }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </ng-container>
+</div>

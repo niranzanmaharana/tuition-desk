@@ -1,0 +1,184 @@
+<div class="et-form-page">
+  <div class="et-form-page__frame">
+    <header class="et-form-page__hero">
+      <div>
+        <a routerLink="/users" class="et-form-page__back">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Staff users
+        </a>
+        <h2>{{ isEdit ? 'Edit staff' : 'Add staff' }}</h2>
+        <p class="et-form-page__lede" *ngIf="!isEdit">
+          Create a staff account with a designation. Use a designation such as Teacher for faculty.
+        </p>
+        <p class="et-form-page__lede" *ngIf="isEdit">
+          Update profile, designation, or salary. Leave password blank to keep the current one.
+        </p>
+      </div>
+    </header>
+
+    <div *ngIf="loading" class="muted banner">Loading staff…</div>
+
+    <form
+      class="et-form-shell"
+      *ngIf="!loading"
+      [formGroup]="staffForm"
+      (ngSubmit)="onSubmit()"
+    >
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Account</h3>
+          <p *ngIf="!isEdit">New accounts sign in with the password you set here.</p>
+          <p *ngIf="isEdit">Username cannot be changed.</p>
+        </div>
+
+        <div class="form-group" *ngIf="isEdit && staffCode">
+          <label for="staffCode">Staff code</label>
+          <input id="staffCode" type="text" class="form-control" [value]="staffCode" readonly />
+          <p class="hint">Lifetime staff code — assigned automatically.</p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="staffUsername">Username *</label>
+            <input
+              id="staffUsername"
+              type="text"
+              class="form-control"
+              formControlName="username"
+              autocomplete="off"
+              [attr.readonly]="isEdit ? true : null"
+            />
+            <div *ngIf="submitted && staffForm.get('username')?.errors?.['required']" class="error">
+              Username is required
+            </div>
+            <p class="hint" *ngIf="!isEdit">
+              Must be unique across all institutes. Cannot be changed later.
+            </p>
+            <p class="hint" *ngIf="isEdit">Username cannot be changed.</p>
+          </div>
+          <div class="form-group">
+            <label for="staffPassword">{{ isEdit ? 'New password' : 'Password *' }}</label>
+            <app-password-input id="staffPassword" formControlName="password" autocomplete="new-password" />
+            <div *ngIf="submitted && staffForm.get('password')?.errors?.['required']" class="error">
+              Password is required
+            </div>
+            <div *ngIf="submitted && staffForm.get('password')?.errors?.['minlength']" class="error">
+              Password must be at least 6 characters
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="staffFullName">Full name</label>
+            <input id="staffFullName" type="text" class="form-control" formControlName="fullName" />
+          </div>
+          <div class="form-group" *ngIf="isEdit">
+            <label for="staffStatus">Status</label>
+            <select id="staffStatus" class="form-control" formControlName="status">
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Designation *</h3>
+          <p>
+            Permissions come from the designation.
+            <a routerLink="/designations/new" *ngIf="!designations.length">Create one first</a>
+          </p>
+        </div>
+        <div class="form-group">
+          <label for="staffDesignation">Designation</label>
+          <select id="staffDesignation" class="form-control" formControlName="designationId">
+            <option [ngValue]="null">Select designation…</option>
+            <option *ngFor="let d of designations" [ngValue]="d.id">{{ d.name }}</option>
+          </select>
+          <div *ngIf="submitted && staffForm.get('designationId')?.errors?.['required']" class="error">
+            Designation is required
+          </div>
+        </div>
+      </section>
+
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Profile</h3>
+          <p>Employment and contact details.</p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="staffJoinDate">Join date</label>
+            <app-date-input id="staffJoinDate" formControlName="joinDate"></app-date-input>
+          </div>
+          <div class="form-group" *ngIf="salaryEntitled">
+            <label for="staffSalary">Monthly salary</label>
+            <input
+              id="staffSalary"
+              type="number"
+              class="form-control"
+              formControlName="monthlySalary"
+              min="0"
+              step="0.01"
+            />
+            <div *ngIf="submitted && staffForm.get('monthlySalary')?.errors?.['min']" class="error">
+              Monthly salary must be 0 or greater
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="staffQualification">Qualification</label>
+          <textarea id="staffQualification" class="form-control" rows="2" formControlName="qualification"></textarea>
+        </div>
+      </section>
+
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Contact</h3>
+          <p>Optional ways to reach this person.</p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="staffMobile">Mobile</label>
+            <input id="staffMobile" type="tel" class="form-control" formControlName="contactNumber" />
+          </div>
+          <div class="form-group">
+            <label for="staffEmail">Email</label>
+            <input id="staffEmail" type="email" class="form-control" formControlName="email" />
+            <div *ngIf="submitted && staffForm.get('email')?.errors?.['email']" class="error">
+              Invalid email format
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="staffAddress">Address</label>
+          <textarea id="staffAddress" class="form-control" rows="3" formControlName="address"></textarea>
+        </div>
+      </section>
+
+      <div class="et-form-footer">
+        <button type="submit" class="btn-primary" [disabled]="saving || !designations.length">
+          <i
+            class="fa-solid"
+            [class.fa-spinner]="saving"
+            [class.fa-spin]="saving"
+            [class.fa-floppy-disk]="!saving && isEdit"
+            [class.fa-user-plus]="!saving && !isEdit"
+            aria-hidden="true"
+          ></i>
+          {{ saving ? (isEdit ? 'Saving…' : 'Creating…') : (isEdit ? 'Save changes' : 'Create staff') }}
+        </button>
+        <a routerLink="/users" class="btn-cancel">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</div>

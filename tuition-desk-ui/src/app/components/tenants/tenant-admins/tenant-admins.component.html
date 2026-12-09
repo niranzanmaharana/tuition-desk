@@ -1,0 +1,112 @@
+<div class="et-form-page">
+  <div class="et-form-page__frame">
+    <header class="et-form-page__hero">
+      <div>
+        <a routerLink="/tenants" class="et-form-page__back">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Institutes
+        </a>
+        <h2>Tenant admins</h2>
+        <p class="et-form-page__lede" *ngIf="tenant">
+          Administrator accounts for <strong>{{ tenant.name }}</strong>
+          <span class="code-pill" *ngIf="tenant.code">{{ tenant.code }}</span>
+        </p>
+        <p class="et-form-page__lede" *ngIf="!tenant && !loading">Institute admins</p>
+      </div>
+    </header>
+
+    <div *ngIf="loading" class="muted banner">Loading…</div>
+
+    <ng-container *ngIf="!loading && tenant">
+      <section class="et-form-shell" *ngIf="hasAdmins">
+        <div class="et-form-section__head">
+          <h3>Existing admins</h3>
+          <p>Passwords cannot be reset by the platform admin. Ask the institute admin to change their password after login.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="admins-table">
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Full name</th>
+                <th>Status</th>
+                <th>Created</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let admin of admins">
+                <td>
+                  <span class="username">{{ admin.username }}</span>
+                </td>
+                <td>{{ admin.fullName || '—' }}</td>
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.active]="admin.status === 'ACTIVE'"
+                    [class.inactive]="admin.status !== 'ACTIVE'"
+                  >
+                    {{ admin.status === 'ACTIVE' ? 'Active' : (admin.status || '—') }}
+                  </span>
+                </td>
+                <td class="muted">{{ admin.createdDate ? (admin.createdDate | date: 'mediumDate') : '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="et-form-shell" *ngIf="!hasAdmins">
+        <div class="et-form-section__head">
+          <h3>No admin yet</h3>
+          <p>Create the first administrator so this institute can sign in and manage students, fees, and courses.</p>
+        </div>
+
+        <form class="create-form" [formGroup]="createForm" (ngSubmit)="onCreate()">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="username">Username *</label>
+              <input id="username" type="text" class="form-control" formControlName="username" autocomplete="off" />
+              <div *ngIf="submitted && createForm.get('username')?.errors?.['required']" class="error">
+                Username is required
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="password">Password *</label>
+              <app-password-input
+                id="password"
+                formControlName="password"
+                autocomplete="new-password"
+              />
+              <div *ngIf="submitted && createForm.get('password')?.errors?.['required']" class="error">
+                Password is required
+              </div>
+              <div *ngIf="submitted && createForm.get('password')?.errors?.['minlength']" class="error">
+                Password must be at least 6 characters
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="fullName">Full name</label>
+            <input id="fullName" type="text" class="form-control" formControlName="fullName" />
+          </div>
+
+          <div class="et-form-footer">
+            <button type="submit" class="btn-primary" [disabled]="creating">
+              <i
+                class="fa-solid"
+                [class.fa-spinner]="creating"
+                [class.fa-spin]="creating"
+                [class.fa-user-plus]="!creating"
+                aria-hidden="true"
+              ></i>
+              {{ creating ? 'Creating...' : 'Create admin' }}
+            </button>
+            <a routerLink="/tenants" class="btn-cancel">Cancel</a>
+          </div>
+        </form>
+      </section>
+    </ng-container>
+  </div>
+</div>

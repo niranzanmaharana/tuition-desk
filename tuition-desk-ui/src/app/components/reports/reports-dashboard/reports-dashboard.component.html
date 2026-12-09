@@ -1,0 +1,390 @@
+<div class="reports-container">
+  <div class="header">
+    <div>
+      <h2>Payment report</h2>
+      <p class="lede">Attendance-style view of student fee status by month.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-secondary" (click)="reload()" [disabled]="loading">
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+        Refresh
+      </button>
+    </div>
+  </div>
+
+  <div class="list-meta">
+    <div class="list-meta__actions">
+      <span class="list-meta__hint">Year {{ appliedYear }} · {{ selectedView === 'sheet' ? 'Payment sheet' : 'Collection summary' }}</span>
+    </div>
+  </div>
+
+  <app-floating-filter-panel
+    [active]="hasActiveListFilters()"
+    (apply)="applyFilters()"
+    (clear)="clearFilters()"
+  >
+    <div class="list-filters__grid" [formGroup]="filterForm">
+      <div class="list-filters__field">
+        <label for="view">View</label>
+        <select id="view" formControlName="view" class="form-control form-control--sm">
+          <option *ngIf="auth.hasFeature(auth.features.FEATURE_FEE_SHEET)" value="sheet">
+            Year payment sheet
+          </option>
+          <option *ngIf="auth.hasFeature(auth.features.FEATURE_FEE_COLLECTION_REPORT)" value="collection">
+            Monthly collection summary
+          </option>
+        </select>
+      </div>
+      <div class="list-filters__field year-group">
+        <label for="year">Year</label>
+        <div class="year-nav">
+          <button
+            type="button"
+            class="year-step-btn"
+            title="Previous year"
+            [disabled]="!canShiftYear(-1)"
+            (click)="shiftYear(-1)"
+          >
+            <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+          </button>
+          <input id="year" type="number" formControlName="year" class="form-control form-control--sm" min="2020" max="2100">
+          <button
+            type="button"
+            class="year-step-btn"
+            title="Next year"
+            [disabled]="!canShiftYear(1)"
+            (click)="shiftYear(1)"
+          >
+            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+      <ng-container *ngIf="filterForm.get('view')?.value === 'sheet'">
+        <div class="list-filters__field">
+          <label for="courseId">Course</label>
+          <select id="courseId" formControlName="courseId" class="form-control form-control--sm">
+            <option value="">All courses</option>
+            <option *ngFor="let course of courses" [value]="course.id">{{ course.name }}</option>
+          </select>
+        </div>
+        <div class="list-filters__field">
+          <label for="batchId">Batch</label>
+          <select id="batchId" formControlName="batchId" class="form-control form-control--sm">
+            <option value="">All batches</option>
+            <option *ngFor="let batch of batches" [value]="batch.id">{{ batch.name }}</option>
+          </select>
+        </div>
+        <div class="list-filters__field">
+          <label for="enrollmentStatus">Status</label>
+          <select id="enrollmentStatus" formControlName="enrollmentStatus" class="form-control form-control--sm">
+            <option value="ALL">All students</option>
+            <option value="ENROLLED">Enrolled only</option>
+            <option value="REGISTERED">Registered only</option>
+          </select>
+        </div>
+      </ng-container>
+    </div>
+  </app-floating-filter-panel>
+
+  <div *ngIf="loading" class="loading">Loading report...</div>
+
+  <ng-container *ngIf="!loading && selectedView === 'sheet' && paymentSheet">
+    <div class="legend">
+      <span class="legend-item">
+        <span class="swatch paid"></span>
+        Paid ({{ paymentSheet.paidCellCount }})
+      </span>
+      <span class="legend-item">
+        <span class="swatch partial"></span>
+        Partial ({{ paymentSheet.partialCellCount || 0 }})
+      </span>
+      <span class="legend-item">
+        <span class="swatch pending"></span>
+        Pending ({{ paymentSheet.pendingCellCount }})
+      </span>
+      <span class="legend-item">
+        <span class="swatch na"></span>
+        Before joining / batch start
+      </span>
+      <span class="legend-item">
+        <span class="join-badge legend-join">J</span>
+        Joining month
+      </span>
+      <span class="legend-item">
+        <span class="swatch registered"></span>
+        Registered (not enrolled)
+      </span>
+      <span class="legend-item legend-hint">
+        <i class="fa-solid fa-hand-pointer" aria-hidden="true"></i>
+        Tap student name for full details · Due / Partial to record payment
+      </span>
+    </div>
+
+    <div *ngIf="paymentSheet.rows.length === 0" class="empty-state">
+      <p>No students match the selected filters.</p>
+    </div>
+
+    <div
+      *ngIf="paymentSheet.rows.length > 0"
+      class="sheet-wrap"
+      [style.--student-col-width.px]="studentColWidthPx"
+    >
+      <table class="sheet-table">
+        <thead>
+          <tr>
+            <th class="sticky-col student-col">Student</th>
+            <th *ngFor="let label of paymentSheet.monthLabels" class="month-col">{{ label }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let row of paymentSheet.rows"
+            [class.row-registered]="row.enrolled === false"
+          >
+            <td class="sticky-col student-col">
+              <button
+                type="button"
+                class="row-identity"
+                [title]="'View details for ' + row.studentName"
+                (click)="openStudentDetails(row, $event)"
+              >
+                <div class="student-name-row">
+                  <span class="student-name">{{ row.studentName }}</span>
+                  <span *ngIf="row.enrolled === false" class="registered-badge" title="Registered but not enrolled">
+                    Reg
+                  </span>
+                  <i class="fa-solid fa-circle-info row-identity__hint" aria-hidden="true"></i>
+                </div>
+                <div class="student-meta" *ngIf="studentMeta(row)">{{ studentMeta(row) }}</div>
+                <div
+                  class="spillover-note"
+                  *ngIf="spilloverNote(row)"
+                >{{ spilloverNote(row) }}</div>
+              </button>
+            </td>
+            <td *ngFor="let cell of row.cells" class="month-col">
+              <button
+                type="button"
+                class="status-cell"
+                [class.paid]="cell.status === 'PAID'"
+                [class.partial]="cell.status === 'PARTIAL'"
+                [class.pending]="cell.status === 'PENDING'"
+                [class.na]="cell.status === 'NA'"
+                [class.registered-na]="row.enrolled === false"
+                [class.join-month]="cell.joinMonth"
+                [class.payable]="canPayCell(cell, row)"
+                [disabled]="!canPayCell(cell, row) || payOpening"
+                [title]="cellTitle(cell, row)"
+                (click)="openPayDialog(row, cell, $event)"
+              >
+                <span class="join-badge" *ngIf="cell.joinMonth" title="Joined this month">J</span>
+                <span class="cell-mark" aria-hidden="true">
+                  <i class="fa-solid"
+                     [class.fa-check]="cell.status === 'PAID'"
+                     [class.fa-circle-half-stroke]="cell.status === 'PARTIAL'"
+                     [class.fa-minus]="cell.status === 'PENDING'"
+                     [class.fa-ban]="cell.status === 'NA'"></i>
+                </span>
+                <span class="cell-amount" *ngIf="cell.status === 'PAID' || cell.status === 'PARTIAL'">
+                  {{ cell.amountPaid | currency:'INR':'symbol':'1.0-0' }}
+                </span>
+                <span class="cell-amount muted" *ngIf="cell.status === 'PENDING'">Due</span>
+                <span class="cell-amount muted" *ngIf="cell.status === 'NA' && row.enrolled !== false">N/A</span>
+                <span class="cell-amount muted" *ngIf="cell.status === 'NA' && row.enrolled === false">—</span>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </ng-container>
+
+  <div *ngIf="!loading && selectedView === 'collection' && monthlyCollectionReport" class="report-section">
+    <h3>Monthly collection (current month in selected year)</h3>
+    <div class="summary-cards">
+      <div class="summary-card">
+        <h4>Total Collection</h4>
+        <p class="amount">{{ monthlyCollectionReport.totalCollection | currency:'INR':'symbol':'1.2-2' }}</p>
+      </div>
+      <div class="summary-card">
+        <h4>Paid Students</h4>
+        <p class="count">{{ monthlyCollectionReport.paidCount }}</p>
+      </div>
+      <div class="summary-card">
+        <h4>Pending Students</h4>
+        <p class="count">{{ monthlyCollectionReport.pendingCount }}</p>
+      </div>
+    </div>
+    <div class="breakdown">
+      <h4>Breakdown by Payment Method</h4>
+      <div class="breakdown-item">
+        <span>Cash:</span>
+        <span>{{ monthlyCollectionReport.cashAmount || 0 | currency:'INR':'symbol':'1.2-2' }}</span>
+      </div>
+      <div class="breakdown-item">
+        <span>Online:</span>
+        <span>{{ monthlyCollectionReport.onlineAmount || 0 | currency:'INR':'symbol':'1.2-2' }}</span>
+      </div>
+      <div class="breakdown-item">
+        <span>Bank Transfer:</span>
+        <span>{{ monthlyCollectionReport.bankTransferAmount || 0 | currency:'INR':'symbol':'1.2-2' }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="pay-overlay" *ngIf="detailRow" (click)="closeStudentDetails()">
+    <div
+      class="pay-panel row-detail-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="student-detail-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="pay-panel__header">
+        <div>
+          <h3 id="student-detail-title">{{ detailRow.studentName }}</h3>
+          <p class="pay-panel__sub">Student details</p>
+        </div>
+        <button type="button" class="pay-panel__close" aria-label="Close" (click)="closeStudentDetails()">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="row-detail-list">
+        <div class="row-detail-item">
+          <span>Status</span>
+          <strong>{{ detailRow.enrolled === false ? 'Registered only' : 'Enrolled' }}</strong>
+        </div>
+        <div class="row-detail-item" *ngIf="detailRow.rollNumber != null">
+          <span>Roll no.</span>
+          <strong>{{ detailRow.rollNumber }}</strong>
+        </div>
+        <div class="row-detail-item" *ngIf="detailRow.classGrade">
+          <span>Class / grade</span>
+          <strong>{{ detailRow.classGrade }}</strong>
+        </div>
+        <div class="row-detail-item" *ngIf="detailRow.courseName">
+          <span>Course</span>
+          <strong>{{ detailRow.courseName }}</strong>
+        </div>
+        <div class="row-detail-item" *ngIf="detailRow.batchName">
+          <span>Batch</span>
+          <strong>{{ detailRow.batchName }}</strong>
+        </div>
+        <div class="row-detail-item">
+          <span>Joined</span>
+          <strong>{{ formatDateLabel(detailRow.joiningDate) }}</strong>
+        </div>
+        <div class="row-detail-item">
+          <span>Fees from</span>
+          <strong>{{ detailRow.feeStartMonth ? formatMonthLabel(detailRow.feeStartMonth) : '—' }}</strong>
+        </div>
+        <div class="row-detail-item">
+          <span>Monthly fee</span>
+          <strong>{{ detailRow.monthlyFee != null ? (detailRow.monthlyFee | currency:'INR':'symbol':'1.2-2') : '—' }}</strong>
+        </div>
+        <div class="row-detail-item" *ngIf="spilloverNote(detailRow)">
+          <span>Other years</span>
+          <strong class="row-detail-note">{{ spilloverNote(detailRow) }}</strong>
+        </div>
+      </div>
+
+      <div class="pay-actions">
+        <a
+          class="btn-primary"
+          [routerLink]="['/students', detailRow.studentId]"
+          (click)="closeStudentDetails()"
+        >
+          <i class="fa-solid fa-user" aria-hidden="true"></i>
+          Open student
+        </a>
+        <button type="button" class="btn-cancel" (click)="closeStudentDetails()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pay-overlay" *ngIf="payDialog" (click)="closePayDialog()">
+    <div
+      class="pay-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pay-dialog-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="pay-panel__header">
+        <div>
+          <h3 id="pay-dialog-title">Record payment</h3>
+          <p class="pay-panel__sub">
+            {{ payDialog.row.studentName }}
+            · {{ formatMonthLabel(payDialog.targetMonth) }}
+          </p>
+        </div>
+        <button type="button" class="pay-panel__close" aria-label="Close" (click)="closePayDialog()">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="pay-allocation">
+        <div class="pay-allocation__row">
+          <span>Monthly fee</span>
+          <strong>{{ payDialog.allocation.monthlyFee | number:'1.2-2' }}</strong>
+        </div>
+        <div class="pay-allocation__row">
+          <span>Open month</span>
+          <strong>{{ formatMonthLabel(payDialog.allocation.nextPaymentMonth) }}</strong>
+        </div>
+        <div class="pay-allocation__row" *ngIf="payDialog.allocation.openMonthRemaining != null">
+          <span>Still due on open month</span>
+          <strong>{{ payDialog.allocation.openMonthRemaining | number:'1.2-2' }}</strong>
+        </div>
+        <div class="pay-allocation__row">
+          <span>Will apply to</span>
+          <span class="pay-months">
+            <span class="month-chip">{{ formatMonthLabel(payDialog.targetMonth) }}</span>
+          </span>
+        </div>
+      </div>
+
+      <form class="pay-form" [formGroup]="payForm" (ngSubmit)="submitPayDialog()">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="sheetAmountPaid">Amount *</label>
+            <input
+              id="sheetAmountPaid"
+              type="number"
+              formControlName="amountPaid"
+              class="form-control form-control--sm"
+              step="0.01"
+              min="0.01"
+              [attr.max]="payDialog.suggestedAmount"
+            >
+          </div>
+          <div class="form-group">
+            <label for="sheetPaymentMethod">Method *</label>
+            <select id="sheetPaymentMethod" formControlName="paymentMethod" class="form-control form-control--sm">
+              <option value="CASH">Cash</option>
+              <option value="ONLINE">Online</option>
+              <option value="BANK_TRANSFER">Bank Transfer</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="sheetNotes">Notes</label>
+          <textarea id="sheetNotes" formControlName="notes" class="form-control form-control--sm" rows="2"></textarea>
+        </div>
+        <p class="pay-hint">
+          Maximum ₹{{ payDialog.suggestedAmount | number:'1.2-2' }} for
+          {{ formatMonthLabel(payDialog.targetMonth) }}.
+          Record this month first; then record the next month separately.
+        </p>
+        <div class="pay-actions">
+          <button type="submit" class="btn-primary" [disabled]="payLoading || payForm.invalid">
+            <i class="fa-solid" [class.fa-spinner]="payLoading" [class.fa-spin]="payLoading" [class.fa-receipt]="!payLoading" aria-hidden="true"></i>
+            {{ payLoading ? 'Recording...' : 'Record payment' }}
+          </button>
+          <button type="button" class="btn-cancel" (click)="closePayDialog()" [disabled]="payLoading">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,60 @@
+<div class="schedule-input" [class.is-disabled]="disabled">
+  <div class="schedule-input__days" role="group" [attr.aria-label]="'Weekdays'">
+    <button
+      *ngFor="let day of days"
+      type="button"
+      class="schedule-day"
+      [class.is-active]="isSelected(day.key)"
+      [attr.aria-pressed]="isSelected(day.key)"
+      [attr.title]="day.label"
+      [attr.aria-label]="day.label"
+      [disabled]="disabled"
+      (click)="toggleDay(day.key)"
+      (blur)="markTouched()"
+    >
+      <span class="schedule-day__short">{{ day.short }}</span>
+      <span class="schedule-day__label">{{ day.key }}</span>
+    </button>
+  </div>
+
+  <div class="schedule-input__times">
+    <div class="schedule-time">
+      <label [attr.for]="id + '-start'">Start</label>
+      <input
+        class="form-control"
+        [id]="id + '-start'"
+        type="time"
+        lang="en-GB"
+        step="60"
+        [value]="startTime"
+        [disabled]="disabled"
+        [attr.aria-label]="'Start time (' + timeFormat + ')'"
+        (change)="onStartTimeChange($event)"
+        (blur)="markTouched()"
+      />
+    </div>
+    <span class="schedule-time__sep" aria-hidden="true">to</span>
+    <div class="schedule-time">
+      <label [attr.for]="id + '-end'">End</label>
+      <input
+        class="form-control"
+        [id]="id + '-end'"
+        type="time"
+        lang="en-GB"
+        step="60"
+        [value]="endTime"
+        [disabled]="disabled"
+        [attr.aria-label]="'End time (' + timeFormat + ')'"
+        (change)="onEndTimeChange($event)"
+        (blur)="markTouched()"
+      />
+    </div>
+  </div>
+
+  <p class="schedule-input__hint">
+    Times use 24-hour {{ timeFormat }}. Example: Mon,Wed 18:00-19:30
+  </p>
+  <p class="schedule-input__summary" *ngIf="selectedDays.size || startTime || endTime">
+    {{ summary() }}
+  </p>
+</div>

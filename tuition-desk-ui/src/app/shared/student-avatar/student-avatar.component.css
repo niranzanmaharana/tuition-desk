@@ -1,0 +1,57 @@
+.student-avatar {
+  border-radius: 999px;
+  border: 1px solid var(--et-line);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--et-accent) 16%, var(--et-surface-2)),
+    var(--et-surface-2)
+  );
+  color: var(--et-accent);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+.student-avatar--sm {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.7rem;
+}
+
+.student-avatar--md {
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: 0.85rem;
+}
+
+.student-avatar--lg {
+  width: 5.5rem;
+  height: 5.5rem;
+  font-size: 1.35rem;
+  border-radius: 1rem;
+}
+
+.student-avatar.has-photo {
+  background: var(--et-surface);
+}
+
+.student-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.student-avatar__fallback {
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+
+.student-avatar__fallback i {
+  font-size: 0.85em;
+  opacity: 0.85;
+}

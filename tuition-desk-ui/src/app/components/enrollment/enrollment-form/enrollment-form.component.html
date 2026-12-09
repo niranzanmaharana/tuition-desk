@@ -1,0 +1,109 @@
+<div class="et-form-page">
+  <div class="et-form-page__frame">
+    <header class="et-form-page__hero">
+      <div>
+        <a routerLink="/students" class="et-form-page__back">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Students
+        </a>
+        <h2>Enroll student</h2>
+        <p class="et-form-page__lede">
+          Assign a registered student to a course and batch. A roll number is assigned automatically.
+        </p>
+      </div>
+    </header>
+
+    <form class="et-form-shell" [formGroup]="enrollmentForm" (ngSubmit)="onSubmit()">
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Enrollment</h3>
+          <p>Student, course, batch, and join date. Fees come from the selected course.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="studentId">Student *</label>
+          <select id="studentId" formControlName="studentId" class="form-control">
+            <option value="">Select student</option>
+            <option *ngFor="let student of students" [value]="student.id">
+              {{ student.fullName }}
+              <ng-container *ngIf="student.classGrade"> ({{ student.classGrade }})</ng-container>
+            </option>
+          </select>
+          <div *ngIf="submitted && enrollmentForm.get('studentId')?.errors?.['required']" class="error">
+            Student is required
+          </div>
+          <div *ngIf="!loading && students.length === 0" class="form-hint">
+            No students awaiting enrollment.
+            <ng-container *ngIf="auth.canWriteFeature(auth.features.FEATURE_STUDENT_REGISTER); else registerPlain">
+              <a routerLink="/students/new">Register a student</a>
+            </ng-container>
+            <ng-template #registerPlain>Register a student</ng-template>
+            first.
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="courseId">Course *</label>
+            <select id="courseId" formControlName="courseId" class="form-control">
+              <option value="">Select course</option>
+              <option *ngFor="let course of courses" [value]="course.id">
+                {{ course.code ? course.code + ' — ' : '' }}{{ course.name }}
+              </option>
+            </select>
+            <div *ngIf="selectedCourseFeeLabel()" class="field-note">Fee: {{ selectedCourseFeeLabel() }}</div>
+            <div *ngIf="submitted && enrollmentForm.get('courseId')?.errors?.['required']" class="error">
+              Course is required
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="batchId">Batch *</label>
+            <select id="batchId" formControlName="batchId" class="form-control">
+              <option value="">Select batch</option>
+              <option *ngFor="let batch of batches" [value]="batch.id">
+                {{ batch.code ? batch.code + ' — ' : '' }}{{ batch.name }}
+                <ng-container *ngIf="batch.schedule"> — {{ batch.schedule | etSchedule }}</ng-container>
+              </option>
+            </select>
+            <div *ngIf="enrollmentForm.get('courseId')?.value && batches.length === 0" class="form-hint">
+              No active batches for this course.
+              <a
+                *ngIf="auth.canWriteFeature(auth.features.FEATURE_BATCHES)"
+                routerLink="/batches/new"
+                [queryParams]="{ courseId: enrollmentForm.get('courseId')?.value }"
+              >
+                Create a batch
+              </a>
+            </div>
+            <div *ngIf="submitted && enrollmentForm.get('batchId')?.errors?.['required']" class="error">
+              Batch is required
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="enrolledDate">Enrolled date *</label>
+          <app-date-input
+            id="enrolledDate"
+            formControlName="enrolledDate"
+            [max]="maxEnrolledDate"
+          ></app-date-input>
+          <div *ngIf="submitted && enrollmentForm.get('enrolledDate')?.errors?.['required']" class="error">
+            Enrolled date is required
+          </div>
+        </div>
+      </section>
+
+      <div class="et-form-footer">
+        <button type="submit" [disabled]="loading" class="btn-primary">
+          <i class="fa-solid" [class.fa-spinner]="loading" [class.fa-spin]="loading" [class.fa-user-check]="!loading" aria-hidden="true"></i>
+          {{ loading ? 'Enrolling...' : 'Enroll student' }}
+        </button>
+        <a routerLink="/students" class="btn-cancel">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</div>

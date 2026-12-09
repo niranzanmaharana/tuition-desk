@@ -1,0 +1,44 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: tuition-desk-api
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  datasource:
+    url: ${DATASOURCE_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+  web:
+    cors:
+      allowed-origins:
+        - http://localhost:4200
+      allowed-methods:
+        - GET
+        - POST
+        - PUT
+        - DELETE
+        - OPTIONS
+      allowed-headers:
+        - "*"
+      allow-credentials: true
+
+app:
+  jwt:
+    secret: TuitionDeskDevSecretKeyMustBeLongEnoughForHS256Algorithm!!
+    expiration-ms: 86400000
+  upload:
+    # Project-relative folder for uploaded files (logos live under uploads/logos/)
+    dir: uploads
+    public-path: /uploads

@@ -1,0 +1,265 @@
+.tenant-list-container {
+  background: var(--et-surface);
+  border: 1px solid var(--et-line);
+  border-radius: var(--et-radius);
+  padding: clamp(1.15rem, 3vw, 1.85rem);
+  box-shadow: var(--et-shadow);
+  backdrop-filter: blur(14px);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.85rem;
+}
+
+.header h2 {
+  margin: 0;
+  font-family: var(--et-font-display);
+  font-size: var(--et-page-title-size);
+  font-weight: var(--et-page-title-weight);
+  letter-spacing: -0.02em;
+  color: var(--et-ink);
+}
+
+.lede {
+  margin: 0.35rem 0 0;
+  max-width: 36rem;
+  color: var(--et-muted);
+  font-size: var(--et-text-md);
+  line-height: 1.45;
+}
+
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.stat {
+  background: var(--et-surface-2);
+  border: 1px solid var(--et-line);
+  border-radius: var(--et-radius-lg);
+  padding: 0.85rem 1rem;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.stat__value {
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  color: var(--et-ink);
+  line-height: 1.1;
+}
+
+.stat__value.is-active {
+  color: var(--et-success);
+}
+
+.stat__value.is-muted {
+  color: var(--et-muted);
+}
+
+.stat__label {
+  color: var(--et-muted);
+  font-size: var(--et-text-sm);
+  font-weight: 500;
+}
+
+.banner {
+  margin: 0 0 0.85rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--et-radius);
+  font-size: var(--et-text-md);
+}
+
+.banner.error {
+  color: var(--et-danger);
+  border: 1px solid color-mix(in srgb, var(--et-danger) 30%, transparent);
+  background: color-mix(in srgb, var(--et-danger) 8%, transparent);
+}
+
+.banner.ok {
+  color: var(--et-success);
+  border: 1px solid color-mix(in srgb, var(--et-success) 30%, transparent);
+  background: color-mix(in srgb, var(--et-success) 8%, transparent);
+}
+
+.loading {
+  color: var(--et-muted);
+  margin-bottom: 0.85rem;
+}
+
+.institute-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--et-line);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--et-accent) 16%, var(--et-surface-2)),
+    var(--et-surface-2)
+  );
+  color: var(--et-accent);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.avatar.has-logo {
+  background: #fff;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.institute-meta {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 650;
+  color: var(--et-ink);
+}
+
+.sub {
+  color: var(--et-muted);
+  font-size: var(--et-text-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--et-line);
+  background: var(--et-surface-2);
+  color: var(--et-ink);
+  font-family: var(--et-font-mono);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.contact {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--et-ink);
+  font-size: var(--et-text-md);
+}
+
+.contact > span {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.contact i {
+  color: var(--et-muted);
+  width: 0.9rem;
+  flex-shrink: 0;
+  font-size: 0.75rem;
+}
+
+.contact-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manage-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.admin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--et-accent) 22%, var(--et-line));
+  background: color-mix(in srgb, var(--et-accent) 8%, var(--et-surface));
+  color: var(--et-accent);
+  font-size: var(--et-text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.admin-chip:hover {
+  background: color-mix(in srgb, var(--et-accent) 14%, var(--et-surface));
+}
+
+.admin-chip--empty {
+  border-color: color-mix(in srgb, var(--et-warning) 35%, var(--et-line));
+  background: color-mix(in srgb, var(--et-warning) 10%, var(--et-surface));
+  color: color-mix(in srgb, var(--et-warning) 70%, var(--et-ink));
+}
+
+.modules-chip {
+  border-color: color-mix(in srgb, var(--et-ink) 14%, var(--et-line));
+  background: var(--et-surface-2);
+  color: var(--et-ink);
+}
+
+.modules-chip:hover {
+  background: color-mix(in srgb, var(--et-accent) 10%, var(--et-surface-2));
+  color: var(--et-accent);
+}
+
+/* Institute avatar+name may wrap; contact stays clipped so it cannot bleed into Admins. */
+:host ::ng-deep .et-grid__td--institute .et-grid__cell-clip {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+@media (max-width: 560px) {
+  .stat-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .header {
+    flex-direction: column;
+  }
+
+  .header-actions {
+    width: 100%;
+  }
+
+  .header-actions .btn-primary {
+    width: 100%;
+    justify-content: center;
+  }
+}

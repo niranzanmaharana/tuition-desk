@@ -1,0 +1,18 @@
+<div
+  class="student-avatar"
+  [class.student-avatar--sm]="size === 'sm'"
+  [class.student-avatar--md]="size === 'md'"
+  [class.student-avatar--lg]="size === 'lg'"
+  [class.has-photo]="!!resolvedUrl"
+  [attr.aria-label]="name ? ('Photo of ' + name) : 'Student photo'"
+>
+  <img
+    *ngIf="resolvedUrl as src"
+    [src]="src"
+    [alt]="name || 'Student'"
+    (error)="onImageError()"
+  />
+  <span *ngIf="!resolvedUrl" class="student-avatar__fallback" aria-hidden="true">
+    {{ initials }}
+  </span>
+</div>

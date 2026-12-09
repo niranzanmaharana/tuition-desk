@@ -1,0 +1,29 @@
+<div class="et-toast-card" [attr.data-kind]="data.kind" role="status" [attr.aria-live]="data.kind === 'error' ? 'assertive' : 'polite'">
+  <div class="et-toast-card__row">
+    <span class="et-toast-card__icon" aria-hidden="true">
+      <i class="fa-solid" [ngClass]="iconClass"></i>
+    </span>
+
+    <div class="et-toast-card__copy">
+      <p class="et-toast-card__title">{{ data.title }}</p>
+      <p class="et-toast-card__message">{{ data.message }}</p>
+    </div>
+
+    <button
+      type="button"
+      class="et-toast-card__close"
+      (click)="dismiss()"
+      aria-label="Dismiss"
+    >
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <div class="et-toast-card__track" aria-hidden="true">
+    <div
+      class="et-toast-card__progress"
+      [class.is-active]="progressActive"
+      [style.transition-duration.ms]="data.duration"
+    ></div>
+  </div>
+</div>

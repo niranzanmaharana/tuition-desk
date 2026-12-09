@@ -1,0 +1,159 @@
+<div class="et-form-page">
+  <div class="et-form-page__frame">
+    <header class="et-form-page__hero">
+      <div>
+        <a routerLink="/students" class="et-form-page__back">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Students
+        </a>
+        <h2>{{ isEdit ? 'Edit student' : 'Register student' }}</h2>
+        <p class="et-form-page__lede">
+          {{ isEdit ? 'Update student profile and contact details.' : 'Register a student first, then enroll them into a course and batch.' }}
+        </p>
+      </div>
+    </header>
+
+    <form class="et-form-shell" [formGroup]="studentForm" (ngSubmit)="onSubmit()">
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Student profile</h3>
+          <p>Basic identity details for this student.</p>
+        </div>
+
+        <div class="photo-card" *ngIf="auth.canWriteFeature(auth.features.FEATURE_STUDENT_PHOTO) || displayPhotoUrl">
+          <app-student-avatar
+            [photoUrl]="displayPhotoUrl"
+            [name]="previewName"
+            size="lg"
+          ></app-student-avatar>
+          <div class="photo-copy">
+            <strong>Profile photo</strong>
+            <p class="photo-hint">PNG, JPEG, WEBP, or GIF up to 2 MB. A default avatar is used when no photo is set.</p>
+            <div class="photo-buttons" *ngIf="auth.canWriteFeature(auth.features.FEATURE_STUDENT_PHOTO)">
+              <label class="btn-secondary file-btn" [class.disabled]="loading || uploadingPhoto">
+                <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                {{ uploadingPhoto ? 'Uploading…' : (displayPhotoUrl ? 'Replace photo' : 'Upload photo') }}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/jpg,image/webp,image/gif"
+                  (change)="onPhotoSelected($event)"
+                  [disabled]="loading || uploadingPhoto"
+                  hidden
+                />
+              </label>
+              <button
+                type="button"
+                class="btn-secondary"
+                *ngIf="displayPhotoUrl"
+                [disabled]="loading || uploadingPhoto"
+                (click)="removePhoto()"
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group" *ngIf="isEdit && registrationNumber">
+          <label for="registrationNumber">Regd No.</label>
+          <input
+            type="text"
+            id="registrationNumber"
+            class="form-control"
+            [value]="registrationNumber"
+            readonly
+          />
+          <p class="hint">Lifetime registration number — assigned automatically.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="fullName">Full Name *</label>
+          <input type="text" id="fullName" formControlName="fullName" class="form-control">
+          <div *ngIf="submitted && studentForm.get('fullName')?.errors?.['required']" class="error">
+            Full name is required
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="dateOfBirth">Date of Birth</label>
+            <app-date-input
+              id="dateOfBirth"
+              formControlName="dateOfBirth"
+              [max]="maxDateOfBirth"
+            ></app-date-input>
+          </div>
+          <div class="form-group">
+            <label for="gender">Gender</label>
+            <select id="gender" formControlName="gender" class="form-control">
+              <option value="">Select</option>
+              <option value="MALE">Male</option>
+              <option value="FEMALE">Female</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="classGrade">Class/Grade</label>
+            <input type="text" id="classGrade" formControlName="classGrade" class="form-control">
+          </div>
+          <div class="form-group" *ngIf="isEdit">
+            <label for="status">Status</label>
+            <select id="status" formControlName="status" class="form-control">
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Guardian & contact</h3>
+          <p>How to reach the student or parent/guardian.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="parentName">Parent/Guardian Name</label>
+          <input type="text" id="parentName" formControlName="parentName" class="form-control">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="contactNumber">Contact Number</label>
+            <input type="tel" id="contactNumber" formControlName="contactNumber" class="form-control">
+          </div>
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" formControlName="email" class="form-control">
+            <div *ngIf="submitted && studentForm.get('email')?.errors?.['email']" class="error">
+              Invalid email format
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="address">Address</label>
+          <textarea id="address" formControlName="address" class="form-control" rows="3"></textarea>
+        </div>
+
+        <p class="form-hint" *ngIf="!isEdit">
+          After registration, enroll the student into a course and batch from the Students list.
+        </p>
+      </section>
+
+      <div class="et-form-footer">
+        <button type="submit" [disabled]="loading" class="btn-primary">
+          <i class="fa-solid" [class.fa-spinner]="loading" [class.fa-spin]="loading" [class.fa-floppy-disk]="!loading" aria-hidden="true"></i>
+          {{ loading ? 'Saving...' : (isEdit ? 'Save changes' : 'Register student') }}
+        </button>
+        <a routerLink="/students" class="btn-cancel">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</div>

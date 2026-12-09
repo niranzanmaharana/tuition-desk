@@ -1,0 +1,449 @@
+/* Shared form controls — inputs, selects, textareas, checkboxes, radios */
+/* Heights, radii, and colors come from styles/theme.css */
+
+.form-group {
+  margin-bottom: 0.75rem;
+}
+
+.form-group > label,
+.form-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--et-ink);
+  font-weight: 600;
+  font-size: var(--et-text-sm);
+  letter-spacing: 0.01em;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+@media (max-width: 768px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.field-note,
+.form-hint {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--et-control-muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.form-hint {
+  margin: 0 0 0.5rem;
+  font-size: 0.88rem;
+  color: color-mix(in srgb, var(--et-ink) 68%, transparent);
+}
+
+/* Base text-like controls */
+.form-control,
+.field,
+input.form-control,
+select.form-control,
+textarea.form-control {
+  width: 100%;
+  height: var(--et-control-height);
+  min-height: var(--et-control-height);
+  padding: 0 var(--et-control-pad-x);
+  border: 1px solid var(--et-control-border);
+  border-radius: var(--et-control-radius);
+  background: var(--et-control-bg);
+  color: var(--et-control-ink);
+  box-sizing: border-box;
+  font: inherit;
+  font-size: var(--et-text-md);
+  line-height: 1.25;
+  transition:
+    border-color var(--et-duration) var(--et-ease),
+    box-shadow var(--et-duration) var(--et-ease),
+    background-color var(--et-duration) var(--et-ease),
+    color var(--et-duration) var(--et-ease);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 12%, transparent),
+    0 1px 2px rgba(15, 23, 42, 0.03);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.form-control::placeholder,
+.field::placeholder {
+  color: color-mix(in srgb, var(--et-control-muted) 88%, transparent);
+  opacity: 1;
+}
+
+.form-control:hover:not(:disabled):not(:focus),
+.field:hover:not(:disabled):not(:focus) {
+  border-color: var(--et-control-hover-border);
+}
+
+.form-control:focus,
+.field:focus,
+.form-control:focus-visible,
+.field:focus-visible {
+  outline: none;
+  border-color: var(--et-control-focus);
+  box-shadow:
+    0 0 0 3px var(--et-control-ring),
+    inset 0 1px 0 color-mix(in srgb, #fff 4%, transparent);
+}
+
+.form-control:disabled,
+.field:disabled,
+.form-control[readonly]:not(.et-picker__input),
+.field[readonly] {
+  opacity: 0.65;
+  cursor: not-allowed;
+  background: color-mix(in srgb, var(--et-surface-2) 80%, var(--et-control-bg));
+}
+
+.form-control.is-invalid,
+.form-control.ng-invalid.ng-touched,
+.field.is-invalid {
+  border-color: color-mix(in srgb, var(--et-danger) 70%, var(--et-line));
+}
+
+.form-control.is-invalid:focus,
+.form-control.ng-invalid.ng-touched:focus,
+.field.is-invalid:focus {
+  border-color: var(--et-danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--et-danger) 18%, transparent);
+}
+
+/* Number inputs — hide spinners for a cleaner look */
+input.form-control[type='number'] {
+  -moz-appearance: textfield;
+}
+
+input.form-control[type='number']::-webkit-outer-spin-button,
+input.form-control[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Textareas */
+textarea.form-control,
+textarea.field {
+  min-height: 96px;
+  height: auto;
+  resize: vertical;
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+  line-height: 1.45;
+}
+
+/* Date / time / month native controls — match text input height */
+input.form-control[type='date'],
+input.form-control[type='time'],
+input.form-control[type='datetime-local'],
+input.form-control[type='month'],
+input.form-control[type='week'] {
+  display: block;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+input.form-control[type='date']::-webkit-calendar-picker-indicator,
+input.form-control[type='time']::-webkit-calendar-picker-indicator,
+input.form-control[type='datetime-local']::-webkit-calendar-picker-indicator,
+input.form-control[type='month']::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+/* Shared Material-backed date/month picker shell */
+.et-picker,
+app-date-input,
+app-month-input {
+  display: block;
+  width: 100%;
+  position: relative;
+}
+
+.et-picker .form-control.et-picker__input {
+  width: 100%;
+  padding-right: 2.75rem;
+}
+
+.et-picker__toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.45rem;
+  transform: translateY(-50%);
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  border-radius: var(--et-radius);
+  background: transparent;
+  color: var(--et-accent);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.et-picker__toggle:hover {
+  background: color-mix(in srgb, var(--et-accent) 12%, transparent);
+  color: var(--et-accent-hover);
+}
+
+.et-picker__toggle:focus-visible {
+  outline: 2px solid var(--et-control-ring);
+  outline-offset: 1px;
+}
+
+/* Selects — custom caret; keep color/image layers separate so the caret never tiles */
+select.form-control,
+select.field {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  cursor: pointer;
+  padding-right: calc(var(--et-control-caret-inset) + 1.35rem);
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6.2L8 10.2L12 6.2' stroke='%237a849c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--et-control-caret-inset) center;
+  background-size: 1rem 1rem;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+[data-theme='dark'] select.form-control,
+[data-theme='dark'] select.field {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6.2L8 10.2L12 6.2' stroke='%238b93a7' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+select.form-control:hover:not(:disabled),
+select.field:hover:not(:disabled) {
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6.2L8 10.2L12 6.2' stroke='%234f6bed' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--et-control-caret-inset) center;
+  background-size: 1rem 1rem;
+}
+
+[data-theme='dark'] select.form-control:hover:not(:disabled),
+[data-theme='dark'] select.field:hover:not(:disabled) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6.2L8 10.2L12 6.2' stroke='%234facfe' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+select.form-control:focus,
+select.form-control:focus-visible,
+select.field:focus,
+select.field:focus-visible {
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6.2L8 10.2L12 6.2' stroke='%234f6bed' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--et-control-caret-inset) center;
+  background-size: 1rem 1rem;
+  box-shadow: 0 0 0 3px var(--et-control-ring);
+}
+
+[data-theme='dark'] select.form-control:focus,
+[data-theme='dark'] select.form-control:focus-visible,
+[data-theme='dark'] select.field:focus,
+[data-theme='dark'] select.field:focus-visible {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6.2L8 10.2L12 6.2' stroke='%234facfe' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+select.form-control option,
+select.field option {
+  color: var(--et-ink);
+  background: var(--et-surface-solid);
+}
+
+/* Compact controls for filters / inline toolbars */
+.form-control.form-control--sm,
+select.form-control.form-control--sm,
+.et-picker .form-control.form-control--sm {
+  height: var(--et-control-height-sm);
+  min-height: var(--et-control-height-sm);
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 0.9rem;
+}
+
+.et-picker--sm .et-picker__toggle {
+  width: 1.75rem;
+  height: 1.75rem;
+  right: 0.35rem;
+}
+
+/* Native checkbox / radio (unstyled markup) */
+input[type='checkbox']:not(.et-check__input):not(.remember input),
+input[type='radio']:not(.et-radio__input) {
+  appearance: none;
+  -webkit-appearance: none;
+  width: var(--et-check-size);
+  height: var(--et-check-size);
+  margin: 0;
+  flex-shrink: 0;
+  vertical-align: middle;
+  border: 1.5px solid color-mix(in srgb, var(--et-muted) 55%, var(--et-line));
+  background: var(--et-control-bg);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.12s ease;
+}
+
+input[type='checkbox']:not(.et-check__input):not(.remember input) {
+  border-radius: var(--et-radius);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 0.75rem;
+}
+
+input[type='radio']:not(.et-radio__input) {
+  border-radius: 50%;
+}
+
+input[type='checkbox']:not(.et-check__input):not(.remember input):hover,
+input[type='radio']:not(.et-radio__input):hover {
+  border-color: var(--et-accent);
+}
+
+input[type='checkbox']:not(.et-check__input):not(.remember input):focus-visible,
+input[type='radio']:not(.et-radio__input):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--et-control-ring);
+  border-color: var(--et-accent);
+}
+
+input[type='checkbox']:not(.et-check__input):not(.remember input):checked {
+  background-color: var(--et-accent);
+  border-color: var(--et-accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 6.2L4.8 8.5L9.5 3.5' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+input[type='radio']:not(.et-radio__input):checked {
+  background-color: var(--et-surface-solid);
+  border-color: var(--et-accent);
+  box-shadow: inset 0 0 0 3.5px var(--et-accent);
+}
+
+input[type='checkbox']:not(.et-check__input):not(.remember input):disabled,
+input[type='radio']:not(.et-radio__input):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Fancy checkbox / radio with label wrappers */
+.et-check,
+.et-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  cursor: pointer;
+  user-select: none;
+  color: var(--et-ink);
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+.et-check__input,
+.et-radio__input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.et-check__box,
+.et-radio__mark {
+  width: var(--et-check-size);
+  height: var(--et-check-size);
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  border: 1.5px solid color-mix(in srgb, var(--et-muted) 55%, var(--et-line));
+  background: var(--et-control-bg);
+  color: transparent;
+  font-size: 0.65rem;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.et-check__box {
+  border-radius: var(--et-radius);
+}
+
+.et-radio__mark {
+  border-radius: 50%;
+}
+
+.et-radio__mark::after {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: transparent;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+  transform: scale(0.4);
+}
+
+.et-check:hover .et-check__box,
+.et-radio:hover .et-radio__mark {
+  border-color: var(--et-accent);
+}
+
+.et-check__input:focus-visible + .et-check__box,
+.et-radio__input:focus-visible + .et-radio__mark {
+  box-shadow: 0 0 0 3px var(--et-control-ring);
+  border-color: var(--et-accent);
+}
+
+.et-check__input:checked + .et-check__box {
+  background: var(--et-accent);
+  border-color: var(--et-accent);
+  color: #fff;
+}
+
+.et-radio__input:checked + .et-radio__mark {
+  border-color: var(--et-accent);
+}
+
+.et-radio__input:checked + .et-radio__mark::after {
+  background: var(--et-accent);
+  transform: scale(1);
+}
+
+.et-check__input:disabled + .et-check__box,
+.et-radio__input:disabled + .et-radio__mark,
+.et-check.is-disabled,
+.et-radio.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.et-check-group,
+.et-radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem 1.25rem;
+  align-items: center;
+}
+
+/* Inline form rows (tenant create, etc.) */
+.inline-form .form-control {
+  flex: 1 1 160px;
+  width: auto;
+  min-width: 0;
+}

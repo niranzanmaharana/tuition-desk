@@ -1,0 +1,122 @@
+<div class="detail-page">
+  <div *ngIf="loading" class="loading">Loading batch...</div>
+
+  <ng-container *ngIf="!loading && batch">
+    <div class="header">
+      <div>
+        <h2>{{ batch.name }}</h2>
+        <p class="lede">
+          Batch schedule, capacity, and enrolled students
+          <ng-container *ngIf="batch.code"> · Code {{ batch.code }}</ng-container>
+        </p>
+      </div>
+      <div class="header-actions">
+        <a
+          *ngIf="auth.canWriteFeature(auth.features.FEATURE_ENROLLMENT_BULK) && batch.status === 'ACTIVE'"
+          [routerLink]="['/enrollments/bulk']"
+          [queryParams]="{ batchId: batch.id }"
+          class="btn-primary"
+        >
+          <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+          Enroll students
+        </a>
+        <a
+          *ngIf="auth.canWriteFeature(auth.features.FEATURE_BATCHES)"
+          [routerLink]="['/batches', batch.id, 'edit']"
+          class="btn-secondary"
+        >
+          <i class="fa-solid fa-pen" aria-hidden="true"></i>
+          Edit
+        </a>
+      </div>
+    </div>
+
+    <section class="detail-section">
+      <h3>Batch details</h3>
+      <div class="info-grid">
+        <div class="info-item">
+          <label>Code</label>
+          <span>{{ batch.code || '—' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Course</label>
+          <span>
+            <a *ngIf="batch.courseId" [routerLink]="['/courses', batch.courseId]">
+              {{ batch.courseName }}
+              <ng-container *ngIf="batch.courseCode"> ({{ batch.courseCode }})</ng-container>
+            </a>
+            <ng-container *ngIf="!batch.courseId">{{ batch.courseName || '—' }}</ng-container>
+          </span>
+        </div>
+        <div class="info-item">
+          <label>Schedule</label>
+          <span class="schedule-detail">
+            <app-schedule-view [schedule]="batch.schedule" [title]="batch.name || 'Schedule'"></app-schedule-view>
+            <span *ngIf="batch.schedule">{{ batch.schedule | etSchedule }}</span>
+            <span *ngIf="!batch.schedule">—</span>
+          </span>
+        </div>
+        <div class="info-item">
+          <label>Start date</label>
+          <span>{{ (batch.startDate | etDate) || '—' }}</span>
+        </div>
+        <div class="info-item">
+          <label>End date</label>
+          <span>{{ (batch.endDate | etDate) || '—' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Capacity</label>
+          <span>{{ batch.capacity != null ? batch.capacity : '—' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Status</label>
+          <span [class]="'status-badge ' + (batch.status === 'ACTIVE' ? 'active' : 'inactive')">
+            {{ batch.status }}
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <section class="detail-section">
+      <div class="section-header">
+        <h3>Students ({{ enrollments.length }})</h3>
+        <a
+          *ngIf="auth.canWriteFeature(auth.features.FEATURE_ENROLLMENT_BULK) && batch.status === 'ACTIVE'"
+          [routerLink]="['/enrollments/bulk']"
+          [queryParams]="{ batchId: batch.id }"
+          class="btn-secondary btn-sm"
+        >
+          <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+          Enroll more
+        </a>
+      </div>
+      <div *ngIf="enrollments.length === 0" class="empty-state">
+        <p>No students enrolled in this batch yet.</p>
+      </div>
+      <table *ngIf="enrollments.length > 0" class="detail-table">
+        <thead>
+          <tr>
+            <th>Roll No.</th>
+            <th>Student</th>
+            <th>Joined</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of enrollments">
+            <td>{{ row.rollNumber != null ? row.rollNumber : '—' }}</td>
+            <td>
+              <a [routerLink]="['/students', row.studentId]">{{ row.studentName }}</a>
+            </td>
+            <td>{{ (row.enrolledDate | etDate) || '—' }}</td>
+            <td>
+              <span [class]="'status-badge ' + (row.status === 'ACTIVE' ? 'active' : 'inactive')">
+                {{ row.status }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </ng-container>
+</div>

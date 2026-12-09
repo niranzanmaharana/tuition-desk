@@ -1,0 +1,23 @@
+<div class="et-picker" [class.et-picker--sm]="size === 'sm'">
+  <input
+    class="form-control et-picker__input"
+    [class.form-control--sm]="size === 'sm'"
+    [id]="id"
+    [placeholder]="placeholder"
+    [formControl]="dateControl"
+    [matDatepicker]="picker"
+    [max]="max"
+    [min]="min"
+    (blur)="markTouched()"
+    autocomplete="off"
+  />
+  <button
+    type="button"
+    class="et-picker__toggle"
+    (click)="picker.open()"
+    aria-label="Open calendar"
+  >
+    <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+  </button>
+  <mat-datepicker #picker panelClass="et-datepicker-panel"></mat-datepicker>
+</div>

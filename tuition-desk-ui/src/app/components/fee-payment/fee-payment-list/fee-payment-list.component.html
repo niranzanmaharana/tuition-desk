@@ -1,0 +1,141 @@
+<div class="payment-list-container">
+  <div class="header">
+    <div>
+      <h2>Fee Payments</h2>
+      <p class="lede">Review recorded payments and download receipts.</p>
+    </div>
+    <a
+      *ngIf="auth.canWriteFeature(auth.features.FEATURE_FEE_RECORD)"
+      routerLink="/fees/new"
+      class="btn-primary"
+    >
+      <i class="fa-solid fa-plus" aria-hidden="true"></i>
+      Record payment
+    </a>
+  </div>
+
+  <div *ngIf="loading && payments.length === 0" class="loading">Loading payments...</div>
+
+  <ng-container *ngIf="!loading || payments.length">
+  <div class="list-meta">
+    <div class="list-meta__actions">
+      <app-page-size-select id="paymentPageSize" [value]="pageSize" (valueChange)="onPageSizeChange($event)"></app-page-size-select>
+    </div>
+  </div>
+
+  <app-floating-filter-panel
+    [active]="hasActiveListFilters()"
+    (apply)="applyFilters()"
+    (clear)="clearFilters()"
+  >
+    <div class="list-filters__grid" [formGroup]="filterForm">
+      <div class="list-filters__field">
+        <label for="feeStudentName">Student</label>
+        <input id="feeStudentName" type="text" class="form-control form-control--sm" formControlName="studentName" placeholder="Student name">
+      </div>
+      <div class="list-filters__field">
+        <label for="receiptNumber">Receipt #</label>
+        <input id="receiptNumber" type="text" class="form-control form-control--sm" formControlName="receiptNumber" placeholder="Receipt number">
+      </div>
+      <div class="list-filters__field">
+        <label for="paymentMonth">Month</label>
+        <app-month-input id="paymentMonth" formControlName="paymentMonth" placeholder="Select month" size="sm"></app-month-input>
+      </div>
+      <div class="list-filters__field">
+        <label for="paidFrom">Paid from</label>
+        <app-date-input id="paidFrom" formControlName="paidFrom" size="sm"></app-date-input>
+      </div>
+      <div class="list-filters__field">
+        <label for="paidTo">Paid to</label>
+        <app-date-input id="paidTo" formControlName="paidTo" size="sm"></app-date-input>
+      </div>
+    </div>
+  </app-floating-filter-panel>
+
+  <app-data-grid
+    #grid
+    [rows]="payments"
+    [columns]="columns"
+    [hasMore]="hasMore"
+    [loadingMore]="loadingMore"
+    [loading]="loading"
+    [showingLabel]="
+      'Showing ' +
+      (columnFiltered ? visibleCount : payments.length) +
+      ' of ' +
+      totalElements +
+      ' total' +
+      (columnFiltered ? ' (column filtered)' : '')
+    "
+    emptyMessage="No payments match the current filters."
+    (loadMore)="loadMore()"
+    (viewChange)="onGridViewChange($event)"
+  >
+    <ng-template etGridCell="receiptNumber" let-row>
+      <a class="entity-link" [routerLink]="['/fees', row.id]">{{ row.receiptNumber }}</a>
+    </ng-template>
+
+    <ng-template etGridCell="amountPaid" let-row>
+      {{ row.amountPaid | currency:'INR':'symbol':'1.2-2' }}
+    </ng-template>
+
+    <ng-template etGridCell="paymentMethod" let-row>
+      {{ methodLabel(row.paymentMethod) }}
+    </ng-template>
+
+    <ng-template etGridContextMenu let-row>
+      <a class="et-grid__ctx-item" role="menuitem" [routerLink]="['/fees', row.id]">
+        <i class="fa-solid fa-eye" aria-hidden="true"></i>
+        <span>View</span>
+      </a>
+      <a
+        class="et-grid__ctx-item"
+        role="menuitem"
+        *ngIf="row.deletable && auth.canWriteFeature(auth.features.FEATURE_FEE_EDIT)"
+        [routerLink]="['/fees', row.id, 'edit']"
+      >
+        <i class="fa-solid fa-pen" aria-hidden="true"></i>
+        <span>Edit</span>
+      </a>
+      <button
+        *ngIf="auth.hasFeature(auth.features.FEATURE_FEE_RECEIPT)"
+        type="button"
+        class="et-grid__ctx-item"
+        role="menuitem"
+        [disabled]="downloadingId === row.id"
+        (click)="downloadReceipt(row)"
+      >
+        <i
+          class="fa-solid"
+          [class.fa-spinner]="downloadingId === row.id"
+          [class.fa-spin]="downloadingId === row.id"
+          [class.fa-download]="downloadingId !== row.id"
+          aria-hidden="true"
+        ></i>
+        <span>Download receipt</span>
+      </button>
+      <button
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_FEE_EDIT)"
+        type="button"
+        class="et-grid__ctx-item et-grid__ctx-item--danger"
+        role="menuitem"
+        [disabled]="!row.deletable"
+        [title]="row.deletable
+          ? 'Delete latest payment month'
+          : 'Only the latest payment month can be deleted'"
+        (click)="deletePayment(row)"
+      >
+        <i class="fa-solid fa-trash" aria-hidden="true"></i>
+        <span>Delete</span>
+      </button>
+    </ng-template>
+
+    <a
+      *ngIf="auth.canWriteFeature(auth.features.FEATURE_FEE_RECORD)"
+      etGridEmpty
+      routerLink="/fees/new"
+      class="btn-primary"
+    >Record payment</a>
+  </app-data-grid>
+  </ng-container>
+</div>

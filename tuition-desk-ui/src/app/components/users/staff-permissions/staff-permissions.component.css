@@ -1,0 +1,30 @@
+.code-pill {
+  margin-left: 0.45rem;
+}
+
+.perm-list {
+  display: grid;
+  gap: 0.15rem;
+  margin-top: 0.35rem;
+}
+
+.perm-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--et-line);
+}
+
+.perm-label {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.access-pill {
+  font-size: var(--et-text-xs);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: var(--et-muted);
+}

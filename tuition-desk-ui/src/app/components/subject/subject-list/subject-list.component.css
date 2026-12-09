@@ -1,0 +1,128 @@
+.panel-container {
+  background: var(--et-surface);
+  border: 1px solid var(--et-line);
+  border-radius: var(--et-radius);
+  padding: clamp(1.15rem, 3vw, 1.85rem);
+  box-shadow: var(--et-shadow);
+  backdrop-filter: blur(14px);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.1rem;
+}
+
+.header h2 {
+  margin: 0;
+  font-family: var(--et-font-display);
+  font-size: var(--et-page-title-size);
+  font-weight: var(--et-page-title-weight);
+  letter-spacing: -0.02em;
+  color: var(--et-ink);
+}
+
+.error {
+  color: var(--et-danger);
+  font-size: 0.88rem;
+}
+
+.error.banner {
+  margin-bottom: 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--et-danger) 35%, transparent);
+  border-radius: var(--et-radius);
+  background: color-mix(in srgb, var(--et-danger) 8%, transparent);
+}
+
+.loading,
+.empty-state {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  color: var(--et-muted);
+}
+
+.et-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: var(--et-overlay, rgba(20, 16, 28, 0.45));
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: et-fade-in var(--et-duration) var(--et-ease);
+}
+
+.et-modal {
+  width: min(420px, 100%);
+  background:
+    var(--et-glass-highlight, none),
+    var(--et-glass-bg, var(--et-surface-solid));
+  border: 1px solid var(--et-glass-border, var(--et-line));
+  border-radius: var(--et-radius-xl);
+  box-shadow: var(--et-shadow-glow, none), var(--et-shadow-soft, var(--et-shadow));
+  backdrop-filter: blur(var(--et-blur-strong, 24px));
+  -webkit-backdrop-filter: blur(var(--et-blur-strong, 24px));
+  padding: 1.1rem 1.15rem 1.2rem;
+  animation: et-fade-up var(--et-duration-slow) var(--et-ease);
+}
+
+.et-modal__header {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin-bottom: 0.95rem;
+}
+
+.et-modal__header h3 {
+  margin: 0;
+  font-family: var(--et-font-display);
+  font-size: 1.25rem;
+  color: var(--et-ink);
+}
+
+.et-modal__sub {
+  margin: 0.3rem 0 0;
+  color: var(--et-muted);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.et-modal__close {
+  border: 1px solid var(--et-line);
+  background: transparent;
+  color: var(--et-ink);
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--et-radius);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.et-modal__close:hover:not(:disabled) {
+  background: var(--et-surface-2);
+}
+
+.et-modal__close:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.et-modal__body .form-group {
+  margin-bottom: 0.95rem;
+}
+
+.et-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.35rem;
+}

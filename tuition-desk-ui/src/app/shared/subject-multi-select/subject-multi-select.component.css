@@ -1,0 +1,66 @@
+.subject-select {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.subject-select.is-disabled {
+  opacity: 0.7;
+}
+
+.subject-select__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.55rem 0.35rem 0.7rem;
+  border-radius: var(--et-radius);
+  background: color-mix(in srgb, var(--et-accent) 12%, transparent);
+  color: var(--et-accent);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.chip__remove {
+  width: 1.35rem;
+  height: 1.35rem;
+  border: none;
+  border-radius: var(--et-radius);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chip__remove:hover {
+  background: color-mix(in srgb, var(--et-accent) 14%, transparent);
+}
+
+.subject-select__row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.55rem;
+}
+
+.subject-select__add {
+  min-height: 42px;
+  white-space: nowrap;
+}
+
+.hint {
+  margin: 0;
+  color: var(--et-muted);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 640px) {
+  .subject-select__row {
+    grid-template-columns: 1fr;
+  }
+}

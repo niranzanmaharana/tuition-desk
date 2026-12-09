@@ -1,0 +1,87 @@
+<div class="et-form-page">
+  <div class="et-form-page__frame">
+    <header class="et-form-page__hero">
+      <div>
+        <a routerLink="/salaries" class="et-form-page__back">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Salaries
+        </a>
+        <h2>Edit salary payment</h2>
+        <p class="et-form-page__lede">
+          Correct this receipt. Amount cannot exceed what is allowed for
+          {{ payment?.paymentMonth || 'this month' }}.
+        </p>
+      </div>
+    </header>
+
+    <div *ngIf="loading" class="loading">Loading salary payment...</div>
+    <form
+      *ngIf="!loading && payment"
+      class="et-form-shell"
+      [formGroup]="editForm"
+      (ngSubmit)="onSubmit()"
+    >
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>{{ payment.staffUserName }}</h3>
+          <p>Month {{ payment.paymentMonth }}</p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="amountPaid">Amount *</label>
+            <input
+              id="amountPaid"
+              type="number"
+              class="form-control"
+              formControlName="amountPaid"
+              step="0.01"
+              min="0.01"
+              [attr.max]="maxAmount || null"
+            >
+            <span class="field-note" *ngIf="maxAmount != null">
+              Up to ₹{{ maxAmount | number:'1.2-2' }} for this month
+            </span>
+            <div *ngIf="submitted && editForm.get('amountPaid')?.errors?.['required']" class="error">
+              Amount is required
+            </div>
+            <div *ngIf="submitted && editForm.get('amountPaid')?.errors?.['max']" class="error">
+              Amount cannot exceed ₹{{ maxAmount | number:'1.2-2' }} for this month
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="paymentDate">Payment date *</label>
+            <app-date-input id="paymentDate" formControlName="paymentDate"></app-date-input>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="paymentMethod">Payment method *</label>
+          <select id="paymentMethod" formControlName="paymentMethod" class="form-control">
+            <option value="CASH">Cash</option>
+            <option value="ONLINE">Online</option>
+            <option value="BANK_TRANSFER">Bank Transfer</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="referenceNumber">Reference number</label>
+          <input id="referenceNumber" type="text" class="form-control" formControlName="referenceNumber">
+        </div>
+
+        <div class="form-group">
+          <label for="notes">Notes</label>
+          <textarea id="notes" formControlName="notes" class="form-control" rows="3"></textarea>
+        </div>
+      </section>
+
+      <div class="et-form-footer">
+        <button type="submit" class="btn-primary" [disabled]="saving || editForm.invalid">
+          <i class="fa-solid" [class.fa-spinner]="saving" [class.fa-spin]="saving" [class.fa-floppy-disk]="!saving" aria-hidden="true"></i>
+          {{ saving ? 'Saving…' : 'Save changes' }}
+        </button>
+        <a [routerLink]="['/salaries', payment.id]" class="btn-cancel">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,48 @@
+/* Shared layout via styles/form-page.css */
+
+.photo-card {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 1.15rem;
+  padding: 0.9rem 1rem;
+  border: 1px dashed color-mix(in srgb, var(--et-accent) 28%, var(--et-line));
+  border-radius: var(--et-radius-lg);
+  background: color-mix(in srgb, var(--et-accent) 4%, var(--et-surface-2));
+}
+
+.photo-copy {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.photo-copy strong {
+  color: var(--et-ink);
+  font-size: var(--et-text-md);
+}
+
+.photo-hint {
+  margin: 0;
+  color: var(--et-muted);
+  font-size: var(--et-text-sm);
+  line-height: 1.4;
+}
+
+.photo-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.15rem;
+}
+
+.file-btn {
+  cursor: pointer;
+}
+
+.file-btn.disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}

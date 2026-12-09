@@ -1,0 +1,43 @@
+.allocation-panel {
+  margin-bottom: 1.15rem;
+  padding: 0.95rem 1rem;
+  border: 1px solid var(--et-line);
+  border-radius: var(--et-radius-lg);
+  background: color-mix(in srgb, var(--et-accent) 4%, var(--et-surface-2));
+}
+
+.allocation-row {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 0.35rem 0;
+  font-size: 0.92rem;
+}
+
+.allocation-row .label {
+  color: color-mix(in srgb, var(--et-ink) 70%, transparent);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.allocation-row .value {
+  text-align: right;
+  color: var(--et-ink);
+}
+
+.allocation-row .value.months {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.month-chip {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--et-line);
+  border-radius: var(--et-radius);
+  font-size: 0.82rem;
+  background: var(--et-surface);
+}

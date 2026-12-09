@@ -1,0 +1,45 @@
+<div class="subject-select" [class.is-disabled]="inputControl.disabled">
+  <div class="subject-select__chips" *ngIf="selected.length">
+    <span class="chip" *ngFor="let subject of selected">
+      {{ subject.name }}
+      <button type="button" class="chip__remove" (click)="removeSubject(subject)" aria-label="Remove subject">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </span>
+  </div>
+
+  <div class="subject-select__row">
+    <input
+      #subjectInput
+      type="text"
+      class="form-control subject-select__input"
+      [formControl]="inputControl"
+      [matAutocomplete]="auto"
+      [placeholder]="placeholder"
+      (keydown)="onKeydown($event)"
+      (blur)="markTouched()"
+      autocomplete="off"
+    />
+    <button
+      type="button"
+      class="btn-secondary subject-select__add"
+      (click)="commitInput()"
+      [disabled]="inputControl.disabled || busy || !inputControl.value.trim()"
+    >
+      <i class="fa-solid fa-plus" aria-hidden="true"></i>
+      Add
+    </button>
+  </div>
+
+  <mat-autocomplete
+    #auto="matAutocomplete"
+    [displayWith]="displaySubject"
+    (optionSelected)="selectSuggestion($event)"
+  >
+    <mat-option *ngFor="let subject of filteredSubjects$ | async" [value]="subject">
+      {{ subject.name }}
+    </mat-option>
+  </mat-autocomplete>
+
+  <p class="hint">Pick an existing subject or type a new name and press Enter / Add.</p>
+</div>

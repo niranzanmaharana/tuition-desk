@@ -1,0 +1,275 @@
+<div class="et-form-page">
+  <div class="et-form-page__frame et-form-page__frame--wide">
+    <header class="et-form-page__hero">
+      <div>
+        <a [routerLink]="backLink" class="et-form-page__back">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          {{ backLabel }}
+        </a>
+        <h2>{{ batchMode ? 'Enroll students into batch' : 'Bulk enroll students' }}</h2>
+        <p class="et-form-page__lede" *ngIf="batchMode && lockedBatch">
+          Move registered students into
+          <strong>{{ lockedBatch.name }}</strong>
+          <ng-container *ngIf="lockedBatch.courseName"> ({{ lockedBatch.courseName }})</ng-container>,
+          set the join date, then enroll.
+        </p>
+        <p class="et-form-page__lede" *ngIf="!batchMode">
+          Enroll the selected students into the same course and batch with one join date.
+        </p>
+      </div>
+    </header>
+
+  <div *ngIf="bootstrapping" class="muted banner">Loading...</div>
+
+  <div class="et-form-shell" *ngIf="!bootstrapping && !result">
+    <!-- Batch mode: dual-pane transfer -->
+    <section class="transfer" *ngIf="batchMode">
+      <div
+        class="transfer-pane"
+        [class.is-drop-target]="dragOverPane === 'available'"
+        (dragover)="onDragOver('available', $event)"
+        (dragleave)="onDragLeave('available')"
+        (drop)="onDrop('available', $event)"
+      >
+        <div class="transfer-pane__head">
+          <h3>Available</h3>
+          <span class="count">{{ availableStudents().length }}</span>
+        </div>
+        <p class="hint empty" *ngIf="unenrolledPool.length === 0">
+          No students awaiting enrollment.
+          <a routerLink="/students/new">Register a student</a>
+        </p>
+        <p class="hint empty" *ngIf="unenrolledPool.length && availableStudents().length === 0">
+          All available students are in the batch list.
+        </p>
+        <ul class="transfer-list" *ngIf="availableStudents().length">
+          <li
+            *ngFor="let student of availableStudents()"
+            class="transfer-item"
+            [class.is-active]="isHighlighted('available', student.id)"
+            draggable="true"
+            (click)="toggleHighlight('available', student, $event)"
+            (dragstart)="onDragStart('available', student, $event)"
+          >
+            <i class="fa-solid fa-grip-vertical grip" aria-hidden="true"></i>
+            <span class="name">
+              {{ student.fullName }}
+              <span class="muted" *ngIf="student.classGrade"> · {{ student.classGrade }}</span>
+            </span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="transfer-actions" aria-label="Move students">
+        <button
+          type="button"
+          class="transfer-btn"
+          title="Move all to batch"
+          [disabled]="!availableStudents().length"
+          (click)="moveAllToBatch()"
+        >
+          <i class="fa-solid fa-angles-right" aria-hidden="true"></i>
+        </button>
+        <button
+          type="button"
+          class="transfer-btn"
+          title="Move selected to batch"
+          [disabled]="!highlightedAvailable.size"
+          (click)="moveHighlightedToBatch()"
+        >
+          <i class="fa-solid fa-angle-right" aria-hidden="true"></i>
+        </button>
+        <button
+          type="button"
+          class="transfer-btn"
+          title="Move selected back"
+          [disabled]="!highlightedBatch.size"
+          (click)="moveHighlightedToAvailable()"
+        >
+          <i class="fa-solid fa-angle-left" aria-hidden="true"></i>
+        </button>
+        <button
+          type="button"
+          class="transfer-btn"
+          title="Move all back"
+          [disabled]="!selectedStudents.length"
+          (click)="moveAllToAvailable()"
+        >
+          <i class="fa-solid fa-angles-left" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div
+        class="transfer-pane transfer-pane--batch"
+        [class.is-drop-target]="dragOverPane === 'batch'"
+        (dragover)="onDragOver('batch', $event)"
+        (dragleave)="onDragLeave('batch')"
+        (drop)="onDrop('batch', $event)"
+      >
+        <div class="transfer-pane__head">
+          <h3>In batch</h3>
+          <span class="count">{{ selectedStudents.length }}</span>
+        </div>
+        <p class="hint empty" *ngIf="!selectedStudents.length">
+          Drop or move students here to enroll them.
+        </p>
+        <ul class="transfer-list" *ngIf="selectedStudents.length">
+          <li
+            *ngFor="let student of selectedStudents"
+            class="transfer-item"
+            [class.is-active]="isHighlighted('batch', student.id)"
+            draggable="true"
+            (click)="toggleHighlight('batch', student, $event)"
+            (dragstart)="onDragStart('batch', student, $event)"
+          >
+            <i class="fa-solid fa-grip-vertical grip" aria-hidden="true"></i>
+            <span class="name">
+              {{ student.fullName }}
+              <span class="muted" *ngIf="student.classGrade"> · {{ student.classGrade }}</span>
+            </span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Student-list mode: compact selected chips -->
+    <section class="panel" *ngIf="!batchMode">
+      <div class="panel__header">
+        <h3>Students to enroll ({{ selectedStudents.length }})</h3>
+      </div>
+      <ul class="chip-list" *ngIf="selectedStudents.length">
+        <li *ngFor="let student of selectedStudents">
+          <span>
+            {{ student.fullName }}
+            <span class="muted" *ngIf="student.classGrade"> · {{ student.classGrade }}</span>
+          </span>
+          <button type="button" class="btn-link" (click)="removeSelected(student.id!)">Remove</button>
+        </li>
+      </ul>
+      <p class="hint" *ngIf="!selectedStudents.length">No students selected.</p>
+    </section>
+
+    <form class="enroll-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+      <ng-container *ngIf="!batchMode">
+        <div class="form-row form-row--aligned">
+          <div class="form-group">
+            <label for="bulkCourseId">Course *</label>
+            <select id="bulkCourseId" formControlName="courseId" class="form-control">
+              <option value="">Select course</option>
+              <option *ngFor="let course of courses" [value]="course.id">
+                {{ course.code ? course.code + ' — ' : '' }}{{ course.name }}
+              </option>
+            </select>
+            <div class="field-meta">
+              <span class="hint" *ngIf="selectedCourseFeeLabel()">Fee: {{ selectedCourseFeeLabel() }}</span>
+              <span class="error" *ngIf="submitted && form.get('courseId')?.errors?.['required']">
+                Course is required
+              </span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="bulkBatchId">Batch *</label>
+            <select id="bulkBatchId" formControlName="batchId" class="form-control">
+              <option value="">Select batch</option>
+              <option *ngFor="let batch of batches" [value]="batch.id">
+                {{ batch.code ? batch.code + ' — ' : '' }}{{ batch.name }}
+                <ng-container *ngIf="batch.schedule"> — {{ batch.schedule | etSchedule }}</ng-container>
+              </option>
+            </select>
+            <div class="field-meta">
+              <span class="hint" *ngIf="form.get('courseId')?.value && batches.length === 0">
+                No active batches for this course.
+              </span>
+              <span class="error" *ngIf="submitted && form.get('batchId')?.errors?.['required']">
+                Batch is required
+              </span>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+      <div class="details-row" *ngIf="batchMode && lockedBatch">
+        <div class="form-group locked">
+          <label>Course / Batch</label>
+          <p class="locked-value">
+            {{ lockedBatch.courseName || 'Course' }}
+            ·
+            {{ lockedBatch.name }}
+          </p>
+        </div>
+        <div class="form-group">
+          <label for="bulkEnrolledDate">Enrolled date *</label>
+          <app-date-input
+            id="bulkEnrolledDate"
+            formControlName="enrolledDate"
+            [max]="maxEnrolledDate"
+          ></app-date-input>
+          <div *ngIf="submitted && form.get('enrolledDate')?.errors?.['required']" class="error">
+            Enrolled date is required
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group" *ngIf="!batchMode">
+        <label for="bulkEnrolledDateList">Enrolled date *</label>
+        <app-date-input
+          id="bulkEnrolledDateList"
+          formControlName="enrolledDate"
+          [max]="maxEnrolledDate"
+        ></app-date-input>
+        <div *ngIf="submitted && form.get('enrolledDate')?.errors?.['required']" class="error">
+          Enrolled date is required
+        </div>
+      </div>
+
+      <div class="et-form-footer">
+        <button type="submit" class="btn-primary" [disabled]="loading || selectedStudents.length === 0">
+          <i
+            class="fa-solid"
+            [class.fa-spinner]="loading"
+            [class.fa-spin]="loading"
+            [class.fa-user-check]="!loading"
+            aria-hidden="true"
+          ></i>
+          {{ loading ? 'Enrolling...' : ('Enroll ' + selectedStudents.length + ' student' + (selectedStudents.length === 1 ? '' : 's')) }}
+        </button>
+        <a [routerLink]="backLink" class="btn-cancel">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+
+  <section class="et-form-shell result-panel" *ngIf="result">
+    <div class="et-form-section__head">
+      <h3>Enrollment result</h3>
+    </div>
+    <p class="success-line" *ngIf="result.enrolled.length">
+      Enrolled {{ result.enrolled.length }} student{{ result.enrolled.length === 1 ? '' : 's' }}.
+    </p>
+    <ul class="result-list" *ngIf="result.enrolled.length">
+      <li *ngFor="let row of result.enrolled">
+        {{ row.studentName }}
+        <span class="muted" *ngIf="row.rollNumber != null"> · Roll #{{ row.rollNumber }}</span>
+      </li>
+    </ul>
+    <ul class="result-list failures" *ngIf="result.failures.length">
+      <li *ngFor="let fail of result.failures">
+        {{ fail.studentName || ('Student #' + fail.studentId) }} — {{ fail.message }}
+      </li>
+    </ul>
+    <div class="et-form-footer">
+      <a [routerLink]="backLink" class="btn-primary">{{ backLabel }}</a>
+      <button
+        type="button"
+        class="btn-secondary"
+        *ngIf="selectedStudents.length"
+        (click)="result = null"
+      >
+        Enroll remaining ({{ selectedStudents.length }})
+      </button>
+    </div>
+  </section>
+  </div>
+</div>

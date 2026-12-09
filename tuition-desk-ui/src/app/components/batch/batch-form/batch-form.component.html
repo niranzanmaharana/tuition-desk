@@ -1,0 +1,105 @@
+<div class="et-form-page">
+  <div class="et-form-page__frame">
+    <header class="et-form-page__hero">
+      <div>
+        <a routerLink="/batches" class="et-form-page__back">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Batches
+        </a>
+        <h2>{{ isEdit ? 'Edit batch' : 'Add batch' }}</h2>
+        <p class="et-form-page__lede">
+          {{ isEdit ? 'Update schedule, capacity, and course assignment.' : 'Create a batch under an active course.' }}
+        </p>
+      </div>
+    </header>
+
+    <form class="et-form-shell" [formGroup]="batchForm" (ngSubmit)="onSubmit()">
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Batch details</h3>
+          <p>Course, name, and schedule for this batch.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="courseId">Course *</label>
+          <select id="courseId" formControlName="courseId" class="form-control">
+            <option value="">Select course</option>
+            <option *ngFor="let course of courses" [value]="course.id">
+              {{ course.name }}
+              ({{ course.feeAmount | currency:'INR':'symbol':'1.0-2' }}/{{ course.feeType === 'YEARLY' ? 'year' : 'month' }})
+            </option>
+          </select>
+          <div *ngIf="submitted && batchForm.get('courseId')?.errors?.['required']" class="error">
+            Course is required
+          </div>
+          <p class="form-hint" *ngIf="!courses.length">
+            No active courses available. <a routerLink="/courses/new">Create a course</a> first.
+          </p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="name">Batch name *</label>
+            <input id="name" type="text" formControlName="name" class="form-control" placeholder="e.g. Evening batch">
+            <div *ngIf="submitted && batchForm.get('name')?.errors?.['required']" class="error">
+              Batch name is required
+            </div>
+          </div>
+          <div class="form-group" *ngIf="isEdit">
+            <label for="code">Batch code</label>
+            <input id="code" type="text" formControlName="code" class="form-control" readonly>
+            <span class="field-note">Assigned automatically when the batch is created.</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="schedule">Schedule</label>
+          <app-schedule-input id="schedule" formControlName="schedule"></app-schedule-input>
+        </div>
+      </section>
+
+      <section class="et-form-section">
+        <div class="et-form-section__head">
+          <h3>Timing & capacity</h3>
+          <p>When the batch runs and how many seats it has.</p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="startDate">Start date</label>
+            <app-date-input id="startDate" formControlName="startDate"></app-date-input>
+          </div>
+          <div class="form-group">
+            <label for="endDate">End date</label>
+            <app-date-input id="endDate" formControlName="endDate"></app-date-input>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="capacity">Capacity</label>
+            <input id="capacity" type="number" formControlName="capacity" class="form-control" min="1" placeholder="Optional">
+          </div>
+          <div class="form-group">
+            <label for="status">Status</label>
+            <select id="status" formControlName="status" class="form-control">
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <div class="et-form-footer">
+        <button type="submit" class="btn-primary" [disabled]="loading || !courses.length">
+          <i class="fa-solid" [class.fa-spinner]="loading" [class.fa-spin]="loading" [class.fa-floppy-disk]="!loading" aria-hidden="true"></i>
+          {{ loading ? 'Saving...' : (isEdit ? 'Save changes' : 'Create batch') }}
+        </button>
+        <a routerLink="/batches" class="btn-cancel">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,137 @@
+.student-detail-container {
+  background: var(--et-surface);
+  border: 1px solid var(--et-line);
+  border-radius: var(--et-radius);
+  padding: clamp(1.2rem, 3vw, 2rem);
+  box-shadow: var(--et-shadow);
+  backdrop-filter: blur(14px);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.85rem;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.header h2 {
+  margin: 0;
+  font-family: var(--et-font-display);
+  font-size: var(--et-page-title-size);
+  font-weight: var(--et-page-title-weight);
+  letter-spacing: -0.02em;
+  color: var(--et-ink);
+}
+
+.student-info {
+  margin-bottom: 2rem;
+}
+
+.student-info__title {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.student-info__title h3 {
+  margin: 0;
+}
+
+.student-info h3,
+.payments-section h3 {
+  color: var(--et-ink);
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--et-radius);
+  background: var(--et-surface);
+  border: 1px solid var(--et-line);
+}
+
+.info-item label {
+  font-weight: 600;
+  color: var(--et-muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.info-item span {
+  color: var(--et-ink);
+  font-weight: 500;
+}
+
+.payments-section {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--et-line);
+}
+
+.payments-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border-radius: var(--et-radius);
+  border: 1px solid var(--et-line);
+  background: var(--et-surface);
+}
+
+.payments-table th,
+.payments-table td {
+  padding: var(--et-table-cell-pad-y) var(--et-table-cell-pad-x);
+  text-align: left;
+  border-bottom: 1px solid var(--et-line);
+}
+
+.payments-table th {
+  background: var(--et-surface-2);
+  font-size: 0.75rem;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  color: var(--et-muted);
+}
+
+.payments-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.payments-table tbody tr:hover {
+  background: var(--et-table-hover);
+}
+
+.empty-state {
+  text-align: center;
+  padding: 2rem;
+  color: var(--et-muted);
+}
+
+@media (max-width: 800px) {
+  .payments-table {
+    display: block;
+    overflow-x: auto;
+  }
+}

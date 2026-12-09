@@ -1,0 +1,79 @@
+<div class="detail-page">
+  <div *ngIf="loading" class="loading">Loading payment...</div>
+
+  <ng-container *ngIf="!loading && payment">
+    <div class="header">
+      <div>
+        <h2>Payment {{ payment.receiptNumber || ('#' + payment.id) }}</h2>
+        <p class="lede">Fee payment details</p>
+      </div>
+      <div class="header-actions">
+        <a
+          *ngIf="payment.deletable && auth.canWriteFeature(auth.features.FEATURE_FEE_EDIT)"
+          class="btn-primary"
+          [routerLink]="['/fees', payment.id, 'edit']"
+        >
+          <i class="fa-solid fa-pen" aria-hidden="true"></i>
+          Edit
+        </a>
+        <button
+          *ngIf="auth.hasFeature(auth.features.FEATURE_FEE_RECEIPT)"
+          type="button"
+          class="btn-secondary"
+          (click)="downloadReceipt()"
+          [disabled]="downloading"
+        >
+          <i class="fa-solid" [class.fa-spinner]="downloading" [class.fa-spin]="downloading" [class.fa-download]="!downloading" aria-hidden="true"></i>
+          {{ downloading ? 'Downloading…' : 'Download receipt' }}
+        </button>
+        <a *ngIf="payment.studentId" [routerLink]="['/students', payment.studentId]" class="btn-secondary">
+          <i class="fa-solid fa-user" aria-hidden="true"></i>
+          Student
+        </a>
+        <a routerLink="/fees" class="btn-secondary">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Back
+        </a>
+      </div>
+    </div>
+
+    <section class="detail-section">
+      <h3>Receipt details</h3>
+      <div class="info-grid">
+        <div class="info-item">
+          <label>Receipt #</label>
+          <span>{{ payment.receiptNumber || '—' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Student</label>
+          <span>
+            <a *ngIf="payment.studentId" [routerLink]="['/students', payment.studentId]">
+              {{ payment.studentName }}
+            </a>
+            <ng-container *ngIf="!payment.studentId">{{ payment.studentName || '—' }}</ng-container>
+          </span>
+        </div>
+        <div class="info-item">
+          <label>Payment date</label>
+          <span>{{ (payment.paymentDate | etDate) || '—' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Month</label>
+          <span>{{ payment.paymentMonth || '—' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Amount</label>
+          <span>{{ payment.amountPaid | currency:'INR':'symbol':'1.2-2' }}</span>
+        </div>
+        <div class="info-item">
+          <label>Method</label>
+          <span>{{ payment.paymentMethod || '—' }}</span>
+        </div>
+        <div class="info-item" *ngIf="payment.notes">
+          <label>Notes</label>
+          <span>{{ payment.notes }}</span>
+        </div>
+      </div>
+    </section>
+  </ng-container>
+</div>

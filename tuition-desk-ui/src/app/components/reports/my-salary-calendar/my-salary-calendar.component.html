@@ -1,0 +1,153 @@
+<div class="my-salary">
+  <div class="my-salary__header">
+    <div>
+      <h2>My salary</h2>
+      <p class="lede">Month-by-month view of your salary for the selected year.</p>
+    </div>
+    <div class="my-salary__header-actions">
+      <button type="button" class="btn-secondary" (click)="reload()" [disabled]="loading">
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+        Refresh
+      </button>
+    </div>
+  </div>
+
+  <div class="cal-yearbar" aria-label="Select year">
+    <button
+      type="button"
+      class="cal-yearbar__step"
+      title="Previous year"
+      [disabled]="!canShiftYear(-1) || loading"
+      (click)="shiftYear(-1)"
+    >
+      <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+    </button>
+    <div class="cal-yearbar__label">
+      <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+      <span>{{ year }}</span>
+    </div>
+    <button
+      type="button"
+      class="cal-yearbar__step"
+      title="Next year"
+      [disabled]="!canShiftYear(1) || loading"
+      (click)="shiftYear(1)"
+    >
+      <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <div *ngIf="loading" class="loading">Loading your salary…</div>
+
+  <ng-container *ngIf="!loading && report">
+    <div class="cal-summary">
+      <div class="cal-summary__item">
+        <span>Monthly salary</span>
+        <strong>
+          {{
+            report.monthlySalary != null
+              ? (report.monthlySalary | currency: 'INR' : 'symbol' : '1.0-0')
+              : '—'
+          }}
+        </strong>
+      </div>
+      <div class="cal-summary__item">
+        <span>Join date</span>
+        <strong>{{ formatJoinDate() }}</strong>
+      </div>
+      <div class="cal-summary__item">
+        <span>Salary from</span>
+        <strong>{{ formatMonthYear(report.salaryStartMonth) }}</strong>
+      </div>
+    </div>
+
+    <div class="cal-legend">
+      <span><i class="swatch paid"></i> Paid ({{ paidCount }})</span>
+      <span><i class="swatch partial"></i> Partial ({{ partialCount }})</span>
+      <span><i class="swatch pending"></i> Pending ({{ pendingCount }})</span>
+      <span><i class="swatch na"></i> Before join</span>
+    </div>
+
+    <div class="cal-grid" role="list" [attr.aria-label]="'Salary months for ' + year">
+      <button
+        type="button"
+        class="cal-month"
+        *ngFor="let cell of cells"
+        role="listitem"
+        [class.is-paid]="cell.status === 'PAID'"
+        [class.is-partial]="cell.status === 'PARTIAL'"
+        [class.is-pending]="cell.status === 'PENDING'"
+        [class.is-na]="cell.status === 'NA'"
+        [class.is-join]="cell.joinMonth"
+        [class.is-selected]="selectedCell?.month === cell.month"
+        [disabled]="cell.status === 'NA'"
+        [attr.aria-label]="formatMonthYear(cell.month) + ': ' + statusLabel(cell.status)"
+        (click)="openMonth(cell)"
+      >
+        <span class="cal-month__name">{{ cell.monthLabel }}</span>
+        <span class="cal-month__year">{{ year }}</span>
+        <span class="cal-month__status">{{ statusLabel(cell.status) }}</span>
+        <span
+          class="cal-month__amount"
+          *ngIf="cell.status === 'PAID' || cell.status === 'PARTIAL'"
+        >
+          {{ cell.amountPaid | currency: 'INR' : 'symbol' : '1.0-0' }}
+        </span>
+        <span class="cal-month__join" *ngIf="cell.joinMonth" title="Join month">J</span>
+      </button>
+    </div>
+
+    <p class="cal-spill" *ngIf="report.outsideYearMonths?.length">
+      Also paid outside {{ year }}:
+      <ng-container *ngFor="let m of report.outsideYearMonths; let last = last">
+        {{ formatMonthYear(m) }}<ng-container *ngIf="!last">, </ng-container>
+      </ng-container>
+      <ng-container *ngIf="report.outsideYearAmount != null">
+        ({{ report.outsideYearAmount | currency: 'INR' : 'symbol' : '1.0-0' }})
+      </ng-container>
+    </p>
+  </ng-container>
+
+  <div *ngIf="!loading && !report" class="empty-state">
+    <p>No salary record to show for your account.</p>
+  </div>
+
+  <div class="cal-detail-overlay" *ngIf="selectedCell" (click)="closeMonth()">
+    <div
+      class="cal-detail"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="mySalaryMonthTitle"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="cal-detail__header">
+        <div>
+          <h3 id="mySalaryMonthTitle">{{ formatMonthYear(selectedCell.month) }}</h3>
+          <p class="cal-detail__sub">{{ statusLabel(selectedCell.status) }}</p>
+        </div>
+        <button type="button" class="cal-detail__close" aria-label="Close" (click)="closeMonth()">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="cal-detail__list">
+        <div class="cal-detail__row">
+          <span>Status</span>
+          <strong>{{ statusLabel(selectedCell.status) }}</strong>
+        </div>
+        <div class="cal-detail__row" *ngIf="selectedCell.amountPaid != null && selectedCell.status !== 'PENDING'">
+          <span>Amount received</span>
+          <strong>{{ selectedCell.amountPaid | currency: 'INR' : 'symbol' : '1.2-2' }}</strong>
+        </div>
+        <div class="cal-detail__row" *ngIf="report?.monthlySalary != null">
+          <span>Monthly salary</span>
+          <strong>{{ report!.monthlySalary | currency: 'INR' : 'symbol' : '1.2-2' }}</strong>
+        </div>
+      </div>
+
+      <div class="cal-detail__actions">
+        <button type="button" class="btn-cancel" (click)="closeMonth()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>

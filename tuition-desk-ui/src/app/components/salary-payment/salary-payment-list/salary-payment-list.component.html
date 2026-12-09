@@ -1,0 +1,137 @@
+<div class="payment-list-container">
+  <div class="header">
+    <div>
+      <h2>Salary payments</h2>
+      <p class="lede">Record and review staff salary payments by month.</p>
+    </div>
+    <a
+      *ngIf="auth.canWriteFeature(auth.features.FEATURE_SALARY_RECORD)"
+      routerLink="/salaries/new"
+      class="btn-primary"
+    >
+      <i class="fa-solid fa-plus" aria-hidden="true"></i>
+      Record salary
+    </a>
+  </div>
+
+  <div *ngIf="loading && payments.length === 0" class="loading">Loading salary payments...</div>
+
+  <ng-container *ngIf="!loading || payments.length">
+    <div class="list-meta">
+      <div class="list-meta__actions">
+        <app-page-size-select id="salaryPageSize" [value]="pageSize" (valueChange)="onPageSizeChange($event)"></app-page-size-select>
+      </div>
+    </div>
+
+    <app-floating-filter-panel
+      [active]="hasActiveListFilters()"
+      (apply)="applyFilters()"
+      (clear)="clearFilters()"
+    >
+      <div class="list-filters__grid" [formGroup]="filterForm">
+        <div class="list-filters__field">
+          <label for="salaryStaffName">Staff</label>
+          <input id="salaryStaffName" type="text" class="form-control form-control--sm" formControlName="staffName" placeholder="Staff name">
+        </div>
+        <div class="list-filters__field">
+          <label for="referenceNumber">Reference</label>
+          <input id="referenceNumber" type="text" class="form-control form-control--sm" formControlName="referenceNumber" placeholder="Reference number">
+        </div>
+        <div class="list-filters__field">
+          <label for="paymentMonth">Month</label>
+          <app-month-input id="paymentMonth" formControlName="paymentMonth" placeholder="Select month" size="sm"></app-month-input>
+        </div>
+        <div class="list-filters__field">
+          <label for="paidFrom">Paid from</label>
+          <app-date-input id="paidFrom" formControlName="paidFrom" size="sm"></app-date-input>
+        </div>
+        <div class="list-filters__field">
+          <label for="paidTo">Paid to</label>
+          <app-date-input id="paidTo" formControlName="paidTo" size="sm"></app-date-input>
+        </div>
+      </div>
+    </app-floating-filter-panel>
+
+    <app-data-grid
+      #grid
+      [rows]="payments"
+      [columns]="columns"
+      [hasMore]="hasMore"
+      [loadingMore]="loadingMore"
+      [loading]="loading"
+      [showingLabel]="
+        'Showing ' +
+        (columnFiltered ? visibleCount : payments.length) +
+        ' of ' +
+        totalElements +
+        ' total' +
+        (columnFiltered ? ' (column filtered)' : '')
+      "
+      emptyMessage="No salary payments match the current filters."
+      (loadMore)="loadMore()"
+      (viewChange)="onGridViewChange($event)"
+    >
+      <ng-template etGridCell="staffUserName" let-row>
+        <a class="entity-link" [routerLink]="['/salaries', row.id]">{{ row.staffUserName }}</a>
+      </ng-template>
+
+      <ng-template etGridCell="amountPaid" let-row>
+        {{ row.amountPaid | currency:'INR':'symbol':'1.2-2' }}
+      </ng-template>
+
+      <ng-template etGridCell="paymentMethod" let-row>
+        {{ methodLabel(row.paymentMethod) }}
+      </ng-template>
+
+      <ng-template etGridCell="referenceNumber" let-row>
+        {{ row.referenceNumber || '—' }}
+      </ng-template>
+
+      <ng-template etGridContextMenu let-row>
+        <a class="et-grid__ctx-item" role="menuitem" [routerLink]="['/salaries', row.id]">
+          <i class="fa-solid fa-eye" aria-hidden="true"></i>
+          <span>View</span>
+        </a>
+        <a
+          *ngIf="row.deletable && auth.canWriteFeature(auth.features.FEATURE_SALARY_EDIT)"
+          class="et-grid__ctx-item"
+          role="menuitem"
+          [routerLink]="['/salaries', row.id, 'edit']"
+        >
+          <i class="fa-solid fa-pen" aria-hidden="true"></i>
+          <span>Edit</span>
+        </a>
+        <a
+          *ngIf="row.staffUserId && auth.hasFeature(auth.features.FEATURE_STAFF_USERS)"
+          class="et-grid__ctx-item"
+          role="menuitem"
+          [routerLink]="['/users', row.staffUserId, 'edit']"
+        >
+          <i class="fa-solid fa-user" aria-hidden="true"></i>
+          <span>Staff</span>
+        </a>
+        <button
+          *ngIf="auth.canWriteFeature(auth.features.FEATURE_SALARY_EDIT)"
+          type="button"
+          class="et-grid__ctx-item et-grid__ctx-item--danger"
+          role="menuitem"
+          [disabled]="!row.deletable"
+          [title]="row.deletable
+            ? 'Delete latest payment month'
+            : 'Only the latest payment month can be deleted'"
+          (click)="deletePayment(row)"
+        >
+          <i class="fa-solid fa-trash" aria-hidden="true"></i>
+          <span>Delete</span>
+        </button>
+      </ng-template>
+
+      <a
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_SALARY_RECORD)"
+        etGridEmpty
+        routerLink="/salaries/new"
+        class="btn-primary"
+      >Record salary</a>
+    </app-data-grid>
+  </ng-container>
+</div>

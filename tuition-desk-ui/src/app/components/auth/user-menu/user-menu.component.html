@@ -1,0 +1,79 @@
+<ng-container *ngIf="session$ | async as session">
+  <div class="user-menu">
+    <button
+      type="button"
+      class="avatar-btn"
+      [class.open]="open"
+      (click)="toggle()"
+      [attr.aria-expanded]="open"
+      aria-haspopup="menu"
+      aria-label="Account menu"
+    >
+      <span class="avatar-ring">
+        <span class="avatar-face" [class.has-photo]="!!photoUrl(session)" aria-hidden="true">
+          <ng-container *ngIf="photoUrl(session) as src; else faceFallback">
+            <img [src]="src" alt="" />
+          </ng-container>
+          <ng-template #faceFallback>
+            <i class="fa-solid fa-user"></i>
+          </ng-template>
+        </span>
+      </span>
+      <span class="chevron" aria-hidden="true">
+        <i class="fa-solid fa-chevron-down"></i>
+      </span>
+    </button>
+
+    <div class="menu-panel" *ngIf="open" role="menu">
+      <div class="menu-header">
+        <div class="header-avatar" [class.has-photo]="!!photoUrl(session)" aria-hidden="true">
+          <ng-container *ngIf="photoUrl(session) as src; else headerFallback">
+            <img [src]="src" alt="" />
+          </ng-container>
+          <ng-template #headerFallback>
+            <i class="fa-solid fa-user"></i>
+          </ng-template>
+        </div>
+        <p class="header-name">{{ displayName(session) }}</p>
+      </div>
+
+      <div class="menu-divider"></div>
+
+      <button type="button" class="menu-item" role="menuitem" (click)="goToProfile()">
+        <span class="item-icon" aria-hidden="true">
+          <i class="fa-solid fa-id-card"></i>
+        </span>
+        <span>Update profile</span>
+      </button>
+
+      <button
+        *ngIf="session.role === 'ORG_ADMIN'"
+        type="button"
+        class="menu-item"
+        role="menuitem"
+        (click)="goToInstitute()"
+      >
+        <span class="item-icon" aria-hidden="true">
+          <i class="fa-solid fa-building"></i>
+        </span>
+        <span>Institute settings</span>
+      </button>
+
+      <button type="button" class="menu-item" role="menuitem" (click)="goToChangePassword()">
+        <span class="item-icon" aria-hidden="true">
+          <i class="fa-solid fa-key"></i>
+        </span>
+        <span>Change password</span>
+      </button>
+
+      <div class="menu-divider"></div>
+
+      <button type="button" class="menu-item danger" role="menuitem" (click)="logout()">
+        <span class="item-icon" aria-hidden="true">
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </span>
+        <span>Logout</span>
+      </button>
+    </div>
+  </div>
+</ng-container>

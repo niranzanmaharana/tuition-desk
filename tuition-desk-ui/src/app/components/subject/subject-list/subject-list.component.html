@@ -1,0 +1,139 @@
+<div class="panel-container">
+  <div class="header">
+    <div>
+      <h2>Subjects</h2>
+      <p class="lede">
+        Subjects are shared across courses. Add them here, or create them while editing a course via autocomplete.
+      </p>
+    </div>
+    <button
+      *ngIf="auth.canWriteFeature(auth.features.FEATURE_SUBJECTS)"
+      type="button"
+      class="btn-primary"
+      (click)="openAddModal()"
+    >
+      <i class="fa-solid fa-plus" aria-hidden="true"></i>
+      Add subject
+    </button>
+  </div>
+
+  <div *ngIf="loading && subjects.length === 0" class="loading">Loading subjects...</div>
+
+  <ng-container *ngIf="!loading || subjects.length">
+  <div class="list-meta">
+    <div class="list-meta__actions">
+      <app-page-size-select id="subjectPageSize" [value]="pageSize" (valueChange)="onPageSizeChange($event)"></app-page-size-select>
+    </div>
+  </div>
+
+  <app-floating-filter-panel
+    [active]="hasActiveListFilters()"
+    (apply)="applyFilters()"
+    (clear)="clearFilters()"
+  >
+    <div class="list-filters__grid" [formGroup]="filterForm">
+      <div class="list-filters__field">
+        <label for="subjectFilterName">Name</label>
+        <input id="subjectFilterName" type="text" class="form-control form-control--sm" formControlName="name" placeholder="Search name">
+      </div>
+    </div>
+    <label floatFilterExtra class="list-filters__check et-check" [formGroup]="filterForm">
+      <input class="et-check__input" type="checkbox" formControlName="includeInactive" />
+      <span class="et-check__box" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+      <span>Include deactivated</span>
+    </label>
+  </app-floating-filter-panel>
+
+  <app-data-grid
+    #grid
+    [rows]="subjects"
+    [columns]="columns"
+    [hasMore]="hasMore"
+    [loadingMore]="loadingMore"
+    [loading]="loading"
+    [showingLabel]="
+      'Showing ' +
+      (columnFiltered ? visibleCount : subjects.length) +
+      ' of ' +
+      totalElements +
+      ' total' +
+      (columnFiltered ? ' (column filtered)' : '')
+    "
+    emptyMessage="No subjects match the current filters."
+    (loadMore)="loadMore()"
+    (viewChange)="onGridViewChange($event)"
+  >
+    <ng-template etGridCell="name" let-row>
+      <a class="entity-link" [routerLink]="['/subjects', row.id]"><strong>{{ row.name }}</strong></a>
+    </ng-template>
+
+    <ng-template etGridCell="status" let-row>
+      <span [class]="'status-badge ' + (row.status === 'ACTIVE' ? 'active' : 'inactive')">
+        {{ row.status }}
+      </span>
+    </ng-template>
+
+    <ng-template etGridContextMenu let-row>
+      <a class="et-grid__ctx-item" role="menuitem" [routerLink]="['/subjects', row.id]">
+        <i class="fa-solid fa-eye" aria-hidden="true"></i>
+        <span>View</span>
+      </a>
+      <button
+        *ngIf="auth.canWriteFeature(auth.features.FEATURE_SUBJECTS) && row.status === 'ACTIVE'"
+        type="button"
+        class="et-grid__ctx-item et-grid__ctx-item--danger"
+        role="menuitem"
+        (click)="deactivateSubject(row.id!)"
+      >
+        <i class="fa-solid fa-ban" aria-hidden="true"></i>
+        <span>Deactivate</span>
+      </button>
+    </ng-template>
+  </app-data-grid>
+  </ng-container>
+</div>
+
+<div class="et-modal-overlay" *ngIf="addModalOpen" (click)="closeAddModal()">
+  <div
+    class="et-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="add-subject-title"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="et-modal__header">
+      <div>
+        <h3 id="add-subject-title">Add subject</h3>
+        <p class="et-modal__sub">Enter a subject name to create or reuse an existing one.</p>
+      </div>
+      <button type="button" class="et-modal__close" aria-label="Close" (click)="closeAddModal()" [disabled]="saving">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <form class="et-modal__body" [formGroup]="subjectForm" (ngSubmit)="addSubject()">
+      <div class="form-group">
+        <label for="subjectName">Subject name *</label>
+        <input
+          id="subjectName"
+          type="text"
+          class="form-control"
+          formControlName="name"
+          placeholder="e.g. Mathematics"
+          autocomplete="off"
+        />
+        <div *ngIf="subjectForm.get('name')?.touched && subjectForm.get('name')?.invalid" class="error">
+          Subject name is required
+        </div>
+      </div>
+
+      <div class="et-modal__actions">
+        <button type="submit" class="btn-primary" [disabled]="saving">
+          <i class="fa-solid" [class.fa-spinner]="saving" [class.fa-spin]="saving" [class.fa-plus]="!saving" aria-hidden="true"></i>
+          {{ saving ? 'Saving…' : 'Add subject' }}
+        </button>
+        <button type="button" class="btn-cancel" (click)="closeAddModal()" [disabled]="saving">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>

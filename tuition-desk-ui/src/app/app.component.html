@@ -1,0 +1,129 @@
+<div
+  class="app-shell"
+  [class.is-login]="!(auth.session$ | async)"
+  [class.sidebar-collapsed]="sidebarCollapsed"
+  [class.sidebar-open]="sidebarOpen"
+>
+  <ng-container *ngIf="auth.session$ | async as session; else loginShell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="sidebar-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <img *ngIf="auth.logoUrl$ | async as logoUrl; else defaultBrandIcon" [src]="logoUrl" alt="" />
+          <ng-template #defaultBrandIcon>
+            <i class="fa-solid fa-graduation-cap"></i>
+          </ng-template>
+        </span>
+        <div class="brand-text">
+          <strong>{{ session.tenantName || title }}</strong>
+          <span *ngIf="session.tenantName && session.tenantName !== title">{{ title }}</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ng-container *ngFor="let entry of visibleNavEntries(session.role)">
+          <!-- Direct link -->
+          <a
+            *ngIf="!entry.children?.length"
+            [routerLink]="entry.path"
+            [class.active]="isNavActive(entry)"
+            (click)="closeMobileSidebar()"
+          >
+            <i class="fa-solid" [ngClass]="entry.icon" aria-hidden="true"></i>
+            <span>{{ entry.label }}</span>
+          </a>
+
+          <!-- Collapsible submenu -->
+          <div class="nav-menu" *ngIf="entry.children?.length" [class.open]="isMenuOpen(entry.id)">
+            <button
+              type="button"
+              class="nav-menu__toggle"
+              [class.active]="isMenuActive(entry)"
+              [attr.aria-expanded]="isMenuOpen(entry.id)"
+              [attr.aria-controls]="'nav-submenu-' + entry.id"
+              (click)="toggleMenu(entry.id, $event)"
+            >
+              <i class="fa-solid" [ngClass]="entry.icon" aria-hidden="true"></i>
+              <span>{{ entry.label }}</span>
+              <i
+                class="fa-solid fa-chevron-down nav-menu__chevron"
+                aria-hidden="true"
+              ></i>
+            </button>
+
+            <div
+              class="nav-submenu"
+              [id]="'nav-submenu-' + entry.id"
+              *ngIf="isMenuOpen(entry.id)"
+            >
+              <a
+                *ngFor="let item of entry.children"
+                [routerLink]="item.path"
+                [class.active]="isNavActive(item)"
+                (click)="closeMobileSidebar()"
+              >
+                <i class="fa-solid" [ngClass]="item.icon" aria-hidden="true"></i>
+                <span>{{ item.label }}</span>
+              </a>
+            </div>
+          </div>
+        </ng-container>
+      </nav>
+    </aside>
+
+    <div class="sidebar-backdrop" *ngIf="sidebarOpen" (click)="closeMobileSidebar()" aria-hidden="true"></div>
+
+    <div class="shell-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn" (click)="toggleSidebar()" aria-label="Toggle sidebar">
+            <i class="fa-solid fa-bars" aria-hidden="true"></i>
+          </button>
+          <div class="breadcrumb">
+            <span class="crumb muted">Home</span>
+            <span class="crumb-sep" aria-hidden="true">/</span>
+            <span class="crumb">{{ pageTitle }}</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button
+            type="button"
+            class="icon-btn"
+            (click)="toggleTheme()"
+            [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+          >
+            <i class="fa-solid" [class.fa-moon]="theme.theme() === 'light'" [class.fa-sun]="theme.theme() === 'dark'" aria-hidden="true"></i>
+          </button>
+          <app-user-menu></app-user-menu>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <router-outlet></router-outlet>
+      </main>
+
+      <footer class="app-footer">
+        <span class="footer-copy">&copy; {{ currentYear }} {{ title }}. All rights reserved.</span>
+        <nav class="footer-links" aria-label="Footer">
+          <a routerLink="/profile">Update profile</a>
+          <ng-container *ngIf="auth.hasFeature('FEATURE_INSTITUTE_PROFILE')">
+            <span class="footer-sep" aria-hidden="true">/</span>
+            <a routerLink="/institute">Institute settings</a>
+          </ng-container>
+          <span class="footer-sep" aria-hidden="true">/</span>
+          <a routerLink="/change-password">Change password</a>
+          <ng-container *ngIf="auth.hasAnyFeature('FEATURE_FEE_SHEET', 'FEATURE_FEE_COLLECTION_REPORT')">
+            <span class="footer-sep" aria-hidden="true">/</span>
+            <a routerLink="/reports">Reports</a>
+          </ng-container>
+        </nav>
+      </footer>
+    </div>
+  </ng-container>
+
+  <ng-template #loginShell>
+    <main class="main-content login-main">
+      <router-outlet></router-outlet>
+    </main>
+  </ng-template>
+</div>

@@ -1,0 +1,91 @@
+<div class="designation-list-container">
+  <div class="header">
+    <div>
+      <h2>Designations</h2>
+      <p class="lede">
+        Create permission templates for this institute. Assign a designation when you add staff.
+      </p>
+    </div>
+    <div class="header-actions" *ngIf="canWrite()">
+      <a routerLink="/designations/new" class="btn-primary">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        Add designation
+      </a>
+    </div>
+  </div>
+
+  <div *ngIf="loading && rows.length === 0" class="loading">Loading designations…</div>
+
+  <ng-container *ngIf="!loading || rows.length">
+    <div class="list-meta">
+      <div class="list-meta__actions">
+      </div>
+    </div>
+
+    <app-data-grid
+      #grid
+      [rows]="rows"
+      [columns]="columns"
+      [hasMore]="false"
+      [loading]="loading"
+      [showingLabel]="
+        'Showing ' +
+        (columnFiltered ? visibleCount : rows.length) +
+        ' of ' +
+        rows.length +
+        (columnFiltered ? ' (column filtered)' : '')
+      "
+      emptyMessage="No designations yet."
+      (viewChange)="onGridViewChange($event)"
+    >
+      <ng-template etGridCell="name" let-row>
+        <a class="entity-link" [routerLink]="['/designations', row.id, 'edit']">{{ row.name }}</a>
+      </ng-template>
+
+      <ng-template etGridCell="description" let-row>
+        {{ row.description || '—' }}
+      </ng-template>
+
+      <ng-template etGridCell="staffCount" let-row>
+        {{ row.staffCount ?? 0 }}
+      </ng-template>
+
+      <ng-template etGridCell="status" let-row>
+        <span
+          class="status-badge"
+          [class.active]="row.status === 'ACTIVE'"
+          [class.inactive]="row.status !== 'ACTIVE'"
+        >
+          {{ row.status === 'ACTIVE' ? 'Active' : (row.status || '—') }}
+        </span>
+      </ng-template>
+
+      <ng-template etGridContextMenu let-row>
+        <a
+          *ngIf="canWrite()"
+          class="et-grid__ctx-item"
+          role="menuitem"
+          [routerLink]="['/designations', row.id, 'edit']"
+        >
+          <i class="fa-solid fa-pen" aria-hidden="true"></i>
+          <span>Edit</span>
+        </a>
+        <button
+          *ngIf="canWrite() && row.status === 'ACTIVE'"
+          type="button"
+          class="et-grid__ctx-item et-grid__ctx-item--danger"
+          role="menuitem"
+          (click)="deactivate(row)"
+        >
+          <i class="fa-solid fa-ban" aria-hidden="true"></i>
+          <span>Deactivate</span>
+        </button>
+      </ng-template>
+
+      <a *ngIf="canWrite()" etGridEmpty routerLink="/designations/new" class="btn-primary">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        Add designation
+      </a>
+    </app-data-grid>
+  </ng-container>
+</div>
